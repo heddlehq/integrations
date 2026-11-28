@@ -284,7 +284,7 @@ integrations:
   - {id: hunter, name: Hunter, category: data, phase: 3, origin: n8n, auth: query, n8n: Hunter, kind: manifest, status: planned}
   - {id: lonescale, name: LoneScale, category: data, phase: 3, origin: n8n, auth: header, n8n: LoneScale, kind: manifest, status: planned}
   - {id: mailcheck, name: Mailcheck, category: data, phase: 3, origin: n8n, auth: bearer, n8n: Mailcheck, kind: manifest, status: planned}
-  - {id: mapbox, name: Mapbox, category: data, phase: 3, origin: extra, auth: query, kind: manifest, status: planned}
+  - {id: mapbox, name: Mapbox, category: data, phase: 3, origin: extra, auth: query, kind: manifest, status: draft}
   - {id: nasa, name: NASA, category: data, phase: 3, origin: n8n, auth: query, n8n: Nasa, kind: manifest, status: draft}
   - {id: neverbounce, name: NeverBounce, category: data, phase: 3, origin: extra, auth: query, kind: manifest, status: planned}
   - {id: one_simple_api, name: One Simple API, category: data, phase: 3, origin: n8n, auth: query, n8n: OneSimpleApi, kind: manifest, status: planned}
@@ -334,8 +334,8 @@ integrations:
   - {id: typesense, name: Typesense, category: database, phase: 3, origin: extra, auth: header, host: true, kind: package, lib: {name: ex_typesense, version: 2.3.3, released: 2026-08-25}, status: planned}
   - {id: upstash, name: Upstash, category: database, phase: 3, origin: extra, auth: bearer, host: true, kind: manifest, status: planned}
   - {id: canva, name: Canva, category: design, phase: 3, origin: extra, auth: oauth2, kind: manifest, status: planned}
-  - {id: figma, name: Figma, category: design, phase: 3, origin: n8n, auth: oauth2, n8n: Figma, kind: manifest, status: planned}
-  - {id: miro, name: Miro, category: design, phase: 3, origin: extra, auth: oauth2, kind: manifest, status: planned}
+  - {id: figma, name: Figma, category: design, phase: 3, origin: n8n, auth: oauth2, n8n: Figma, kind: manifest, status: draft}
+  - {id: miro, name: Miro, category: design, phase: 3, origin: extra, auth: oauth2, kind: manifest, status: draft}
   - {id: azure_devops, name: Azure DevOps, category: dev, phase: 3, origin: extra, auth: basic, host: true, kind: manifest, status: planned}
   - {id: bitbucket, name: Bitbucket, category: dev, phase: 3, origin: n8n, auth: basic, n8n: Bitbucket, kind: manifest, status: draft}
   - {id: git, name: Git, category: dev, phase: 3, origin: n8n, auth: basic, n8n: Git, kind: package, status: planned}
@@ -353,7 +353,7 @@ integrations:
   - {id: docker_hub, name: Docker Hub, category: devops, phase: 3, origin: extra, auth: bearer, kind: manifest, status: planned}
   - {id: fly_io, name: Fly.io, category: devops, phase: 3, origin: extra, auth: bearer, kind: manifest, status: draft}
   - {id: heroku, name: Heroku, category: devops, phase: 3, origin: extra, auth: bearer, kind: manifest, status: draft}
-  - {id: jenkins, name: Jenkins, category: devops, phase: 3, origin: n8n, auth: basic, n8n: Jenkins, host: true, kind: manifest, status: planned}
+  - {id: jenkins, name: Jenkins, category: devops, phase: 3, origin: n8n, auth: basic, n8n: Jenkins, host: true, kind: manifest, status: draft}
   - {id: netlify, name: Netlify, category: devops, phase: 3, origin: n8n, auth: bearer, n8n: Netlify, kind: manifest, status: draft}
   - {id: netscaler, name: NetScaler ADC, category: devops, phase: 3, origin: n8n, auth: header, n8n: Netscaler, host: true, kind: manifest, status: planned}
   - {id: rundeck, name: Rundeck, category: devops, phase: 3, origin: n8n, auth: header, n8n: Rundeck, host: true, kind: manifest, status: planned}
