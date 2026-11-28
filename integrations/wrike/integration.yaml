@@ -1,0 +1,106 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/heddlehq/Bobbin/main/priv/integration.schema.json
+#
+# Wrike API v4 with OAuth: tasks, folders, projects, comments and
+# timelogs.
+id: wrike
+name: Wrike
+version: 1.0.0
+homepage: https://developers.wrike.com/api/v4/
+description: Create, read, search, update and delete tasks, list folders and projects, comment on tasks and log time in Wrike.
+icon: hero-clipboard-document-check
+logo: |-
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><rect width="24" height="24" rx="5" fill="#FFFFFF"/><svg x="3.00" y="8.99" width="18.00" height="6.02" viewBox="0 0 362 121"><title>Logo Wrike</title> <desc>Created with Sketch.</desc> <defs> <polygon id="path-1" points="33.7640094 70.9297629 66.9144279 70.9297629 66.9144279 0.132893766 0.613590869 0.132893766 0.613590869 70.9297629 33.7640094 70.9297629"></polygon> </defs> <g id="Finished-Layout" stroke="none" stroke-width="1" fill="none" fill-rule="evenodd"> <g id="logo_gray__500x500" transform="translate(-71.000000, -184.000000)"> <g id="Logo-Wrike" transform="translate(71.000000, 184.000000)"> <g id="Page-1"> <polygon id="Fill-1" fill="#647883" points="62.3178227 23.3566765 41.0054824 88.1132438 21.5839821 23.6300096 0 23.6300096 31.6968686 119.807296 48.8280558 119.807296 69.8705297 56.0091924 90.5082041 119.807296 107.639391 119.807296 139.471193 23.6300096 118.295561 23.6300096 98.8705102 88.1132438 77.4250122 23.3566765"></polygon> <g id="Group-15" transform="translate(140.259487, 0.173714)"> <path d="M0.445457029,119.633941 L0.445457029,51.4625086 L19.4603824,51.4625086 L19.4603824,66.4940308 C25.3388528,48.8892213 45.0905843,51.5038682 45.0905843,51.5038682 L45.0905843,70.3548608 C45.0905843,70.3548608 19.4603824,68.4271431 19.4603824,89.5313356 L19.4603824,119.633941 L0.445457029,119.633941 Z" id="Fill-2" fill="#647883"></path> <polygon id="Fill-4" fill="#647883" points="53.9878295 119.633941 53.9878295 77.650337 73.0027549 59.2794755 73.0027549 119.633941"></polygon> <polygon id="Fill-6" fill="#647883" points="88.9598459 119.633941 88.9598459 44.355848 107.974771 25.1272241 107.974771 76.3268294 131.176176 51.4625086 154.510738 51.4625086 125.240892 82.2016927 159.098466 119.633941 134.54773 119.633941 107.974771 90.2632209 107.974771 119.633941"></polygon> <g id="Group-10" transform="translate(154.462979, 49.552590)"> <mask id="mask-2" fill="white"> <use xlink:href="#path-1"></use> </mask> <g id="Clip-9"></g> <path d="M48.4065672,28.5865097 C48.0088694,21.1687529 42.8157175,15.1014774 34.4267798,15.1014774 C25.9100107,15.1014774 20.1824524,20.631078 19.2503483,28.5865097 L48.4065672,28.5865097 Z M11.2626593,61.219245 C4.205299,54.7473645 0.613590869,46.1175912 0.613590869,35.4629951 C0.613590869,25.486337 3.80760121,17.124502 10.1956219,10.3810867 C16.5871934,3.5046014 24.9779065,0.132893766 35.2275017,0.132893766 C44.9462413,0.132893766 52.5344571,3.63946971 58.26024,10.5177533 C63.9842474,17.3942386 66.9154931,25.7542753 66.9154931,35.7345299 L66.9154931,40.722859 L19.2503483,40.722859 C21.2459389,49.8921055 29.7680343,54.7473645 41.4841401,54.7473645 C48.9409736,54.7473645 55.9965584,52.7225417 62.7876032,48.8149573 L62.7876032,64.0514794 C56.7972803,68.6370018 48.4065672,70.9297629 37.4911833,70.9297629 C27.1048795,70.9297629 18.3182441,67.6929236 11.2626593,61.219245 L11.2626593,61.219245 Z" id="Fill-8" fill="#647883" mask="url(#mask-2)"></path> </g> <polygon id="Fill-11" fill="#00A550" points="92.6538191 0.624170518 50.1179104 43.706502 62.7590186 56.5099998 117.93426 0.624170518"></polygon> <polygon id="Fill-13" fill="#A5CD38" points="55.1624583 23.2119143 29.8837928 23.2119143 62.7577758 56.5099998 75.3971086 43.706502"></polygon> </g> </g> </g> </g> </g></svg></svg>
+category: project
+base_url: https://www.wrike.com/api/v4/
+credential:
+  label: Wrike
+  auth:
+    type: oauth2
+    authorize_url: https://login.wrike.com/oauth2/authorize/v4
+    token_url: https://login.wrike.com/oauth2/token
+    token_auth: body
+    scopes: [Default]
+errors:
+  message_path: errorDescription
+actions:
+  - name: Create Task
+    resource: Task
+    description: Creates a task in a folder or project.
+    fields:
+      - {name: folder_id, label: Folder ID, required: true}
+      - {name: title, label: Title, required: true}
+      - {name: description, label: Description, type: textarea}
+      - {name: importance, label: Importance, type: select, default: Normal, options: [High, Normal, Low]}
+      - {name: due, label: Due date, description: "YYYY-MM-DD."}
+      - {name: responsibles, label: Assignee IDs, type: json}
+    request: {method: POST, path: "folders/{{fields.folder_id}}/tasks", body: {title: "{{fields.title}}", description: "{{fields.description}}", importance: "{{fields.importance}}", dates: {due: "{{fields.due}}"}, responsibles: "{{fields.responsibles}}"}}
+    output: {path: data.0}
+  - name: Get Task
+    resource: Task
+    description: Reads a task.
+    fields:
+      - {name: id, label: Task ID, required: true}
+    request: {method: GET, path: "tasks/{{fields.id}}"}
+    output: {path: data.0}
+  - name: Search Tasks
+    resource: Task
+    description: Lists tasks, optionally by title or status.
+    fields:
+      - {name: title, label: Title contains}
+      - {name: status, label: Status, type: select, options: [Active, Completed, Deferred, Cancelled]}
+      - {name: limit, label: Limit, type: number, default: 100}
+    request: {method: GET, path: tasks, query: {title: "{{fields.title}}", status: "{{fields.status}}", pageSize: "{{fields.limit}}"}}
+    output: {path: data}
+  - name: Update Task
+    resource: Task
+    description: Changes the title, status, importance or description of a task.
+    fields:
+      - {name: id, label: Task ID, required: true}
+      - {name: title, label: Title}
+      - {name: status, label: Status, type: select, options: [Active, Completed, Deferred, Cancelled]}
+      - {name: importance, label: Importance, type: select, options: [High, Normal, Low]}
+      - {name: description, label: Description, type: textarea}
+    request: {method: PUT, path: "tasks/{{fields.id}}", body: {title: "{{fields.title}}", status: "{{fields.status}}", importance: "{{fields.importance}}", description: "{{fields.description}}"}}
+    output: {path: data.0}
+  - name: Delete Task
+    resource: Task
+    description: Moves a task to the recycle bin.
+    fields:
+      - {name: id, label: Task ID, required: true}
+    request: {method: DELETE, path: "tasks/{{fields.id}}"}
+  - name: List Folders
+    resource: Folder
+    description: Lists folders and projects.
+    request: {method: GET, path: folders}
+    output: {path: data}
+  - name: Add Comment
+    resource: Comment
+    description: Comments on a task.
+    fields:
+      - {name: id, label: Task ID, required: true}
+      - {name: text, label: Comment, type: textarea, required: true}
+    request: {method: POST, path: "tasks/{{fields.id}}/comments", body: {text: "{{fields.text}}"}}
+    output: {path: data.0}
+  - name: Log Time
+    resource: Timelog
+    description: Logs hours on a task.
+    fields:
+      - {name: id, label: Task ID, required: true}
+      - {name: hours, label: Hours, type: number, required: true}
+      - {name: tracked_date, label: Date, required: true, description: "YYYY-MM-DD."}
+      - {name: comment, label: Comment}
+    request: {method: POST, path: "tasks/{{fields.id}}/timelogs", body: {hours: "{{fields.hours}}", trackedDate: "{{fields.tracked_date}}", comment: "{{fields.comment}}"}}
+    output: {path: data.0}
+
+i18n:
+  pt-BR:
+    description: "Crie, leia, busque, atualize e exclua tarefas, liste pastas e projetos, comente tarefas e registre horas no Wrike."
+    actions:
+      Create Task: {name: "Criar tarefa", description: "Cria uma tarefa numa pasta ou projeto.", fields: {folder_id: "ID da pasta", title: "Título", description: "Descrição", importance: "Importância", due: "Prazo", responsibles: "IDs dos responsáveis"}}
+      Get Task: {name: "Ler tarefa", description: "Lê uma tarefa.", fields: {id: "ID da tarefa"}}
+      Search Tasks: {name: "Buscar tarefas", description: "Lista tarefas, opcionalmente por título ou status.", fields: {title: "Título contém", status: "Status", limit: "Limite"}}
+      Update Task: {name: "Atualizar tarefa", description: "Muda o título, status, importância ou descrição de uma tarefa.", fields: {id: "ID da tarefa", title: "Título", status: "Status", importance: "Importância", description: "Descrição"}}
+      Delete Task: {name: "Excluir tarefa", description: "Move uma tarefa para a lixeira.", fields: {id: "ID da tarefa"}}
+      List Folders: {name: "Listar pastas", description: "Lista pastas e projetos."}
+      Add Comment: {name: "Comentar", description: "Comenta numa tarefa.", fields: {id: "ID da tarefa", text: "Comentário"}}
+      Log Time: {name: "Registrar horas", description: "Registra horas numa tarefa.", fields: {id: "ID da tarefa", hours: "Horas", tracked_date: "Data", comment: "Comentário"}}

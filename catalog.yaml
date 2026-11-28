@@ -314,7 +314,7 @@ integrations:
   - {id: filemaker, name: FileMaker, category: database, phase: 3, origin: n8n, auth: login, n8n: FileMaker, host: true, kind: manifest, status: planned}
   - {id: google_firebase_realtime, name: Firebase Realtime Database, category: database, phase: 3, origin: n8n, auth: oauth2, n8n: Google/Firebase, kind: package, lib: {name: google_api_firebase_database, version: 0.4.0, released: 2024-12-05}, status: planned}
   - {id: google_firestore, name: Google Firestore, category: database, phase: 3, origin: n8n, auth: oauth2, n8n: Google/Firebase, kind: package, lib: {name: google_api_firestore, version: 0.33.0, released: 2025-04-15}, status: planned}
-  - {id: grist, name: Grist, category: database, phase: 3, origin: n8n, auth: bearer, n8n: Grist, host: true, kind: manifest, status: planned}
+  - {id: grist, name: Grist, category: database, phase: 3, origin: n8n, auth: bearer, n8n: Grist, host: true, kind: manifest, status: draft}
   - {id: influxdb, name: InfluxDB, category: database, phase: 3, origin: extra, auth: header, host: true, kind: manifest, status: draft}
   - {id: meilisearch, name: Meilisearch, category: database, phase: 3, origin: extra, auth: bearer, host: true, kind: manifest, status: draft}
   - {id: microsoft_dataverse, name: Microsoft Dataverse, category: database, phase: 3, origin: n8n, auth: oauth2, n8n: Microsoft/Dataverse, host: true, kind: manifest, status: planned}
@@ -371,7 +371,7 @@ integrations:
   - {id: amazon_seller, name: Amazon Selling Partner, category: ecommerce, phase: 3, origin: extra, auth: oauth2, kind: manifest, status: planned}
   - {id: bigcommerce, name: BigCommerce, category: ecommerce, phase: 3, origin: extra, auth: header, host: true, kind: manifest, status: draft}
   - {id: ebay, name: eBay, category: ecommerce, phase: 3, origin: extra, auth: oauth2, kind: manifest, status: draft}
-  - {id: ecwid, name: Ecwid, category: ecommerce, phase: 3, origin: extra, auth: bearer, kind: manifest, status: planned}
+  - {id: ecwid, name: Ecwid, category: ecommerce, phase: 3, origin: extra, auth: bearer, kind: manifest, status: draft}
   - {id: etsy, name: Etsy, category: ecommerce, phase: 3, origin: extra, auth: oauth2, kind: manifest, status: planned}
   - {id: google_merchant_center, name: Google Merchant Center, category: ecommerce, phase: 3, origin: extra, auth: oauth2, kind: package, lib: {name: google_api_content, version: 0.73.0, released: 2025-04-15}, status: planned}
   - {id: gumroad, name: Gumroad, category: ecommerce, phase: 3, origin: n8n, auth: bearer, n8n: Gumroad, kind: manifest, status: draft}
@@ -532,7 +532,7 @@ integrations:
   - {id: adyen, name: Adyen, category: payments, phase: 3, origin: extra, auth: header, kind: manifest, status: draft}
   - {id: braintree, name: Braintree, category: payments, phase: 3, origin: extra, auth: basic, kind: manifest, status: draft}
   - {id: chargebee, name: Chargebee, category: payments, phase: 3, origin: n8n, auth: basic, n8n: Chargebee, host: true, kind: manifest, status: draft}
-  - {id: gocardless, name: GoCardless, category: payments, phase: 3, origin: extra, auth: bearer, kind: manifest, status: planned}
+  - {id: gocardless, name: GoCardless, category: payments, phase: 3, origin: extra, auth: bearer, kind: manifest, status: draft}
   - {id: lemon_squeezy, name: Lemon Squeezy, category: payments, phase: 3, origin: extra, auth: bearer, kind: manifest, status: draft}
   - {id: mollie, name: Mollie, category: payments, phase: 3, origin: extra, auth: bearer, kind: manifest, status: planned}
   - {id: paddle, name: Paddle, category: payments, phase: 3, origin: n8n, auth: bearer, n8n: Paddle, kind: manifest, status: draft}
@@ -560,7 +560,7 @@ integrations:
   - {id: taiga, name: Taiga, category: project, phase: 3, origin: n8n, auth: login, n8n: Taiga, host: true, kind: manifest, status: planned}
   - {id: teamwork, name: Teamwork.com, category: project, phase: 3, origin: extra, auth: basic, host: true, kind: manifest, status: draft}
   - {id: wekan, name: Wekan, category: project, phase: 3, origin: n8n, auth: login, n8n: Wekan, host: true, kind: manifest, status: planned}
-  - {id: wrike, name: Wrike, category: project, phase: 3, origin: extra, auth: oauth2, kind: manifest, status: planned}
+  - {id: wrike, name: Wrike, category: project, phase: 3, origin: extra, auth: oauth2, kind: manifest, status: draft}
   - {id: youtrack, name: YouTrack, category: project, phase: 3, origin: extra, auth: bearer, host: true, kind: manifest, status: draft}
   - {id: zoho_projects, name: Zoho Projects, category: project, phase: 3, origin: extra, auth: oauth2, host: true, kind: manifest, status: planned}
   - {id: gong, name: Gong, category: sales, phase: 3, origin: n8n, auth: basic, n8n: Gong, kind: manifest, status: planned}
@@ -594,7 +594,7 @@ integrations:
   - {id: threads, name: Threads, category: social, phase: 3, origin: extra, auth: oauth2, kind: manifest, status: draft}
   - {id: tiktok, name: TikTok, category: social, phase: 3, origin: extra, auth: oauth2, kind: manifest, status: planned}
   - {id: chatwoot, name: Chatwoot, category: support, phase: 3, origin: extra, auth: header, host: true, kind: manifest, status: draft}
-  - {id: crisp, name: Crisp, category: support, phase: 3, origin: extra, auth: basic, kind: manifest, status: planned}
+  - {id: crisp, name: Crisp, category: support, phase: 3, origin: extra, auth: basic, kind: manifest, status: draft}
   - {id: drift, name: Drift, category: support, phase: 3, origin: n8n, auth: bearer, n8n: Drift, kind: manifest, status: planned}
   - {id: freshchat, name: Freshchat, category: support, phase: 3, origin: extra, auth: bearer, host: true, kind: manifest, status: planned}
   - {id: freshservice, name: Freshservice, category: support, phase: 3, origin: n8n, auth: basic, n8n: Freshservice, host: true, kind: manifest, status: planned}
@@ -607,5 +607,5 @@ integrations:
   - {id: servicenow, name: ServiceNow, category: support, phase: 3, origin: n8n, auth: oauth2, n8n: ServiceNow, host: true, kind: manifest, status: planned}
   - {id: syncromsp, name: SyncroMSP, category: support, phase: 3, origin: n8n, auth: query, n8n: SyncroMSP, host: true, kind: manifest, status: planned}
   - {id: tawk, name: tawk.to, category: support, phase: 3, origin: extra, auth: basic, kind: manifest, status: planned}
-  - {id: zammad, name: Zammad, category: support, phase: 3, origin: n8n, auth: header, n8n: Zammad, host: true, kind: manifest, status: planned}
+  - {id: zammad, name: Zammad, category: support, phase: 3, origin: n8n, auth: header, n8n: Zammad, host: true, kind: manifest, status: draft}
   - {id: zoho_desk, name: Zoho Desk, category: support, phase: 3, origin: extra, auth: oauth2, host: true, kind: manifest, status: planned}

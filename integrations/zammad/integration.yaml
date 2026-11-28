@@ -1,0 +1,117 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/heddlehq/Bobbin/main/priv/integration.schema.json
+#
+# Zammad REST API with an access token: tickets, articles and users.
+id: zammad
+name: Zammad
+version: 1.0.0
+homepage: https://docs.zammad.org/en/latest/api/intro.html
+description: Create, search, read, update and delete tickets, add replies and notes, and find and create users in Zammad.
+icon: hero-lifebuoy
+logo: |-
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><rect width="24" height="24" rx="5" fill="#FFFFFF"/><svg x="3.00" y="4.29" width="18.00" height="15.43" viewBox="0 0 42 36"><title>logo</title> <desc>Created with Sketch.</desc> <defs></defs> <g id="Page-1" stroke="none" stroke-width="1" fill="none" fill-rule="evenodd" sketch:type="MSPage"> <g id="logo" sketch:type="MSArtboardGroup"> <g sketch:type="MSLayerGroup" transform="translate(1.000000, 0.000000)" id="Shape"> <path d="M27.3375,12.6 L36.72,9.72 L31.1625,13.2525 L27.3375,12.6 Z" fill="#CA2317" sketch:type="MSShapeGroup"></path> <path d="M33.0525,19.62 L31.1625,13.2525 L36.72,9.72 L35.055,15.435 L33.0525,19.62 Z" fill="#E84F83" sketch:type="MSShapeGroup"></path> <path d="M39.465,7.9875 L38.43,9.72 L35.055,15.435 L36.72,9.72 L39.465,7.9875 Z" fill="#CA2317" sketch:type="MSShapeGroup"></path> <path d="M39.8025,9.1125 L37.1925,11.79 L38.43,9.72 L39.8025,9.1125 Z" fill="#E54011" sketch:type="MSShapeGroup"></path> <path d="M27.9,10.8225 L35.5725,10.0575 L30.24,11.7 L27.9,10.8225 Z" fill="#E54011" sketch:type="MSShapeGroup"></path> <path d="M28.1925,15.165 L31.1625,13.2525 L33.0525,19.62 L32.0625,21.645 L28.1925,15.165 Z" fill="#CA2317" sketch:type="MSShapeGroup"></path> <path d="M23.76,22.725 L22.3425,5.4 L32.0625,21.645 L23.76,22.725 Z" fill="#B7DFF2" sketch:type="MSShapeGroup"></path> <path d="M19.7325,27.1575 L23.76,22.725 L32.0625,21.645 L19.7325,27.1575 Z" fill="#E54011" sketch:type="MSShapeGroup"></path> <path d="M0.1575,35.865 L19.7325,27.1575 L23.76,22.725 L17.37,22.0725 L0.1575,35.865 Z" fill="#FFCE33" sketch:type="MSShapeGroup"></path> <path d="M0.9,28.755 L10.9575,27.225 L14.085,24.705 L12.555,24.03 L0.9,28.755 Z" fill="#D6B12D" sketch:type="MSShapeGroup"></path> <path d="M4.5225,20.5425 L14.085,24.705 L17.37,22.0725 L4.5225,20.5425 Z" fill="#FFDE85" sketch:type="MSShapeGroup"></path> <path d="M21.6225,11.6775 L20.4075,11.88 L17.37,22.0725 L20.655,20.0025 L21.6225,11.6775 Z" fill="#009EC6" sketch:type="MSShapeGroup"></path> <path d="M23.4,18.2475 L20.655,20.0025 L22.3425,5.4 L23.4,18.2475 Z" fill="#5EAFCE" sketch:type="MSShapeGroup"></path> <path d="M13.0275,13.05 L21.6225,11.6775 L22.005,8.28 L13.0275,13.05 Z" fill="#045972" sketch:type="MSShapeGroup"></path> <path d="M12.105,5.085 L19.575,9.585 L22.005,8.28 L22.0725,7.8075 L12.105,5.085 Z" fill="#5A8591" sketch:type="MSShapeGroup"></path> <path d="M13.5675,0.18 L20.3625,7.335 L22.0725,7.8075 L22.3425,5.4 L13.5675,0.18 Z" fill="#009EC6" sketch:type="MSShapeGroup"></path> <path d="M17.37,22.0725 L23.4,18.2475 L23.76,22.725 L17.37,22.0725 Z" fill="#F39804" sketch:type="MSShapeGroup"></path> </g> </g> </g></svg></svg>
+category: support
+base_url: "{{credential.url}}/api/v1/"
+credential:
+  label: Zammad
+  fields:
+    - {name: url, label: URL, required: true, description: "Like https://acme.zammad.com."}
+    - {name: token, label: Access token, secret: true, required: true, description: Profile › Token Access.}
+  auth:
+    type: header
+    name: Authorization
+    value: "Token token={{credential.token}}"
+  test: {method: GET, path: users/me}
+errors:
+  message_path: error
+triggers:
+  - name: New Ticket
+    description: Starts the flow with new tickets, checking every 5 minutes.
+    request: {method: GET, path: tickets/search, query: {query: "created_at:>now-1d", sort_by: created_at, order_by: desc, limit: 50, expand: "true"}}
+    poll: {every: 5, id: id}
+actions:
+  - name: Create Ticket
+    resource: Ticket
+    description: Opens a ticket with a first message.
+    fields:
+      - {name: title, label: Title, required: true}
+      - {name: group, label: Group, required: true, default: Users}
+      - {name: customer, label: Customer email, required: true}
+      - {name: body, label: Message, type: textarea, required: true}
+      - {name: priority, label: Priority, type: select, default: 2 normal, options: [1 low, 2 normal, 3 high]}
+    request: {method: POST, path: tickets, body: {title: "{{fields.title}}", group: "{{fields.group}}", customer: "{{fields.customer}}", priority: "{{fields.priority}}", article: {subject: "{{fields.title}}", body: "{{fields.body}}", type: note, internal: false}}}
+  - name: Get Ticket
+    resource: Ticket
+    description: Reads a ticket.
+    fields:
+      - {name: id, label: Ticket ID, required: true}
+    request: {method: GET, path: "tickets/{{fields.id}}", query: {expand: "true"}}
+  - name: Search Tickets
+    resource: Ticket
+    description: Searches tickets with Zammad query syntax.
+    fields:
+      - {name: query, label: Query, required: true, default: "state.name:open"}
+      - {name: limit, label: Limit, type: number, default: 50}
+    request: {method: GET, path: tickets/search, query: {query: "{{fields.query}}", limit: "{{fields.limit}}", expand: "true"}}
+  - name: Update Ticket
+    resource: Ticket
+    description: Changes the state, owner, priority or group of a ticket.
+    fields:
+      - {name: id, label: Ticket ID, required: true}
+      - {name: state, label: State, type: select, options: [new, open, pending reminder, closed]}
+      - {name: owner, label: Owner email}
+      - {name: priority, label: Priority, type: select, options: [1 low, 2 normal, 3 high]}
+      - {name: group, label: Group}
+    request: {method: PUT, path: "tickets/{{fields.id}}", body: {state: "{{fields.state}}", owner: "{{fields.owner}}", priority: "{{fields.priority}}", group: "{{fields.group}}"}}
+  - name: Delete Ticket
+    resource: Ticket
+    description: Deletes a ticket.
+    fields:
+      - {name: id, label: Ticket ID, required: true}
+    request: {method: DELETE, path: "tickets/{{fields.id}}"}
+  - name: Add Article
+    resource: Article
+    description: Adds an email reply or an internal note to a ticket.
+    fields:
+      - {name: ticket_id, label: Ticket ID, required: true}
+      - {name: body, label: Text, type: textarea, required: true}
+      - {name: type, label: Type, type: select, default: note, options: [note, email]}
+      - {name: to, label: To, description: For email replies.}
+      - {name: internal, label: Internal, type: boolean, default: true}
+    request: {method: POST, path: ticket_articles, body: {ticket_id: "{{fields.ticket_id}}", body: "{{fields.body}}", type: "{{fields.type}}", to: "{{fields.to}}", internal: "{{fields.internal}}"}}
+  - name: List Articles
+    resource: Article
+    description: Lists the messages of a ticket.
+    fields:
+      - {name: ticket_id, label: Ticket ID, required: true}
+    request: {method: GET, path: "ticket_articles/by_ticket/{{fields.ticket_id}}"}
+  - name: Search Users
+    resource: User
+    description: Searches users.
+    fields:
+      - {name: query, label: Query, required: true}
+    request: {method: GET, path: users/search, query: {query: "{{fields.query}}", limit: 25}}
+  - name: Create User
+    resource: User
+    description: Creates a customer user.
+    fields:
+      - {name: email, label: Email, required: true}
+      - {name: firstname, label: First name}
+      - {name: lastname, label: Last name}
+      - {name: organization, label: Organization}
+    request: {method: POST, path: users, body: {email: "{{fields.email}}", firstname: "{{fields.firstname}}", lastname: "{{fields.lastname}}", organization: "{{fields.organization}}"}}
+
+i18n:
+  pt-BR:
+    description: "Crie, busque, leia, atualize e exclua tickets, adicione respostas e notas e busque e crie usuários no Zammad."
+    triggers:
+      New Ticket: {name: "Novo ticket", description: "Inicia o fluxo com novos tickets, verificando a cada 5 minutos."}
+    actions:
+      Create Ticket: {name: "Criar ticket", description: "Abre um ticket com uma primeira mensagem.", fields: {title: "Título", group: "Grupo", customer: "Email do cliente", body: "Mensagem", priority: "Prioridade"}}
+      Get Ticket: {name: "Ler ticket", description: "Lê um ticket.", fields: {id: "ID do ticket"}}
+      Search Tickets: {name: "Buscar tickets", description: "Busca tickets com a sintaxe de consulta do Zammad.", fields: {query: "Consulta", limit: "Limite"}}
+      Update Ticket: {name: "Atualizar ticket", description: "Muda o estado, o dono, a prioridade ou o grupo de um ticket.", fields: {id: "ID do ticket", state: "Estado", owner: "Email do dono", priority: "Prioridade", group: "Grupo"}}
+      Delete Ticket: {name: "Excluir ticket", description: "Exclui um ticket.", fields: {id: "ID do ticket"}}
+      Add Article: {name: "Adicionar artigo", description: "Adiciona uma resposta por email ou nota interna a um ticket.", fields: {ticket_id: "ID do ticket", body: "Texto", type: "Tipo", to: "Para", internal: "Interno"}}
+      List Articles: {name: "Listar artigos", description: "Lista as mensagens de um ticket.", fields: {ticket_id: "ID do ticket"}}
+      Search Users: {name: "Buscar usuários", description: "Busca usuários.", fields: {query: "Consulta"}}
+      Create User: {name: "Criar usuário", description: "Cria um usuário cliente.", fields: {email: "Email", firstname: "Nome", lastname: "Sobrenome", organization: "Organização"}}
