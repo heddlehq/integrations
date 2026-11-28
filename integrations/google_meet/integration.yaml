@@ -1,0 +1,91 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/heddlehq/Bobbin/main/priv/integration.schema.json
+#
+# Google Meet REST API v2 with user OAuth: meeting spaces, conference
+# records, participants, recordings and transcripts.
+id: google_meet
+name: Google Meet
+version: 1.0.0
+homepage: https://developers.google.com/workspace/meet/api/guides/overview
+description: Create meeting spaces, end active calls, and list past conferences with their participants, recordings and transcripts in Google Meet.
+icon: hero-video-camera
+logo: |-
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><rect width="24" height="24" rx="5" fill="#FFFFFF"/><svg x="3.00" y="4.93" width="18.00" height="14.13" viewBox="0 0 256 201"><title>Google Keep</title> <defs> <linearGradient id="a" x1="128.8" x2="227.2" y1="104.44" y2="104.44" gradientUnits="userSpaceOnUse"> <stop stop-color="#f6a100"></stop> <stop offset="1" stop-color="#ffbe00"></stop> </linearGradient> <linearGradient id="f" x1="136.22" x2="78.5" y1="91.32" y2="91.19" gradientUnits="userSpaceOnUse"> <stop offset="0.15" stop-color="#ffb5e8"></stop> <stop offset="1" stop-color="#ffdbf5" stop-opacity="0"></stop> </linearGradient> <radialGradient id="b" cx="0" cy="0" r="1" gradientTransform="matrix(-159.725 0 0 -135.852 160.325 96)" gradientUnits="userSpaceOnUse"> <stop offset="0.15" stop-color="#ffe921"></stop> <stop offset="1" stop-color="#fec700"></stop> </radialGradient> <filter id="c" width="166" height="180" x="45.91" y="8" color-interpolation-filters="sRGB" filterUnits="userSpaceOnUse"> <feFlood flood-opacity="0" result="BackgroundImageFix"></feFlood> <feBlend in="SourceGraphic" in2="BackgroundImageFix" result="shape"></feBlend> <feGaussianBlur result="effect1_foregroundBlur_37584_9338" stdDeviation="14"></feGaussianBlur> </filter> </defs> <g> <g transform="matrix(1.454545, 0, 0, 1.454545, -11.63636, -39.272717)"> <path fill="url(#a)" d="M110.015 108.88c-6.829-4.718-6.921-14.778-.179-19.62L165 49.643c7.94-5.701 19-.038 19 9.737v77.755c0 9.675-10.861 15.359-18.821 9.859z"></path> <path fill="url(#b)" d="M8 71c0-24.3 19.7-44 44-44h64c11.046 0 20 8.954 20 20v98c0 11.046-8.954 20-20 20H28c-11.046 0-20-8.954-20-20z"></path> <g filter="url(#c)" mask="url(#e)"> <path fill="url(#f)" d="m73.906 99.198 110-63.198v124z"></path> </g> <circle cx="38" cy="135" r="14" fill="#fff"></circle> </g> <mask id="e" width="129" height="138" x="8" y="27" maskUnits="userSpaceOnUse" style="mask-type:luminance"> <path fill="#fff" d="M8 71c0-24.3 19.7-44 44-44h64c11.046 0 20 8.954 20 20v98c0 11.046-8.954 20-20 20H28c-11.046 0-20-8.954-20-20z"></path> </mask> </g></svg></svg>
+category: communication
+base_url: https://meet.googleapis.com/v2/
+credential:
+  label: Google Meet
+  auth:
+    type: oauth2
+    authorize_url: https://accounts.google.com/o/oauth2/v2/auth
+    token_url: https://oauth2.googleapis.com/token
+    scopes: [https://www.googleapis.com/auth/meetings.space.created, https://www.googleapis.com/auth/meetings.space.readonly]
+    authorize_params: {access_type: offline, prompt: consent}
+errors:
+  message_path: error.message
+actions:
+  - name: Create Space
+    resource: Space
+    description: Creates a meeting space and returns its link.
+    fields:
+      - {name: access_type, label: Who can join, type: select, default: TRUSTED, options: [{label: Anyone with the link, value: OPEN}, {label: People in the organization, value: TRUSTED}, {label: Only invited people, value: RESTRICTED}]}
+    request: {method: POST, path: spaces, body: {config: {accessType: "{{fields.access_type}}"}}}
+  - name: Get Space
+    resource: Space
+    description: Reads a meeting space.
+    fields:
+      - {name: name, label: Space name, required: true, description: "Like spaces/abc-defg-hij or the meeting code."}
+    request: {method: GET, path: "{{fields.name}}"}
+  - name: End Active Conference
+    resource: Space
+    description: Ends the call running in a space.
+    fields:
+      - {name: name, label: Space name, required: true}
+    request: {method: POST, path: "{{fields.name}}:endActiveConference", body: {}}
+  - name: List Conference Records
+    resource: Conference
+    description: Lists past and running conferences, newest first.
+    fields:
+      - {name: filter, label: Filter, description: "Like space.meeting_code = \"abc-defg-hij\"."}
+    request: {method: GET, path: conferenceRecords, query: {filter: "{{fields.filter}}", pageSize: 50}}
+    output: {path: conferenceRecords}
+  - name: List Participants
+    resource: Conference
+    description: Lists the participants of a conference.
+    fields:
+      - {name: record, label: Conference record, required: true, description: "Like conferenceRecords/abc123."}
+    request: {method: GET, path: "{{fields.record}}/participants", query: {pageSize: 100}}
+    output: {path: participants}
+  - name: List Recordings
+    resource: Conference
+    description: Lists the recordings of a conference, with their Drive files.
+    fields:
+      - {name: record, label: Conference record, required: true}
+    request: {method: GET, path: "{{fields.record}}/recordings"}
+    output: {path: recordings}
+  - name: List Transcripts
+    resource: Transcript
+    description: Lists the transcripts of a conference.
+    fields:
+      - {name: record, label: Conference record, required: true}
+    request: {method: GET, path: "{{fields.record}}/transcripts"}
+    output: {path: transcripts}
+  - name: Get Transcript Entries
+    resource: Transcript
+    description: Reads what each person said in a transcript.
+    fields:
+      - {name: transcript, label: Transcript name, required: true, description: "Like conferenceRecords/abc/transcripts/def."}
+    request: {method: GET, path: "{{fields.transcript}}/entries", query: {pageSize: 100}}
+    output: {path: transcriptEntries}
+
+i18n:
+  pt-BR:
+    description: "Crie salas de reunião, encerre chamadas em andamento e liste conferências passadas com participantes, gravações e transcrições no Google Meet."
+    actions:
+      Create Space: {name: "Criar sala", description: "Cria uma sala de reunião e devolve o link.", fields: {access_type: "Quem pode entrar"}}
+      Get Space: {name: "Ler sala", description: "Lê uma sala de reunião.", fields: {name: "Nome da sala"}}
+      End Active Conference: {name: "Encerrar chamada", description: "Encerra a chamada em andamento numa sala.", fields: {name: "Nome da sala"}}
+      List Conference Records: {name: "Listar conferências", description: "Lista conferências passadas e em andamento, das mais novas para as mais antigas.", fields: {filter: "Filtro"}}
+      List Participants: {name: "Listar participantes", description: "Lista os participantes de uma conferência.", fields: {record: "Registro da conferência"}}
+      List Recordings: {name: "Listar gravações", description: "Lista as gravações de uma conferência, com os arquivos no Drive.", fields: {record: "Registro da conferência"}}
+      List Transcripts: {name: "Listar transcrições", description: "Lista as transcrições de uma conferência.", fields: {record: "Registro da conferência"}}
+      Get Transcript Entries: {name: "Ler transcrição", description: "Lê o que cada pessoa falou numa transcrição.", fields: {transcript: "Nome da transcrição"}}

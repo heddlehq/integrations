@@ -1,0 +1,91 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/heddlehq/Bobbin/main/priv/integration.schema.json
+#
+# OneNote through Microsoft Graph with user OAuth: notebooks, sections
+# and pages.
+id: microsoft_onenote
+name: Microsoft OneNote
+version: 1.0.0
+homepage: https://learn.microsoft.com/graph/api/resources/onenote-api-overview
+description: List notebooks and sections, create sections, create pages from HTML, list, read and delete pages in OneNote.
+icon: hero-book-open
+logo: |-
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><rect width="24" height="24" rx="5" fill="#FFFFFF"/><svg x="3.25" y="3.00" width="17.50" height="18.00" viewBox="4 6 35 35.999" fill="none"><path fill="url(#a)" d="M9 33.545A6.545 6.545 0 0 1 15.546 27H39v11.727a3.273 3.273 0 0 1-3.273 3.272l-20.592-.005A6.136 6.136 0 0 1 9 35.858v-2.313Z"/><path fill="url(#b)" d="m25 14.5 14-.5v12.727A3.273 3.273 0 0 1 35.727 30H25V14.5Z"/><path fill="url(#c)" d="M9.005 11.999a6 6 0 0 1 6-5.999H35.5A3.5 3.5 0 0 1 39 9.5v5a3.5 3.5 0 0 1-3.5 3.5h-3a3.5 3.5 0 0 0-3.5 3.5v5a3.5 3.5 0 0 1-3.5 3.5H15a6 6 0 0 0-6 6l.005-24.001Z"/><path fill="url(#d)" d="M9.005 11.999a6 6 0 0 1 6-5.999H35.5A3.5 3.5 0 0 1 39 9.5v5a3.5 3.5 0 0 1-3.5 3.5h-3a3.5 3.5 0 0 0-3.5 3.5v5a3.5 3.5 0 0 1-3.5 3.5H15a6 6 0 0 0-6 6l.005-24.001Z"/><rect width="16" height="16" x="4" y="23" fill="url(#e)" rx="3.25"/><rect width="16" height="16" x="4" y="23" fill="url(#f)" fill-opacity=".8" rx="3.25"/><path fill="#fff" d="M16.11 35.571h-2.077l-3.766-5.642c-.107-.17-.196-.317-.268-.44a4.047 4.047 0 0 1-.166-.319h-.025c.008.162.015.366.019.612.004.247.006.536.006.867v4.922H7.89V26.43h2.217l3.626 5.464c.077.123.151.248.223.376.077.123.147.246.21.37h.026a8.595 8.595 0 0 1-.019-.472 39.862 39.862 0 0 1-.006-.784v-4.954h1.943v9.142Z"/><defs><radialGradient id="a" cx="0" cy="0" r="1" gradientTransform="matrix(47.5733 0 0 20.0481 38.125 42)" gradientUnits="userSpaceOnUse"><stop offset=".159" stop-color="#A931D8"/><stop offset=".566" stop-color="#6E1996"/></radialGradient><radialGradient id="d" cx="0" cy="0" r="1" gradientTransform="matrix(-15.08083 24.62608 -43.30136 -26.51744 41.158 4.198)" gradientUnits="userSpaceOnUse"><stop stop-color="#FFC7A3"/><stop offset=".831" stop-color="#DE67FD" stop-opacity="0"/></radialGradient><radialGradient id="e" cx="0" cy="0" r="1" gradientTransform="rotate(45 -25.763 16.328) scale(22.6274)" gradientUnits="userSpaceOnUse"><stop offset=".072" stop-color="#AC13EB"/><stop offset=".879" stop-color="#580087"/></radialGradient><radialGradient id="f" cx="0" cy="0" r="1" gradientTransform="matrix(0 11.2 -12.9 0 12 32.6)" gradientUnits="userSpaceOnUse"><stop offset=".585" stop-color="#841FB0" stop-opacity="0"/><stop offset=".969" stop-color="#D373FC"/></radialGradient><linearGradient id="b" x1="45.284" x2="28.013" y1="22.752" y2="14.022" gradientUnits="userSpaceOnUse"><stop offset=".217" stop-color="#CA59F7"/><stop offset=".888" stop-color="#691A90"/></linearGradient><linearGradient id="c" x1="40.327" x2="9.007" y1="13.764" y2="13.764" gradientUnits="userSpaceOnUse"><stop offset=".807" stop-color="#DE66FF"/><stop offset="1" stop-color="#FCB1FF"/></linearGradient></defs></svg></svg>
+category: productivity
+base_url: https://graph.microsoft.com/v1.0/me/onenote/
+credential:
+  label: Microsoft OneNote
+  auth:
+    type: oauth2
+    authorize_url: https://login.microsoftonline.com/common/oauth2/v2.0/authorize
+    token_url: https://login.microsoftonline.com/common/oauth2/v2.0/token
+    token_auth: body
+    scopes: [offline_access, User.Read, Notes.ReadWrite]
+errors:
+  message_path: error.message
+actions:
+  - name: List Notebooks
+    resource: Notebook
+    description: Lists your notebooks.
+    request: {method: GET, path: notebooks}
+    output: {path: value}
+  - name: Create Notebook
+    resource: Notebook
+    description: Creates a notebook.
+    fields:
+      - {name: name, label: Name, required: true}
+    request: {method: POST, path: notebooks, body: {displayName: "{{fields.name}}"}}
+  - name: List Sections
+    resource: Section
+    description: Lists the sections of a notebook.
+    fields:
+      - {name: notebook_id, label: Notebook ID, required: true}
+    request: {method: GET, path: "notebooks/{{fields.notebook_id}}/sections"}
+    output: {path: value}
+  - name: Create Section
+    resource: Section
+    description: Creates a section in a notebook.
+    fields:
+      - {name: notebook_id, label: Notebook ID, required: true}
+      - {name: name, label: Name, required: true}
+    request: {method: POST, path: "notebooks/{{fields.notebook_id}}/sections", body: {displayName: "{{fields.name}}"}}
+  - name: Create Page
+    resource: Page
+    description: Creates a page in a section from a title and HTML.
+    fields:
+      - {name: section_id, label: Section ID, required: true}
+      - {name: title, label: Title, required: true}
+      - {name: html, label: Content (HTML), type: textarea, required: true}
+    request: {method: POST, path: "sections/{{fields.section_id}}/pages", body_type: binary, headers: {Content-Type: text/html}, body: "<!DOCTYPE html><html><head><title>{{fields.title}}</title></head><body>{{fields.html}}</body></html>"}
+  - name: List Pages
+    resource: Page
+    description: Lists pages, newest first, optionally in one section.
+    fields:
+      - {name: section_id, label: Section ID}
+      - {name: top, label: Limit, type: number, default: 20}
+    request: {method: GET, path: pages, query: {"$filter": "parentSection/id eq '{{fields.section_id}}'", "$top": "{{fields.top}}", "$orderby": "lastModifiedDateTime desc"}}
+    output: {path: value}
+  - name: Get Page Content
+    resource: Page
+    description: Reads the HTML content of a page.
+    fields:
+      - {name: id, label: Page ID, required: true}
+    request: {method: GET, path: "pages/{{fields.id}}/content"}
+  - name: Delete Page
+    resource: Page
+    description: Deletes a page.
+    fields:
+      - {name: id, label: Page ID, required: true}
+    request: {method: DELETE, path: "pages/{{fields.id}}"}
+
+i18n:
+  pt-BR:
+    description: "Liste cadernos e seções, crie seções, crie páginas a partir de HTML, liste, leia e exclua páginas no OneNote."
+    actions:
+      List Notebooks: {name: "Listar cadernos", description: "Lista seus cadernos."}
+      Create Notebook: {name: "Criar caderno", description: "Cria um caderno.", fields: {name: "Nome"}}
+      List Sections: {name: "Listar seções", description: "Lista as seções de um caderno.", fields: {notebook_id: "ID do caderno"}}
+      Create Section: {name: "Criar seção", description: "Cria uma seção num caderno.", fields: {notebook_id: "ID do caderno", name: "Nome"}}
+      Create Page: {name: "Criar página", description: "Cria uma página numa seção a partir de um título e HTML.", fields: {section_id: "ID da seção", title: "Título", html: "Conteúdo (HTML)"}}
+      List Pages: {name: "Listar páginas", description: "Lista páginas, das mais novas para as mais antigas, opcionalmente de uma seção.", fields: {section_id: "ID da seção", top: "Limite"}}
+      Get Page Content: {name: "Ler página", description: "Lê o conteúdo HTML de uma página.", fields: {id: "ID da página"}}
+      Delete Page: {name: "Excluir página", description: "Exclui uma página.", fields: {id: "ID da página"}}

@@ -1,0 +1,116 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/heddlehq/Bobbin/main/priv/integration.schema.json
+#
+# eBay Sell APIs with user OAuth: orders and fulfillment, inventory items
+# and offers, plus the Browse API to search listings.
+id: ebay
+name: eBay
+version: 1.0.0
+homepage: https://developer.ebay.com/develop/apis
+description: List and read orders, add shipping and tracking, create and read inventory items, publish offers and search listings on eBay.
+icon: hero-shopping-cart
+logo: |-
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><rect width="24" height="24" rx="5" fill="#FFFFFF"/><svg x="3.00" y="8.39" width="18.00" height="7.21" viewBox=".1 .1 299.8 120.125"><path fill="#e53238" d="M38.867 26.309C17.721 26.309.1 35.279.1 62.345c0 21.442 11.849 34.944 39.312 34.944 32.326 0 34.398-21.294 34.398-21.294H58.147s-3.358 11.466-19.69 11.466c-13.302 0-22.869-8.986-22.869-21.58h59.861v-7.904c0-12.46-7.91-31.668-36.582-31.668zM38.32 36.41c12.662 0 21.294 7.757 21.294 19.383h-43.68c0-12.343 11.268-19.383 22.386-19.383z"/> <path fill="#0064d2" d="M75.438.1v83.597c0 4.745-.339 11.408-.339 11.408h14.939s.537-4.785.537-9.159c0 0 7.381 11.548 27.451 11.548 21.134 0 35.49-14.674 35.49-35.695 0-19.557-13.186-35.286-35.456-35.286-20.854 0-27.334 11.261-27.334 11.261V.1H75.438zm38.766 36.753c14.352 0 23.479 10.652 23.479 24.946 0 15.328-10.541 25.355-23.376 25.355-15.318 0-23.581-11.961-23.581-25.219 0-12.354 7.414-25.082 23.478-25.082z"/> <path fill="#f5af02" d="M190.645 26.309c-31.812 0-33.852 17.418-33.852 20.202h15.834s.83-10.169 16.926-10.169c10.459 0 18.564 4.788 18.564 13.991v3.276h-18.564c-24.645 0-37.674 7.21-37.674 21.841 0 14.398 12.038 22.232 28.307 22.232 22.172 0 29.314-12.251 29.314-12.251 0 4.873.375 9.675.375 9.675h14.076s-.545-5.952-.545-9.76V52.432c0-21.582-17.408-26.123-32.761-26.123zm17.472 37.128v4.368c0 5.697-3.516 19.861-24.212 19.861-11.333 0-16.192-5.656-16.192-12.217 0-11.935 16.363-12.012 40.404-12.012z"/> <path fill="#86b817" d="M214.879 29.041h17.813l25.565 51.218 25.506-51.218H299.9l-46.459 91.184h-16.927l13.406-25.419-35.041-65.765z"/></svg></svg>
+category: ecommerce
+base_url: https://api.ebay.com/
+credential:
+  label: eBay
+  auth:
+    type: oauth2
+    authorize_url: https://auth.ebay.com/oauth2/authorize
+    token_url: https://api.ebay.com/identity/v1/oauth2/token
+    scopes: [https://api.ebay.com/oauth/api_scope, https://api.ebay.com/oauth/api_scope/sell.inventory, https://api.ebay.com/oauth/api_scope/sell.fulfillment, https://api.ebay.com/oauth/api_scope/sell.account.readonly]
+errors:
+  message_path: errors.0.message
+triggers:
+  - name: New Order
+    description: Starts the flow with new orders, checking every 5 minutes.
+    request: {method: GET, path: sell/fulfillment/v1/order, query: {filter: "creationdate:[{{time.day_ago}}..]", limit: 50}}
+    output: {path: orders}
+    poll: {every: 5, id: orderId}
+actions:
+  - name: List Orders
+    resource: Order
+    description: Lists orders, optionally only those still to ship.
+    fields:
+      - {name: filter, label: Filter, description: "Like orderfulfillmentstatus:{NOT_STARTED|IN_PROGRESS}."}
+      - {name: limit, label: Limit, type: number, default: 50}
+    request: {method: GET, path: sell/fulfillment/v1/order, query: {filter: "{{fields.filter}}", limit: "{{fields.limit}}"}}
+    output: {path: orders}
+  - name: Get Order
+    resource: Order
+    description: Reads an order.
+    fields:
+      - {name: id, label: Order ID, required: true}
+    request: {method: GET, path: "sell/fulfillment/v1/order/{{fields.id}}"}
+  - name: Add Tracking
+    resource: Order
+    description: Marks line items shipped with a tracking number.
+    fields:
+      - {name: id, label: Order ID, required: true}
+      - {name: line_items, label: Line items, type: json, required: true, description: "A list of {lineItemId, quantity}."}
+      - {name: carrier, label: Carrier code, required: true, description: "Like USPS, UPS or Correios."}
+      - {name: tracking_number, label: Tracking number, required: true}
+    request: {method: POST, path: "sell/fulfillment/v1/order/{{fields.id}}/shipping_fulfillment", body: {lineItems: "{{fields.line_items}}", shippingCarrierCode: "{{fields.carrier}}", trackingNumber: "{{fields.tracking_number}}"}}
+  - name: List Inventory Items
+    resource: Inventory
+    description: Lists your inventory items.
+    fields:
+      - {name: limit, label: Limit, type: number, default: 100}
+    request: {method: GET, path: sell/inventory/v1/inventory_item, query: {limit: "{{fields.limit}}"}}
+    output: {path: inventoryItems}
+  - name: Get Inventory Item
+    resource: Inventory
+    description: Reads an inventory item by SKU.
+    fields:
+      - {name: sku, label: SKU, required: true}
+    request: {method: GET, path: "sell/inventory/v1/inventory_item/{{fields.sku}}"}
+  - name: Save Inventory Item
+    resource: Inventory
+    description: Creates or replaces an inventory item by SKU.
+    fields:
+      - {name: sku, label: SKU, required: true}
+      - {name: title, label: Title, required: true}
+      - {name: description, label: Description, type: textarea}
+      - {name: quantity, label: Quantity, type: number, required: true}
+      - {name: condition, label: Condition, type: select, default: NEW, options: [NEW, LIKE_NEW, USED_EXCELLENT, USED_GOOD, USED_ACCEPTABLE, FOR_PARTS_OR_NOT_WORKING]}
+      - {name: image_urls, label: Image URLs, type: json}
+      - {name: language, label: Language, default: en-US}
+    request: {method: PUT, path: "sell/inventory/v1/inventory_item/{{fields.sku}}", headers: {Content-Language: "{{fields.language}}"}, body: {condition: "{{fields.condition}}", availability: {shipToLocationAvailability: {quantity: "{{fields.quantity}}"}}, product: {title: "{{fields.title}}", description: "{{fields.description}}", imageUrls: "{{fields.image_urls}}"}}}
+  - name: List Offers
+    resource: Offer
+    description: Lists the offers of a SKU.
+    fields:
+      - {name: sku, label: SKU, required: true}
+    request: {method: GET, path: sell/inventory/v1/offer, query: {sku: "{{fields.sku}}"}}
+    output: {path: offers}
+  - name: Publish Offer
+    resource: Offer
+    description: Publishes an offer as a live listing.
+    fields:
+      - {name: offer_id, label: Offer ID, required: true}
+    request: {method: POST, path: "sell/inventory/v1/offer/{{fields.offer_id}}/publish"}
+  - name: Search Listings
+    resource: Listing
+    description: Searches eBay listings.
+    fields:
+      - {name: q, label: Query, required: true}
+      - {name: limit, label: Limit, type: number, default: 25}
+      - {name: marketplace, label: Marketplace, default: EBAY_US}
+    request: {method: GET, path: buy/browse/v1/item_summary/search, headers: {X-EBAY-C-MARKETPLACE-ID: "{{fields.marketplace}}"}, query: {q: "{{fields.q}}", limit: "{{fields.limit}}"}}
+    output: {path: itemSummaries}
+
+i18n:
+  pt-BR:
+    description: "Liste e leia pedidos, informe envio e rastreio, crie e leia itens de estoque, publique ofertas e busque anúncios no eBay."
+    triggers:
+      New Order: {name: "Novo pedido", description: "Inicia o fluxo com novos pedidos, verificando a cada 5 minutos."}
+    actions:
+      List Orders: {name: "Listar pedidos", description: "Lista pedidos, opcionalmente só os que faltam enviar.", fields: {filter: "Filtro", limit: "Limite"}}
+      Get Order: {name: "Ler pedido", description: "Lê um pedido.", fields: {id: "ID do pedido"}}
+      Add Tracking: {name: "Informar rastreio", description: "Marca itens como enviados com código de rastreio.", fields: {id: "ID do pedido", line_items: "Itens", carrier: "Código da transportadora", tracking_number: "Código de rastreio"}}
+      List Inventory Items: {name: "Listar itens de estoque", description: "Lista seus itens de estoque.", fields: {limit: "Limite"}}
+      Get Inventory Item: {name: "Ler item de estoque", description: "Lê um item de estoque pelo SKU.", fields: {sku: "SKU"}}
+      Save Inventory Item: {name: "Salvar item de estoque", description: "Cria ou substitui um item de estoque pelo SKU.", fields: {sku: "SKU", title: "Título", description: "Descrição", quantity: "Quantidade", condition: "Condição", image_urls: "URLs das imagens", language: "Idioma"}}
+      List Offers: {name: "Listar ofertas", description: "Lista as ofertas de um SKU.", fields: {sku: "SKU"}}
+      Publish Offer: {name: "Publicar oferta", description: "Publica uma oferta como anúncio.", fields: {offer_id: "ID da oferta"}}
+      Search Listings: {name: "Buscar anúncios", description: "Busca anúncios no eBay.", fields: {q: "Busca", limit: "Limite", marketplace: "Marketplace"}}
