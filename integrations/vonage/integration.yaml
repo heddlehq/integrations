@@ -1,0 +1,112 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/heddlehq/Bobbin/main/priv/integration.schema.json
+#
+# Vonage Messages and Verify APIs with the API key and secret: SMS, WhatsApp,
+# MMS and two-factor codes.
+id: vonage
+name: Vonage
+version: 1.0.0
+homepage: https://developer.vonage.com/en/api/messages
+description: Send SMS, WhatsApp, MMS and Viber messages and send and check verification codes on Vonage.
+icon: hero-chat-bubble-left-ellipsis
+logo: |-
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><rect width="24" height="24" rx="5" fill="#FFFFFF"/><svg x="3.00" y="3.00" width="18.00" height="18.00" viewBox="0 0 24 24" fill="#000000"><title>Vonage</title><path d="M9.279 11.617l-4.54-10.07H0l6.797 15.296a.084.084 0 0 0 .153 0zm9.898-10.07s-6.148 13.868-6.917 15.565c-1.838 4.056-3.2 5.07-4.588 5.289a.026.026 0 0 0 .004.052h4.34c1.911 0 3.219-1.285 5.06-5.341C17.72 15.694 24 1.547 24 1.547z"/></svg></svg>
+category: messaging
+base_url: https://api.nexmo.com/
+credential:
+  label: Vonage
+  fields:
+    - {name: api_key, label: API key, required: true, description: dashboard.nexmo.com.}
+    - {name: api_secret, label: API secret, secret: true, required: true}
+  auth:
+    type: basic
+    username: "{{credential.api_key}}"
+    password: "{{credential.api_secret}}"
+errors:
+  message_path: title
+actions:
+  - name: Send SMS
+    resource: Message
+    description: Sends an SMS.
+    fields:
+      - {name: from, label: From, required: true, description: A Vonage number or a sender name.}
+      - {name: to, label: To, required: true, description: "With country code, like 5511999999999."}
+      - {name: text, label: Text, type: textarea, required: true}
+    request: {method: POST, path: v1/messages, body: {message_type: text, channel: sms, from: "{{fields.from}}", to: "{{fields.to}}", text: "{{fields.text}}"}}
+  - name: Send WhatsApp Text
+    resource: Message
+    description: Sends a WhatsApp text inside the 24-hour window.
+    fields:
+      - {name: from, label: From, required: true, description: Your WhatsApp Business number.}
+      - {name: to, label: To, required: true}
+      - {name: text, label: Text, type: textarea, required: true}
+    request: {method: POST, path: v1/messages, body: {message_type: text, channel: whatsapp, from: "{{fields.from}}", to: "{{fields.to}}", text: "{{fields.text}}"}}
+  - name: Send WhatsApp Template
+    resource: Message
+    description: Sends an approved WhatsApp template.
+    fields:
+      - {name: from, label: From, required: true}
+      - {name: to, label: To, required: true}
+      - {name: name, label: Template name, required: true}
+      - {name: locale, label: Language, default: pt_BR}
+      - {name: parameters, label: Parameters, type: json, default: "[]"}
+    request: {method: POST, path: v1/messages, body: {message_type: template, channel: whatsapp, from: "{{fields.from}}", to: "{{fields.to}}", template: {name: "{{fields.name}}", parameters: "{{fields.parameters}}"}, whatsapp: {policy: deterministic, locale: "{{fields.locale}}"}}}
+  - name: Send WhatsApp Image
+    resource: Message
+    description: Sends an image on WhatsApp.
+    fields:
+      - {name: from, label: From, required: true}
+      - {name: to, label: To, required: true}
+      - {name: url, label: Image URL, required: true}
+      - {name: caption, label: Caption}
+    request: {method: POST, path: v1/messages, body: {message_type: image, channel: whatsapp, from: "{{fields.from}}", to: "{{fields.to}}", image: {url: "{{fields.url}}", caption: "{{fields.caption}}"}}}
+  - name: Send MMS
+    resource: Message
+    description: Sends an image by MMS, in the US.
+    fields:
+      - {name: from, label: From, required: true}
+      - {name: to, label: To, required: true}
+      - {name: url, label: Image URL, required: true}
+    request: {method: POST, path: v1/messages, body: {message_type: image, channel: mms, from: "{{fields.from}}", to: "{{fields.to}}", image: {url: "{{fields.url}}"}}}
+  - name: Send Viber Text
+    resource: Message
+    description: Sends a Viber text.
+    fields:
+      - {name: from, label: From, required: true}
+      - {name: to, label: To, required: true}
+      - {name: text, label: Text, type: textarea, required: true}
+    request: {method: POST, path: v1/messages, body: {message_type: text, channel: viber_service, from: "{{fields.from}}", to: "{{fields.to}}", text: "{{fields.text}}"}}
+  - name: Send Verification Code
+    resource: Verify
+    description: Sends a one-time code.
+    fields:
+      - {name: brand, label: Brand, required: true, description: Shown in the message.}
+      - {name: to, label: To, required: true}
+      - {name: channel, label: Channel, type: select, default: sms, options: [{label: SMS, value: sms}, {label: WhatsApp, value: whatsapp}, {label: Voice, value: voice}, {label: Email, value: email}]}
+    request: {method: POST, path: v2/verify, body: {brand: "{{fields.brand}}", workflow: [{channel: "{{fields.channel}}", to: "{{fields.to}}"}]}}
+  - name: Check Verification Code
+    resource: Verify
+    description: Checks the code the person typed.
+    fields:
+      - {name: request_id, label: Request ID, required: true}
+      - {name: code, label: Code, required: true}
+    request: {method: POST, path: "v2/verify/{{fields.request_id}}", body: {code: "{{fields.code}}"}}
+  - name: Cancel Verification
+    resource: Verify
+    description: Cancels a verification.
+    fields:
+      - {name: request_id, label: Request ID, required: true}
+    request: {method: DELETE, path: "v2/verify/{{fields.request_id}}"}
+
+i18n:
+  pt-BR:
+    description: "Envie SMS e mensagens de WhatsApp, MMS e Viber e envie e confira códigos de verificação na Vonage."
+    actions:
+      Send SMS: {name: "Enviar SMS", description: "Envia um SMS.", fields: {from: "De", to: "Para", text: "Texto"}}
+      Send WhatsApp Text: {name: "Texto no WhatsApp", description: "Envia um texto no WhatsApp dentro da janela de 24 horas.", fields: {from: "De", to: "Para", text: "Texto"}}
+      Send WhatsApp Template: {name: "Template no WhatsApp", description: "Envia um template aprovado do WhatsApp.", fields: {from: "De", to: "Para", name: "Nome do template", locale: "Idioma", parameters: "Parâmetros"}}
+      Send WhatsApp Image: {name: "Imagem no WhatsApp", description: "Envia uma imagem no WhatsApp.", fields: {from: "De", to: "Para", url: "URL da imagem", caption: "Legenda"}}
+      Send MMS: {name: "Enviar MMS", description: "Envia uma imagem por MMS, nos EUA.", fields: {from: "De", to: "Para", url: "URL da imagem"}}
+      Send Viber Text: {name: "Texto no Viber", description: "Envia um texto no Viber.", fields: {from: "De", to: "Para", text: "Texto"}}
+      Send Verification Code: {name: "Enviar código", description: "Envia um código de uso único.", fields: {brand: "Marca", to: "Para", channel: "Canal"}}
+      Check Verification Code: {name: "Conferir código", description: "Confere o código digitado.", fields: {request_id: "ID da solicitação", code: "Código"}}
+      Cancel Verification: {name: "Cancelar verificação", description: "Cancela uma verificação.", fields: {request_id: "ID da solicitação"}}

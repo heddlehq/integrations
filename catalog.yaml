@@ -432,7 +432,7 @@ integrations:
   - {id: strava, name: Strava, category: health, phase: 3, origin: n8n, auth: oauth2, n8n: Strava, kind: manifest, status: draft}
   - {id: bamboohr, name: BambooHR, category: hr, phase: 3, origin: n8n, auth: basic, n8n: BambooHr, host: true, kind: manifest, status: planned}
   - {id: deel, name: Deel, category: hr, phase: 3, origin: extra, auth: bearer, kind: manifest, status: planned}
-  - {id: greenhouse, name: Greenhouse, category: hr, phase: 3, origin: extra, auth: basic, kind: manifest, status: planned}
+  - {id: greenhouse, name: Greenhouse, category: hr, phase: 3, origin: extra, auth: basic, kind: manifest, status: draft}
   - {id: gusto, name: Gusto, category: hr, phase: 3, origin: extra, auth: oauth2, kind: manifest, status: planned}
   - {id: hibob, name: HiBob, category: hr, phase: 3, origin: extra, auth: basic, kind: manifest, status: planned}
   - {id: lattice, name: Lattice, category: hr, phase: 3, origin: extra, auth: bearer, kind: manifest, status: planned}
@@ -445,7 +445,7 @@ integrations:
   - {id: home_assistant, name: Home Assistant, category: iot, phase: 3, origin: n8n, auth: bearer, n8n: HomeAssistant, host: true, kind: manifest, status: draft}
   - {id: mqtt, name: MQTT, category: iot, phase: 3, origin: n8n, auth: basic, n8n: MQTT, kind: package, lib: {name: emqtt, version: 1.16.2, released: 2026-11-17}, status: planned}
   - {id: philips_hue, name: Philips Hue, category: iot, phase: 3, origin: n8n, auth: oauth2, n8n: PhilipsHue, kind: manifest, status: planned}
-  - {id: aftership, name: AfterShip, category: logistics, phase: 3, origin: extra, auth: header, kind: manifest, status: planned}
+  - {id: aftership, name: AfterShip, category: logistics, phase: 3, origin: extra, auth: header, kind: manifest, status: draft}
   - {id: dhl, name: DHL, category: logistics, phase: 3, origin: n8n, auth: header, n8n: Dhl, kind: manifest, status: planned}
   - {id: easypost, name: EasyPost, category: logistics, phase: 3, origin: extra, auth: basic, kind: manifest, status: planned}
   - {id: onfleet, name: Onfleet, category: logistics, phase: 3, origin: n8n, auth: basic, n8n: Onfleet, kind: manifest, status: planned}
@@ -473,7 +473,7 @@ integrations:
   - {id: linkedin_ads, name: LinkedIn Ads, category: marketing, phase: 3, origin: extra, auth: oauth2, kind: manifest, status: planned}
   - {id: mailerlite, name: MailerLite, category: marketing, phase: 3, origin: n8n, auth: bearer, n8n: MailerLite, kind: manifest, status: planned}
   - {id: manychat, name: ManyChat, category: marketing, phase: 3, origin: extra, auth: bearer, kind: manifest, status: planned}
-  - {id: mautic, name: Mautic, category: marketing, phase: 3, origin: n8n, auth: basic, n8n: Mautic, host: true, kind: manifest, status: planned}
+  - {id: mautic, name: Mautic, category: marketing, phase: 3, origin: n8n, auth: basic, n8n: Mautic, host: true, kind: manifest, status: draft}
   - {id: meta_ads, name: Meta Ads, category: marketing, phase: 3, origin: extra, auth: oauth2, kind: manifest, status: planned}
   - {id: omnisend, name: Omnisend, category: marketing, phase: 3, origin: extra, auth: header, kind: manifest, status: planned}
   - {id: sendgrid_marketing, name: SendGrid Marketing Campaigns, category: marketing, phase: 3, origin: extra, auth: bearer, kind: manifest, status: planned}
@@ -516,7 +516,7 @@ integrations:
   - {id: seven, name: seven (sms77), category: messaging, phase: 3, origin: n8n, auth: header, n8n: Sms77, kind: manifest, status: planned}
   - {id: sinch, name: Sinch, category: messaging, phase: 3, origin: extra, auth: bearer, kind: manifest, status: planned}
   - {id: telnyx, name: Telnyx, category: messaging, phase: 3, origin: extra, auth: bearer, kind: manifest, status: planned}
-  - {id: vonage, name: Vonage, category: messaging, phase: 3, origin: n8n, auth: basic, n8n: Vonage, kind: manifest, status: planned}
+  - {id: vonage, name: Vonage, category: messaging, phase: 3, origin: n8n, auth: basic, n8n: Vonage, kind: manifest, status: draft}
   - {id: better_stack, name: Better Stack, category: monitoring, phase: 3, origin: extra, auth: bearer, kind: manifest, status: draft}
   - {id: datadog, name: Datadog, category: monitoring, phase: 3, origin: extra, auth: header, kind: manifest, status: draft}
   - {id: grafana, name: Grafana, category: monitoring, phase: 3, origin: n8n, auth: bearer, n8n: Grafana, host: true, kind: manifest, status: draft}

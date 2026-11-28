@@ -1,0 +1,124 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/heddlehq/Bobbin/main/priv/integration.schema.json
+#
+# Greenhouse Harvest API v1 with an API key: candidates, applications, jobs and
+# users, plus a poll for new applications.
+id: greenhouse
+name: Greenhouse
+version: 1.0.0
+homepage: https://developers.greenhouse.io/harvest.html
+description: List and read candidates, applications, jobs and users, create candidates, add notes, advance or reject applications and react to new applications on Greenhouse.
+icon: hero-user-plus
+logo: |-
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><rect width="24" height="24" rx="5" fill="#FFFFFF"/><svg x="3.00" y="3.00" width="18.00" height="18.00" viewBox="0 0 24 24" fill="#24A47F"><title>Greenhouse</title><path d="M16.279 7.13c0 1.16-.49 2.185-1.293 2.987-.891.891-2.184 1.114-2.184 1.872 0 1.025 1.65.713 3.231 2.295 1.048 1.047 1.694 2.43 1.694 4.034C17.727 21.482 15.187 24 12 24c-3.187 0-5.727-2.518-5.727-5.68 0-1.607.646-2.989 1.694-4.036 1.582-1.582 3.23-1.27 3.23-2.295 0-.758-1.292-.98-2.183-1.872-.802-.802-1.293-1.827-1.293-3.03 0-2.318 1.895-4.19 4.212-4.19.446 0 .847.067 1.181.067.602 0 .914-.268.914-.691 0-.245-.112-.557-.112-.891 0-.758.647-1.382 1.427-1.382s1.404.646 1.404 1.426c0 .825-.647 1.204-1.137 1.382-.401.134-.713.312-.713.713 0 .758 1.382 1.493 1.382 3.61zm-.446 11.19c0-2.206-1.627-3.99-3.833-3.99-2.206 0-3.833 1.784-3.833 3.99 0 2.184 1.627 3.989 3.833 3.989 2.206 0 3.833-1.808 3.833-3.99zM14.518 7.086c0-1.404-1.136-2.562-2.518-2.562S9.482 5.682 9.482 7.086 10.618 9.65 12 9.65s2.518-1.159 2.518-2.563z"/></svg></svg>
+category: hr
+base_url: https://harvest.greenhouse.io/v1/
+credential:
+  label: Greenhouse
+  fields:
+    - {name: token, label: Harvest API key, secret: true, required: true, description: "Configure › Dev Center › API Credential Management."}
+    - {name: user_id, label: Acting user ID, required: true, description: The Greenhouse user that changes are made on behalf of.}
+  auth:
+    type: basic
+    username: "{{credential.token}}"
+    password: ""
+errors:
+  message_path: message
+triggers:
+  - name: New Application
+    description: Starts the flow when someone applies.
+    request: {method: GET, path: applications, query: {created_after: "{{time.day_ago}}", per_page: 100}}
+    poll: {every: 10, id: id}
+actions:
+  - name: List Candidates
+    resource: Candidate
+    description: Lists candidates, optionally by email.
+    fields:
+      - {name: email, label: Email}
+      - {name: per_page, label: Limit, type: number, default: 100}
+    request: {method: GET, path: candidates, query: {email: "{{fields.email}}", per_page: "{{fields.per_page}}"}}
+  - name: Get Candidate
+    resource: Candidate
+    description: Reads a candidate.
+    fields:
+      - {name: id, label: Candidate ID, required: true}
+    request: {method: GET, path: "candidates/{{fields.id}}"}
+  - name: Create Candidate
+    resource: Candidate
+    description: Creates a candidate applying to a job.
+    fields:
+      - {name: first_name, label: First name, required: true}
+      - {name: last_name, label: Last name, required: true}
+      - {name: email, label: Email, required: true}
+      - {name: phone, label: Phone}
+      - {name: job_id, label: Job ID, type: number, required: true}
+    request: {method: POST, path: candidates, headers: {On-Behalf-Of: "{{credential.user_id}}"}, body: {first_name: "{{fields.first_name}}", last_name: "{{fields.last_name}}", email_addresses: [{value: "{{fields.email}}", type: personal}], phone_numbers: [{value: "{{fields.phone}}", type: mobile}], applications: [{job_id: "{{fields.job_id}}"}]}}
+  - name: Add Note
+    resource: Candidate
+    description: Adds a note to a candidate.
+    fields:
+      - {name: id, label: Candidate ID, required: true}
+      - {name: body, label: Note, type: textarea, required: true}
+      - {name: visibility, label: Visibility, type: select, default: public, options: [{label: Public, value: public}, {label: Private, value: private}, {label: Admin only, value: admin_only}]}
+    request: {method: POST, path: "candidates/{{fields.id}}/activity_feed/notes", headers: {On-Behalf-Of: "{{credential.user_id}}"}, body: {user_id: "{{credential.user_id}}", body: "{{fields.body}}", visibility: "{{fields.visibility}}"}}
+  - name: List Applications
+    resource: Application
+    description: Lists applications, optionally for one job.
+    fields:
+      - {name: job_id, label: Job ID}
+      - {name: status, label: Status, type: select, options: [{label: Active, value: active}, {label: Rejected, value: rejected}, {label: Hired, value: hired}]}
+    request: {method: GET, path: applications, query: {job_id: "{{fields.job_id}}", status: "{{fields.status}}", per_page: 100}}
+  - name: Get Application
+    resource: Application
+    description: Reads an application.
+    fields:
+      - {name: id, label: Application ID, required: true}
+    request: {method: GET, path: "applications/{{fields.id}}"}
+  - name: Advance Application
+    resource: Application
+    description: Moves an application to the next stage.
+    fields:
+      - {name: id, label: Application ID, required: true}
+      - {name: from_stage_id, label: Current stage ID, type: number, required: true}
+    request: {method: POST, path: "applications/{{fields.id}}/advance", headers: {On-Behalf-Of: "{{credential.user_id}}"}, body: {from_stage_id: "{{fields.from_stage_id}}"}}
+  - name: Reject Application
+    resource: Application
+    description: Rejects an application.
+    fields:
+      - {name: id, label: Application ID, required: true}
+      - {name: rejection_reason_id, label: Rejection reason ID, type: number, required: true}
+      - {name: notes, label: Notes, type: textarea}
+    request: {method: POST, path: "applications/{{fields.id}}/reject", headers: {On-Behalf-Of: "{{credential.user_id}}"}, body: {rejection_reason_id: "{{fields.rejection_reason_id}}", notes: "{{fields.notes}}"}}
+  - name: List Jobs
+    resource: Job
+    description: Lists jobs.
+    fields:
+      - {name: status, label: Status, type: select, default: open, options: [{label: Open, value: open}, {label: Closed, value: closed}, {label: Draft, value: draft}]}
+    request: {method: GET, path: jobs, query: {status: "{{fields.status}}", per_page: 100}}
+  - name: Get Job
+    resource: Job
+    description: Reads a job.
+    fields:
+      - {name: id, label: Job ID, required: true}
+    request: {method: GET, path: "jobs/{{fields.id}}"}
+  - name: List Users
+    resource: User
+    description: Lists Greenhouse users.
+    request: {method: GET, path: users, query: {per_page: 100}}
+
+i18n:
+  pt-BR:
+    description: "Liste e leia candidatos, candidaturas, vagas e usuários, crie candidatos, adicione notas, avance ou recuse candidaturas e reaja a novas candidaturas no Greenhouse."
+    triggers:
+      New Application: {name: "Nova candidatura", description: "Dispara quando alguém se candidata."}
+    actions:
+      List Candidates: {name: "Listar candidatos", description: "Lista candidatos, ou acha pelo e-mail.", fields: {email: "E-mail", per_page: "Limite"}}
+      Get Candidate: {name: "Buscar candidato", description: "Lê um candidato.", fields: {id: "ID do candidato"}}
+      Create Candidate: {name: "Criar candidato", description: "Cria um candidato para uma vaga.", fields: {first_name: "Nome", last_name: "Sobrenome", email: "E-mail", phone: "Telefone", job_id: "ID da vaga"}}
+      Add Note: {name: "Adicionar nota", description: "Põe uma nota no candidato.", fields: {id: "ID do candidato", body: "Nota", visibility: "Visibilidade"}}
+      List Applications: {name: "Listar candidaturas", description: "Lista candidaturas, ou as de uma vaga.", fields: {job_id: "ID da vaga", status: "Status"}}
+      Get Application: {name: "Buscar candidatura", description: "Lê uma candidatura.", fields: {id: "ID da candidatura"}}
+      Advance Application: {name: "Avançar candidatura", description: "Passa a candidatura para a próxima etapa.", fields: {id: "ID da candidatura", from_stage_id: "ID da etapa atual"}}
+      Reject Application: {name: "Recusar candidatura", description: "Recusa uma candidatura.", fields: {id: "ID da candidatura", rejection_reason_id: "ID do motivo", notes: "Observações"}}
+      List Jobs: {name: "Listar vagas", description: "Lista as vagas.", fields: {status: "Status"}}
+      Get Job: {name: "Buscar vaga", description: "Lê uma vaga.", fields: {id: "ID da vaga"}}
+      List Users: {name: "Listar usuários", description: "Lista os usuários do Greenhouse."}
