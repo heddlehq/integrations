@@ -1,0 +1,173 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/heddlehq/Bobbin/main/priv/integration.schema.json
+#
+# Contentful Content Management API with a bearer personal access token, on one space
+# and environment. Changes and publishing need the entry's current version
+# (X-Contentful-Version). Fields are by locale, like {"title": {"en-US": "Hi"}}.
+id: contentful
+name: Contentful
+version: 1.0.0
+homepage: https://www.contentful.com/developers/docs/references/content-management-api/
+description: Create, change, publish and delete entries and assets, read content types, and react to content changes on Contentful.
+icon: hero-document-text
+logo: |-
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><rect width="24" height="24" rx="5" fill="#FFFFFF"/><svg x="3.00" y="3.00" width="18.00" height="18.00" viewBox="0 0 24 24"><path d="M21.875 16.361c-.043-.048-1.067-1.18-2.365-1.19-.68 0-1.288.283-1.815.858-.773.842-2.35 1.85-4.25 1.921-1.598.059-3.085-.548-4.423-1.805-1.644-1.544-2.155-4.016-1.302-6.297.834-2.23 2.752-3.616 5.131-3.707l.044-.004c.024-.003 2.302-.258 4.325 1.548.17.185 1.154 1.197 2.475 1.228.823.018 1.586-.336 2.27-1.055.602-.632.87-1.342.797-2.112-.154-1.61-1.806-2.876-2.03-3.04-.212-.184-1.878-1.578-4.476-2.294-2.52-.695-6.42-.853-10.685 2.349a7.31 7.31 0 0 0-.557.49c-.28.208-.523.462-.716.753a12.469 12.469 0 0 0-3.064 8.677c.207 6.283 5.265 9.293 5.646 9.51.262.17 2.906 1.81 6.495 1.809 2.106 0 4.538-.565 7.005-2.322.248-.138 1.714-1.012 2.103-2.52.23-.894.042-1.815-.562-2.737l-.046-.06zm-16.932 1.97c0-1.09.887-1.977 1.977-1.977s1.977.886 1.977 1.977c0 1.09-.887 1.977-1.977 1.977s-1.977-.887-1.977-1.977zm.139-13.657c.236-.275.451-.498.628-.67a1.965 1.965 0 0 1 1.088-.329c1.09 0 1.977.887 1.977 1.977S7.888 7.63 6.798 7.63s-1.977-.887-1.977-1.977c0-.356.096-.69.261-.978zM13.249.999c3.954 0 6.657 2.336 6.826 2.486l.043.034c.42.3 1.532 1.301 1.63 2.324.044.469-.126.898-.52 1.313-.477.5-.983.752-1.504.738-.964-.019-1.743-.887-1.76-.905l-.042-.044c-2.292-2.063-4.83-1.855-5.13-1.822a6.82 6.82 0 0 0-3.012.818 3 3 0 0 0-2.34-3.214C9.543 1.45 11.516.999 13.248.999zM3.884 6.34a3 3 0 0 0 2.914 2.31c.122 0 .24-.01.358-.024a7.336 7.336 0 0 0-.39.866c-.75 2.003-.59 4.14.359 5.854-.068-.005-.136-.01-.205-.01a2.999 2.999 0 0 0-2.967 2.6 10.075 10.075 0 0 1-1.7-5.288 11.43 11.43 0 0 1 1.63-6.309zM21.497 18.9c-.3 1.174-1.615 1.89-1.627 1.896l-.058.036c-6.287 4.499-12.137.667-12.382.502l-.036-.022a2.848 2.848 0 0 1-.034-.02 2.998 2.998 0 0 0 2.543-3.228c1.124.64 2.336.951 3.58.906 2.214-.083 4.057-1.264 4.962-2.25.327-.356.67-.53 1.048-.53h.005c.762.004 1.46.688 1.593.826.421.658.558 1.291.406 1.884z"/></svg></svg>
+category: cms
+base_url: https://api.contentful.com/
+headers:
+  Content-Type: application/vnd.contentful.management.v1+json
+credential:
+  label: Contentful
+  fields:
+    - {name: token, label: Personal access token, secret: true, required: true, description: Settings › CMA tokens.}
+    - {name: space_id, label: Space ID, required: true}
+    - {name: environment, label: Environment, required: true, default: master}
+  auth:
+    type: bearer
+    token: "{{credential.token}}"
+errors:
+  message_path: message
+triggers:
+  - name: Content Event
+    description: Starts the flow when entries or assets are created, saved, published, unpublished or deleted, by the topics you pick.
+    fields:
+      - {name: topics, label: Topics, required: true, default: "Entry.publish,Entry.unpublish", description: "With commas, like Entry.create,Entry.save,Entry.publish,Asset.publish,Entry.delete; *.* for all."}
+    webhook:
+      register:
+        request: {method: POST, path: "spaces/{{credential.space_id}}/webhook_definitions", body: {name: Heddle, url: "{{webhook.url}}", topics: {_each: "{{fields.topics}}", _value: "{{item}}"}, headers: [{key: X-Heddle-Token, value: "{{webhook.secret}}", secret: true}]}}
+        id_path: sys.id
+      unregister:
+        request: {method: DELETE, path: "spaces/{{credential.space_id}}/webhook_definitions/{{webhook.id}}"}
+      signature:
+        header: X-Heddle-Token
+        token: "{{webhook.secret}}"
+actions:
+  - name: Create Entry
+    resource: Entry
+    description: Makes a draft entry of a content type.
+    fields:
+      - {name: content_type, label: Content type, type: select, required: true, options_from: {request: {method: GET, path: "spaces/{{credential.space_id}}/environments/{{credential.environment}}/content_types"}, path: items, label: name, value: sys.id}}
+      - {name: fields, label: Fields, type: json, required: true, default: '{"title": {"en-US": "Hello"}}'}
+    request: {method: POST, path: "spaces/{{credential.space_id}}/environments/{{credential.environment}}/entries", headers: {X-Contentful-Content-Type: "{{fields.content_type}}"}, body: {fields: "{{fields.fields}}"}}
+  - name: Get Entry
+    resource: Entry
+    description: Reads an entry, with its version.
+    fields:
+      - {name: id, label: Entry ID, required: true}
+    request: {method: GET, path: "spaces/{{credential.space_id}}/environments/{{credential.environment}}/entries/{{fields.id}}"}
+  - name: List Entries
+    resource: Entry
+    description: Lists entries, of a content type or matching a search.
+    fields:
+      - {name: content_type, label: Content type ID}
+      - {name: query, label: Search}
+      - {name: limit, label: Limit, type: number, default: 100}
+      - {name: order, label: Order, default: -sys.updatedAt}
+    request: {method: GET, path: "spaces/{{credential.space_id}}/environments/{{credential.environment}}/entries", query: {content_type: "{{fields.content_type}}", query: "{{fields.query}}", limit: "{{fields.limit}}", order: "{{fields.order}}"}}
+    output: {path: items}
+  - name: Update Entry
+    resource: Entry
+    description: Replaces the fields of an entry.
+    fields:
+      - {name: id, label: Entry ID, required: true}
+      - {name: version, label: Version, type: number, required: true, description: "The sys.version it has now."}
+      - {name: fields, label: Fields, type: json, required: true}
+    request: {method: PUT, path: "spaces/{{credential.space_id}}/environments/{{credential.environment}}/entries/{{fields.id}}", headers: {X-Contentful-Version: "{{fields.version}}"}, body: {fields: "{{fields.fields}}"}}
+  - name: Publish Entry
+    resource: Entry
+    description: Publishes an entry.
+    fields:
+      - {name: id, label: Entry ID, required: true}
+      - {name: version, label: Version, type: number, required: true, description: "The sys.version it has now."}
+    request: {method: PUT, path: "spaces/{{credential.space_id}}/environments/{{credential.environment}}/entries/{{fields.id}}/published", headers: {X-Contentful-Version: "{{fields.version}}"}}
+  - name: Unpublish Entry
+    resource: Entry
+    description: Takes an entry offline.
+    fields:
+      - {name: id, label: Entry ID, required: true}
+    request: {method: DELETE, path: "spaces/{{credential.space_id}}/environments/{{credential.environment}}/entries/{{fields.id}}/published"}
+  - name: Archive Entry
+    resource: Entry
+    description: Archives an unpublished entry.
+    fields:
+      - {name: id, label: Entry ID, required: true}
+      - {name: version, label: Version, type: number, required: true, description: "The sys.version it has now."}
+    request: {method: PUT, path: "spaces/{{credential.space_id}}/environments/{{credential.environment}}/entries/{{fields.id}}/archived", headers: {X-Contentful-Version: "{{fields.version}}"}}
+  - name: Delete Entry
+    resource: Entry
+    description: Deletes an unpublished entry.
+    fields:
+      - {name: id, label: Entry ID, required: true}
+    request: {method: DELETE, path: "spaces/{{credential.space_id}}/environments/{{credential.environment}}/entries/{{fields.id}}"}
+  - name: Create Asset
+    resource: Asset
+    description: Makes an asset from a file online, by locale; process and publish it after.
+    fields:
+      - {name: fields, label: Fields, type: json, required: true, default: '{"title": {"en-US": "Photo"}, "file": {"en-US": {"upload": "https://example.com/photo.jpg", "fileName": "photo.jpg", "contentType": "image/jpeg"}}}'}
+    request: {method: POST, path: "spaces/{{credential.space_id}}/environments/{{credential.environment}}/assets", body: {fields: "{{fields.fields}}"}}
+  - name: Process Asset
+    resource: Asset
+    description: Processes the file of an asset in a locale, before publishing it.
+    fields:
+      - {name: id, label: Asset ID, required: true}
+      - {name: locale, label: Locale, required: true, default: en-US}
+      - {name: version, label: Version, type: number, required: true, description: "The sys.version it has now."}
+    request: {method: PUT, path: "spaces/{{credential.space_id}}/environments/{{credential.environment}}/assets/{{fields.id}}/files/{{fields.locale}}/process", headers: {X-Contentful-Version: "{{fields.version}}"}}
+  - name: Publish Asset
+    resource: Asset
+    description: Publishes an asset.
+    fields:
+      - {name: id, label: Asset ID, required: true}
+      - {name: version, label: Version, type: number, required: true, description: "The sys.version it has now."}
+    request: {method: PUT, path: "spaces/{{credential.space_id}}/environments/{{credential.environment}}/assets/{{fields.id}}/published", headers: {X-Contentful-Version: "{{fields.version}}"}}
+  - name: Get Asset
+    resource: Asset
+    description: Reads an asset.
+    fields:
+      - {name: id, label: Asset ID, required: true}
+    request: {method: GET, path: "spaces/{{credential.space_id}}/environments/{{credential.environment}}/assets/{{fields.id}}"}
+  - name: List Assets
+    resource: Asset
+    description: Lists assets.
+    fields:
+      - {name: limit, label: Limit, type: number, default: 100}
+    request: {method: GET, path: "spaces/{{credential.space_id}}/environments/{{credential.environment}}/assets", query: {limit: "{{fields.limit}}", order: -sys.updatedAt}}
+    output: {path: items}
+  - name: Delete Asset
+    resource: Asset
+    description: Deletes an unpublished asset.
+    fields:
+      - {name: id, label: Asset ID, required: true}
+    request: {method: DELETE, path: "spaces/{{credential.space_id}}/environments/{{credential.environment}}/assets/{{fields.id}}"}
+  - name: List Content Types
+    resource: Content type
+    description: Lists the content types, with their fields.
+    request: {method: GET, path: "spaces/{{credential.space_id}}/environments/{{credential.environment}}/content_types"}
+    output: {path: items}
+  - name: List Locales
+    resource: Content type
+    description: Lists the locales of the environment.
+    request: {method: GET, path: "spaces/{{credential.space_id}}/environments/{{credential.environment}}/locales"}
+    output: {path: items}
+
+i18n:
+  pt-BR:
+    description: "Crie, altere, publique e exclua entradas e assets, leia tipos de conteúdo e reaja a mudanças de conteúdo no Contentful."
+    triggers:
+      Content Event: {name: "Evento de conteúdo", description: "Inicia o fluxo quando entradas ou assets são criados, salvos, publicados, despublicados ou excluídos, pelos tópicos que você escolher.", fields: {topics: "Tópicos"}}
+    actions:
+      Create Entry: {name: "Criar entrada", description: "Cria uma entrada em rascunho de um tipo de conteúdo.", fields: {content_type: "Tipo de conteúdo", fields: "Campos"}}
+      Get Entry: {name: "Ler entrada", description: "Lê uma entrada, com a versão.", fields: {id: "ID da entrada"}}
+      List Entries: {name: "Listar entradas", description: "Lista entradas, de um tipo de conteúdo ou que batem com uma busca.", fields: {content_type: "ID do tipo de conteúdo", query: "Busca", limit: "Limite", order: "Ordem"}}
+      Update Entry: {name: "Alterar entrada", description: "Substitui os campos de uma entrada.", fields: {id: "ID da entrada", version: "Versão", fields: "Campos"}}
+      Publish Entry: {name: "Publicar entrada", description: "Publica uma entrada.", fields: {id: "ID da entrada", version: "Versão"}}
+      Unpublish Entry: {name: "Despublicar entrada", description: "Tira uma entrada do ar.", fields: {id: "ID da entrada"}}
+      Archive Entry: {name: "Arquivar entrada", description: "Arquiva uma entrada não publicada.", fields: {id: "ID da entrada", version: "Versão"}}
+      Delete Entry: {name: "Excluir entrada", description: "Exclui uma entrada não publicada.", fields: {id: "ID da entrada"}}
+      Create Asset: {name: "Criar asset", description: "Cria um asset a partir de um arquivo online, por idioma; depois processe e publique.", fields: {fields: "Campos"}}
+      Process Asset: {name: "Processar asset", description: "Processa o arquivo de um asset num idioma, antes de publicar.", fields: {id: "ID do asset", locale: "Idioma", version: "Versão"}}
+      Publish Asset: {name: "Publicar asset", description: "Publica um asset.", fields: {id: "ID do asset", version: "Versão"}}
+      Get Asset: {name: "Ler asset", description: "Lê um asset.", fields: {id: "ID do asset"}}
+      List Assets: {name: "Listar assets", description: "Lista os assets.", fields: {limit: "Limite"}}
+      Delete Asset: {name: "Excluir asset", description: "Exclui um asset não publicado.", fields: {id: "ID do asset"}}
+      List Content Types: {name: "Listar tipos de conteúdo", description: "Lista os tipos de conteúdo, com os campos."}
+      List Locales: {name: "Listar idiomas", description: "Lista os idiomas do ambiente."}
