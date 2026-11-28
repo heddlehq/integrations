@@ -1,0 +1,109 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/heddlehq/Bobbin/main/priv/integration.schema.json
+#
+# Fitbit Web API with OAuth2: profile, activity, steps, heart rate, sleep,
+# weight and water, plus logging.
+id: fitbit
+name: Fitbit
+version: 1.0.0
+homepage: https://dev.fitbit.com/build/reference/web-api/
+description: Read the profile, daily activity, steps, heart rate, sleep, weight and devices and log weight, water and activities on Fitbit.
+icon: hero-heart
+logo: |-
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><rect width="24" height="24" rx="5" fill="#FFFFFF"/><svg x="3.00" y="3.00" width="18.00" height="18.00" viewBox="0 0 24 24" fill="#00B0B9"><title>Fitbit</title><path d="M13.298 1.825c0 .976-.81 1.785-1.786 1.785-.972 0-1.784-.81-1.784-1.785 0-.973.813-1.785 1.784-1.785.976 0 1.786.813 1.786 1.785zm-1.786 3.243c-1.052 0-1.863.81-1.863 1.866 0 1.053.81 1.865 1.865 1.865 1.053 0 1.865-.811 1.865-1.865s-.825-1.866-1.875-1.866h.008zm0 5.029c-1.052 0-1.945.891-1.945 1.945s.894 1.945 1.947 1.945 1.946-.891 1.946-1.945-.894-1.945-1.946-1.945h-.002zm0 5.107c-1.052 0-1.863.81-1.863 1.864s.81 1.866 1.865 1.866c1.053 0 1.865-.811 1.865-1.866 0-.972-.825-1.864-1.875-1.864h.008zm0 5.191c-.972 0-1.784.809-1.784 1.784 0 .97.813 1.781 1.784 1.781.977 0 1.786-.809 1.786-1.784 0-.973-.81-1.781-1.786-1.781zM16.46 4.823c-1.136 0-2.108.977-2.108 2.111 0 1.134.973 2.107 2.108 2.107 1.135 0 2.106-.975 2.106-2.107 0-1.135-.972-2.109-2.106-2.109v-.002zm0 5.03c-1.216 0-2.19.973-2.19 2.19 0 1.216.975 2.187 2.19 2.187 1.215 0 2.189-.971 2.189-2.189 0-1.216-.974-2.188-2.189-2.188zm0 5.108c-1.136 0-2.108.976-2.108 2.107 0 1.135.973 2.109 2.108 2.109 1.135 0 2.106-.976 2.106-2.109s-.971-2.107-2.106-2.107zm5.106-5.353c-1.296 0-2.43 1.055-2.43 2.434 0 1.297 1.051 2.433 2.43 2.433 1.381 0 2.434-1.065 2.434-2.444-.082-1.382-1.135-2.431-2.434-2.431v.008zM6.486 5.312c-.892 0-1.62.73-1.62 1.623 0 .891.729 1.62 1.62 1.62.893 0 1.619-.729 1.619-1.62 0-.893-.727-1.62-1.619-1.62v-.003zm0 5.027c-.973 0-1.703.729-1.703 1.703 0 .975.721 1.703 1.695 1.703s1.695-.73 1.695-1.703c0-.975-.735-1.703-1.71-1.703h.023zm0 5.107c-.892 0-1.62.731-1.62 1.62 0 .895.729 1.623 1.62 1.623.893 0 1.619-.735 1.619-1.635s-.727-1.62-1.619-1.62v.012zm-5.025-4.863c-.813 0-1.461.646-1.461 1.459 0 .81.648 1.459 1.46 1.459.81 0 1.459-.648 1.459-1.459s-.648-1.459-1.458-1.459z"/></svg></svg>
+category: health
+base_url: https://api.fitbit.com/
+credential:
+  label: Fitbit
+  fields:
+    - {name: client_id, label: Client ID, required: true, description: "dev.fitbit.com › Manage › Register an app, as a Server app."}
+    - {name: client_secret, label: Client secret, secret: true, required: true}
+  auth:
+    type: oauth2
+    authorize_url: https://www.fitbit.com/oauth2/authorize
+    token_url: https://api.fitbit.com/oauth2/token
+    token_auth: basic
+    scopes: [activity, heartrate, sleep, weight, nutrition, profile, settings]
+errors:
+  message_path: errors.0.message
+actions:
+  - name: Get Profile
+    resource: User
+    description: Reads your profile.
+    request: {method: GET, path: 1/user/-/profile.json}
+    output: {path: user}
+  - name: Get Daily Activity
+    resource: Activity
+    description: Reads a day's steps, calories, distance and active minutes.
+    fields:
+      - {name: date, label: Date, default: today, description: "Like 2026-11-28, or today."}
+    request: {method: GET, path: "1/user/-/activities/date/{{fields.date}}.json"}
+  - name: Get Steps
+    resource: Activity
+    description: Reads daily steps over a period.
+    fields:
+      - {name: date, label: End date, default: today}
+      - {name: period, label: Period, type: select, default: 7d, options: [{label: 1 day, value: 1d}, {label: 7 days, value: 7d}, {label: 30 days, value: 30d}, {label: 3 months, value: 3m}, {label: 1 year, value: 1y}]}
+    request: {method: GET, path: "1/user/-/activities/steps/date/{{fields.date}}/{{fields.period}}.json"}
+  - name: Log Activity
+    resource: Activity
+    description: Logs an activity by name.
+    fields:
+      - {name: activityName, label: Activity, required: true, default: Running}
+      - {name: date, label: Date, required: true, description: Like 2026-11-28.}
+      - {name: startTime, label: Start time, required: true, default: "07:00"}
+      - {name: duration, label: Duration in seconds, type: number, required: true}
+      - {name: manualCalories, label: Calories, type: number, required: true}
+    request: {method: POST, path: 1/user/-/activities.json, body_type: form, body: {activityName: "{{fields.activityName}}", date: "{{fields.date}}", startTime: "{{fields.startTime}}", durationMillis: "{{fields.duration}}000", manualCalories: "{{fields.manualCalories}}"}}
+  - name: Get Heart Rate
+    resource: Heart
+    description: Reads a day's resting heart rate and zones.
+    fields:
+      - {name: date, label: Date, default: today}
+    request: {method: GET, path: "1/user/-/activities/heart/date/{{fields.date}}/1d.json"}
+  - name: Get Sleep
+    resource: Sleep
+    description: Reads a night's sleep stages and duration.
+    fields:
+      - {name: date, label: Date, default: today}
+    request: {method: GET, path: "1.2/user/-/sleep/date/{{fields.date}}.json"}
+  - name: Get Weight Logs
+    resource: Body
+    description: Reads weight logs for a day.
+    fields:
+      - {name: date, label: Date, default: today}
+    request: {method: GET, path: "1/user/-/body/log/weight/date/{{fields.date}}.json"}
+    output: {path: weight}
+  - name: Log Weight
+    resource: Body
+    description: Logs a weight.
+    fields:
+      - {name: weight, label: Weight, type: number, required: true, description: In the unit of the account.}
+      - {name: date, label: Date, required: true, description: Like 2026-11-28.}
+    request: {method: POST, path: 1/user/-/body/log/weight.json, body_type: form, body: {weight: "{{fields.weight}}", date: "{{fields.date}}"}}
+  - name: Log Water
+    resource: Nutrition
+    description: Logs water.
+    fields:
+      - {name: amount, label: Amount, type: number, required: true}
+      - {name: unit, label: Unit, type: select, default: ml, options: [{label: ml, value: ml}, {label: fl oz, value: fl oz}, {label: cup, value: cup}]}
+      - {name: date, label: Date, required: true, description: Like 2026-11-28.}
+    request: {method: POST, path: 1/user/-/foods/log/water.json, body_type: form, body: {amount: "{{fields.amount}}", unit: "{{fields.unit}}", date: "{{fields.date}}"}}
+  - name: List Devices
+    resource: Device
+    description: Lists your devices with battery and last sync.
+    request: {method: GET, path: 1/user/-/devices.json}
+
+i18n:
+  pt-BR:
+    description: "Leia perfil, atividade do dia, passos, frequência cardíaca, sono, peso e aparelhos e registre peso, água e atividades no Fitbit."
+    actions:
+      Get Profile: {name: "Perfil", description: "Lê o seu perfil."}
+      Get Daily Activity: {name: "Atividade do dia", description: "Lê passos, calorias, distância e minutos ativos de um dia.", fields: {date: "Data"}}
+      Get Steps: {name: "Passos", description: "Lê os passos por dia num período.", fields: {date: "Data final", period: "Período"}}
+      Log Activity: {name: "Registrar atividade", description: "Registra uma atividade pelo nome.", fields: {activityName: "Atividade", date: "Data", startTime: "Hora de início", duration: "Duração em segundos", manualCalories: "Calorias"}}
+      Get Heart Rate: {name: "Frequência cardíaca", description: "Lê a frequência em repouso e as zonas de um dia.", fields: {date: "Data"}}
+      Get Sleep: {name: "Sono", description: "Lê as fases e a duração do sono de uma noite.", fields: {date: "Data"}}
+      Get Weight Logs: {name: "Registros de peso", description: "Lê os registros de peso de um dia.", fields: {date: "Data"}}
+      Log Weight: {name: "Registrar peso", description: "Registra um peso.", fields: {weight: "Peso", date: "Data"}}
+      Log Water: {name: "Registrar água", description: "Registra água.", fields: {amount: "Quantidade", unit: "Unidade", date: "Data"}}
+      List Devices: {name: "Aparelhos", description: "Lista os aparelhos com bateria e última sincronização."}

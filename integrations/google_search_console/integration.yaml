@@ -1,0 +1,92 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/heddlehq/Bobbin/main/priv/integration.schema.json
+#
+# Google Search Console API with OAuth2: sites, search analytics and sitemaps.
+id: google_search_console
+name: Google Search Console
+version: 1.0.0
+homepage: https://developers.google.com/webmaster-tools/v1/api_reference_index
+description: List sites, query search clicks, impressions, CTR and position by query, page, country or device and list, submit and delete sitemaps on Google Search Console.
+icon: hero-presentation-chart-line
+logo: |-
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><rect width="24" height="24" rx="5" fill="#FFFFFF"/><svg x="3.00" y="3.00" width="18.00" height="18.00" viewBox="0 0 24 24" fill="#458CF5"><title>Google Search Console</title><path d="M8.548 1.156L6.832 2.872v1.682h1.716zm0 3.398v.035H6.832v-.035H3.386L0 7.844v3.577h2.826V8.94c0-.525.429-.954.954-.954h16.476c.525 0 .954.43.954.954v2.48h2.754V7.844l-3.386-3.29H17.3v.035h-1.717v-.035zm7.035 0H17.3V2.872l-1.717-1.716zM8.679 1.188V2.84h6.773V1.188zm11.471 7.07a.834.834 0 00-.132.01l-.543.002c-5.216.014-10.432-.008-15.648.01-.435-.063-.794.436-.716.883v2.264h17.812c-.016-.888.045-1.782-.034-2.666-.104-.342-.427-.502-.739-.502zm-15.422.634a.689.698 0 01.689.698.689.698 0 01-.689.697.689.698 0 01-.688-.697.689.698 0 01.688-.698zm2.134 0a.689.698 0 01.689.698.689.698 0 01-.689.697.689.698 0 01-.688-.697.689.698 0 01.688-.698zM.036 11.645v9.156c0 1.05.858 1.908 1.907 1.908h.883V11.645zm21.174 0v11.064h.882c1.05 0 1.908-.858 1.908-1.908v-9.156zM4.057 13.133v6.85h6.137v-6.85zm13.243.021v3.777l-1.708.977-1.708-.977v-3.758a4.006 4.006 0 000 7.23v2.441h3.457v-2.442a4.006 4.006 0 00-.041-7.248zm-13.243 8.26v1.43h7.925v-1.43z"/></svg></svg>
+category: marketing
+base_url: https://www.googleapis.com/webmasters/v3/
+credential:
+  label: Google Search Console
+  auth:
+    type: oauth2
+    authorize_url: https://accounts.google.com/o/oauth2/v2/auth
+    token_url: https://oauth2.googleapis.com/token
+    scopes: [https://www.googleapis.com/auth/webmasters]
+    authorize_params: {access_type: offline, prompt: consent}
+errors:
+  message_path: error.message
+actions:
+  - name: List Sites
+    resource: Site
+    description: Lists the sites you can access.
+    request: {method: GET, path: sites}
+    output: {path: siteEntry}
+  - name: Search Analytics
+    resource: Report
+    description: Reads clicks, impressions, CTR and position, grouped as you pick.
+    fields:
+      - {name: site, label: Site, required: true, description: "Like https://example.com/ or sc-domain:example.com."}
+      - {name: startDate, label: From, required: true, description: Like 2026-11-01.}
+      - {name: endDate, label: To, required: true, description: Like 2026-11-28.}
+      - name: dimensions
+        label: Group by
+        type: multiselect
+        default: [query]
+        options:
+          - {label: Query, value: query}
+          - {label: Page, value: page}
+          - {label: Country, value: country}
+          - {label: Device, value: device}
+          - {label: Date, value: date}
+      - {name: rowLimit, label: Limit, type: number, default: 100}
+      - {name: type, label: Search type, type: select, default: web, options: [{label: Web, value: web}, {label: Image, value: image}, {label: Video, value: video}, {label: News, value: news}, {label: Discover, value: discover}]}
+    request: {method: POST, path: "sites/{{fields.site}}/searchAnalytics/query", body: {startDate: "{{fields.startDate}}", endDate: "{{fields.endDate}}", dimensions: "{{fields.dimensions}}", rowLimit: "{{fields.rowLimit}}", type: "{{fields.type}}"}}
+    output: {path: rows}
+  - name: Query Page Performance
+    resource: Report
+    description: Reads the queries that bring traffic to one page.
+    fields:
+      - {name: site, label: Site, required: true}
+      - {name: page, label: Page URL, required: true}
+      - {name: startDate, label: From, required: true}
+      - {name: endDate, label: To, required: true}
+    request: {method: POST, path: "sites/{{fields.site}}/searchAnalytics/query", body: {startDate: "{{fields.startDate}}", endDate: "{{fields.endDate}}", dimensions: [query], dimensionFilterGroups: [{filters: [{dimension: page, operator: equals, expression: "{{fields.page}}"}]}], rowLimit: 100}}
+    output: {path: rows}
+  - name: List Sitemaps
+    resource: Sitemap
+    description: Lists a site's sitemaps.
+    fields:
+      - {name: site, label: Site, required: true}
+    request: {method: GET, path: "sites/{{fields.site}}/sitemaps"}
+    output: {path: sitemap}
+  - name: Submit Sitemap
+    resource: Sitemap
+    description: Submits a sitemap.
+    fields:
+      - {name: site, label: Site, required: true}
+      - {name: feedpath, label: Sitemap URL, required: true}
+    request: {method: PUT, path: "sites/{{fields.site}}/sitemaps/{{fields.feedpath}}"}
+  - name: Delete Sitemap
+    resource: Sitemap
+    description: Removes a sitemap.
+    fields:
+      - {name: site, label: Site, required: true}
+      - {name: feedpath, label: Sitemap URL, required: true}
+    request: {method: DELETE, path: "sites/{{fields.site}}/sitemaps/{{fields.feedpath}}"}
+
+i18n:
+  pt-BR:
+    description: "Liste sites, consulte cliques, impressões, CTR e posição por busca, página, país ou aparelho e liste, envie e remova sitemaps no Google Search Console."
+    actions:
+      List Sites: {name: "Listar sites", description: "Lista os sites que você acessa."}
+      Search Analytics: {name: "Desempenho na busca", description: "Lê cliques, impressões, CTR e posição, agrupados como você escolher.", fields: {site: "Site", startDate: "De", endDate: "Até", dimensions: "Agrupar por", rowLimit: "Limite", type: "Tipo de busca"}}
+      Query Page Performance: {name: "Buscas de uma página", description: "Lê as buscas que trazem tráfego a uma página.", fields: {site: "Site", page: "URL da página", startDate: "De", endDate: "Até"}}
+      List Sitemaps: {name: "Listar sitemaps", description: "Lista os sitemaps do site.", fields: {site: "Site"}}
+      Submit Sitemap: {name: "Enviar sitemap", description: "Envia um sitemap.", fields: {site: "Site", feedpath: "URL do sitemap"}}
+      Delete Sitemap: {name: "Remover sitemap", description: "Remove um sitemap.", fields: {site: "Site", feedpath: "URL do sitemap"}}
