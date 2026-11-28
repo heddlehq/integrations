@@ -203,7 +203,7 @@ integrations:
   - {id: mem0, name: Mem0, category: ai, phase: 3, origin: ai, auth: header, kind: manifest, status: draft}
   - {id: milvus, name: Milvus / Zilliz, category: ai, phase: 3, origin: n8n, auth: bearer, n8n: "@n8n/nodes-langchain/vector_store", host: true, kind: manifest, status: draft}
   - {id: mindee, name: Mindee, category: ai, phase: 3, origin: n8n, auth: header, n8n: Mindee, kind: manifest, status: planned}
-  - {id: mistral_ocr, name: Mistral Document AI, category: ai, phase: 3, origin: n8n, auth: bearer, n8n: MistralAI, kind: manifest, status: planned}
+  - {id: mistral_ocr, name: Mistral Document AI, category: ai, phase: 3, origin: n8n, auth: bearer, n8n: MistralAI, kind: manifest, status: draft}
   - {id: perplexity, name: Perplexity, category: ai, phase: 3, origin: n8n, auth: bearer, n8n: Perplexity, kind: manifest, status: draft}
   - {id: pinecone, name: Pinecone, category: ai, phase: 3, origin: n8n, auth: header, n8n: "@n8n/nodes-langchain/vector_store", kind: manifest, status: draft}
   - {id: qdrant, name: Qdrant, category: ai, phase: 3, origin: n8n, auth: header, n8n: "@n8n/nodes-langchain/vector_store", host: true, kind: manifest, status: draft}
@@ -214,7 +214,7 @@ integrations:
   - {id: stability_ai, name: Stability AI, category: ai, phase: 3, origin: ai, auth: bearer, kind: manifest, status: draft}
   - {id: tavily, name: Tavily, category: ai, phase: 3, origin: ai, auth: bearer, kind: manifest, status: draft}
   - {id: weaviate, name: Weaviate, category: ai, phase: 3, origin: n8n, auth: bearer, n8n: "@n8n/nodes-langchain/vector_store", host: true, kind: manifest, status: draft}
-  - {id: wolfram_alpha, name: Wolfram Alpha, category: ai, phase: 3, origin: n8n, auth: query, n8n: "@n8n/nodes-langchain/tools", kind: manifest, status: planned}
+  - {id: wolfram_alpha, name: Wolfram Alpha, category: ai, phase: 3, origin: n8n, auth: query, n8n: "@n8n/nodes-langchain/tools", kind: manifest, status: draft}
   - {id: zep, name: Zep, category: ai, phase: 3, origin: n8n, auth: header, n8n: "@n8n/nodes-langchain/memory", kind: package, lib: {name: zep, version: 1.0.0, released: 2026-07-27}, status: planned}
   - {id: amplitude, name: Amplitude, category: analytics, phase: 3, origin: extra, auth: basic, kind: manifest, status: draft}
   - {id: hotjar, name: Hotjar, category: analytics, phase: 3, origin: extra, auth: oauth2_cc, kind: manifest, status: draft}
@@ -256,7 +256,7 @@ integrations:
   - {id: zulip, name: Zulip, category: communication, phase: 3, origin: n8n, auth: basic, n8n: Zulip, host: true, kind: manifest, status: draft}
   - {id: affinity, name: Affinity, category: crm, phase: 3, origin: n8n, auth: basic, n8n: Affinity, kind: manifest, status: planned}
   - {id: agile_crm, name: Agile CRM, category: crm, phase: 3, origin: n8n, auth: basic, n8n: AgileCrm, host: true, kind: manifest, status: planned}
-  - {id: attio, name: Attio, category: crm, phase: 3, origin: extra, auth: bearer, kind: package, lib: {name: attio, version: 0.3.6, released: 2026-10-28}, status: planned}
+  - {id: attio, name: Attio, category: crm, phase: 3, origin: extra, auth: bearer, kind: manifest, status: draft}
   - {id: bitrix24, name: Bitrix24, category: crm, phase: 3, origin: extra, auth: path, host: true, kind: manifest, status: planned}
   - {id: capsule, name: Capsule CRM, category: crm, phase: 3, origin: extra, auth: bearer, kind: manifest, status: planned}
   - {id: close, name: Close, category: crm, phase: 3, origin: extra, auth: basic, kind: manifest, status: planned}
@@ -271,15 +271,15 @@ integrations:
   - {id: salesmate, name: Salesmate, category: crm, phase: 3, origin: n8n, auth: header, n8n: Salesmate, host: true, kind: manifest, status: planned}
   - {id: zoho_bigin, name: Bigin by Zoho, category: crm, phase: 3, origin: extra, auth: oauth2, host: true, kind: manifest, status: planned}
   - {id: apify, name: Apify, category: data, phase: 3, origin: extra, auth: bearer, kind: manifest, status: draft}
-  - {id: apollo, name: Apollo.io, category: data, phase: 3, origin: extra, auth: header, kind: manifest, status: planned}
+  - {id: apollo, name: Apollo.io, category: data, phase: 3, origin: extra, auth: header, kind: manifest, status: draft}
   - {id: brandfetch, name: Brandfetch, category: data, phase: 3, origin: n8n, auth: bearer, n8n: Brandfetch, kind: manifest, status: draft}
   - {id: bright_data, name: Bright Data, category: data, phase: 3, origin: extra, auth: bearer, kind: manifest, status: planned}
   - {id: browse_ai, name: Browse AI, category: data, phase: 3, origin: extra, auth: bearer, kind: manifest, status: planned}
-  - {id: browserless, name: Browserless, category: data, phase: 3, origin: extra, auth: query, host: true, kind: manifest, status: planned}
+  - {id: browserless, name: Browserless, category: data, phase: 3, origin: extra, auth: query, host: true, kind: manifest, status: draft}
   - {id: clearbit, name: Clearbit, category: data, phase: 3, origin: n8n, auth: bearer, n8n: Clearbit, kind: manifest, status: planned}
   - {id: dropcontact, name: Dropcontact, category: data, phase: 3, origin: n8n, auth: header, n8n: Dropcontact, kind: manifest, status: planned}
   - {id: google_books, name: Google Books, category: data, phase: 3, origin: n8n, auth: oauth2, n8n: Google/Books, kind: manifest, status: planned}
-  - {id: google_maps, name: Google Maps Platform, category: data, phase: 3, origin: extra, auth: query, kind: manifest, status: planned}
+  - {id: google_maps, name: Google Maps Platform, category: data, phase: 3, origin: extra, auth: query, kind: manifest, status: draft}
   - {id: hacker_news, name: Hacker News, category: data, phase: 3, origin: n8n, auth: none, n8n: HackerNews, kind: manifest, status: planned}
   - {id: hunter, name: Hunter, category: data, phase: 3, origin: n8n, auth: query, n8n: Hunter, kind: manifest, status: planned}
   - {id: lonescale, name: LoneScale, category: data, phase: 3, origin: n8n, auth: header, n8n: LoneScale, kind: manifest, status: planned}
