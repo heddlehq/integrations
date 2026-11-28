@@ -388,7 +388,7 @@ integrations:
   - {id: smtp2go, name: SMTP2GO, category: email, phase: 3, origin: extra, auth: header, kind: manifest, status: draft}
   - {id: sparkpost, name: SparkPost, category: email, phase: 3, origin: extra, auth: header, kind: manifest, status: draft}
   - {id: zeptomail, name: ZeptoMail, category: email, phase: 3, origin: extra, auth: header, kind: package, lib: {name: swoosh, version: 1.30.0, released: 2026-11-18}, status: planned}
-  - {id: zoho_mail, name: Zoho Mail, category: email, phase: 3, origin: extra, auth: oauth2, host: true, kind: manifest, status: planned}
+  - {id: zoho_mail, name: Zoho Mail, category: email, phase: 3, origin: extra, auth: oauth2, host: true, kind: manifest, status: draft}
   - {id: business_central, name: Dynamics 365 Business Central, category: erp, phase: 3, origin: extra, auth: oauth2, host: true, kind: manifest, status: draft}
   - {id: erpnext, name: ERPNext, category: erp, phase: 3, origin: n8n, auth: header, n8n: ERPNext, host: true, kind: manifest, status: draft}
   - {id: netsuite, name: NetSuite, category: erp, phase: 3, origin: extra, auth: oauth1, host: true, kind: manifest, status: planned}
@@ -400,7 +400,7 @@ integrations:
   - {id: docusign, name: DocuSign, category: esign, phase: 3, origin: extra, auth: oauth2, kind: manifest, status: draft}
   - {id: dropbox_sign, name: Dropbox Sign, category: esign, phase: 3, origin: extra, auth: basic, kind: manifest, status: planned}
   - {id: pandadoc, name: PandaDoc, category: esign, phase: 3, origin: extra, auth: header, kind: manifest, status: draft}
-  - {id: zoho_sign, name: Zoho Sign, category: esign, phase: 3, origin: extra, auth: oauth2, host: true, kind: manifest, status: planned}
+  - {id: zoho_sign, name: Zoho Sign, category: esign, phase: 3, origin: extra, auth: oauth2, host: true, kind: manifest, status: draft}
   - {id: demio, name: Demio, category: events, phase: 3, origin: n8n, auth: header, n8n: Demio, kind: manifest, status: planned}
   - {id: eventbrite, name: Eventbrite, category: events, phase: 3, origin: n8n, auth: oauth2, n8n: Eventbrite, kind: manifest, status: draft}
   - {id: gotowebinar, name: GoTo Webinar, category: events, phase: 3, origin: n8n, auth: oauth2, n8n: GoToWebinar, kind: manifest, status: planned}
@@ -440,8 +440,8 @@ integrations:
   - {id: personio, name: Personio, category: hr, phase: 3, origin: extra, auth: oauth2_cc, kind: manifest, status: draft}
   - {id: workable, name: Workable, category: hr, phase: 3, origin: n8n, auth: bearer, n8n: Workable, host: true, kind: manifest, status: draft}
   - {id: workday, name: Workday, category: hr, phase: 3, origin: extra, auth: oauth2, host: true, kind: manifest, status: planned}
-  - {id: zoho_people, name: Zoho People, category: hr, phase: 3, origin: extra, auth: oauth2, host: true, kind: manifest, status: planned}
-  - {id: zoho_recruit, name: Zoho Recruit, category: hr, phase: 3, origin: extra, auth: oauth2, host: true, kind: manifest, status: planned}
+  - {id: zoho_people, name: Zoho People, category: hr, phase: 3, origin: extra, auth: oauth2, host: true, kind: manifest, status: draft}
+  - {id: zoho_recruit, name: Zoho Recruit, category: hr, phase: 3, origin: extra, auth: oauth2, host: true, kind: manifest, status: draft}
   - {id: home_assistant, name: Home Assistant, category: iot, phase: 3, origin: n8n, auth: bearer, n8n: HomeAssistant, host: true, kind: manifest, status: draft}
   - {id: mqtt, name: MQTT, category: iot, phase: 3, origin: n8n, auth: basic, n8n: MQTT, kind: package, lib: {name: emqtt, version: 1.16.2, released: 2026-11-17}, status: planned}
   - {id: philips_hue, name: Philips Hue, category: iot, phase: 3, origin: n8n, auth: oauth2, n8n: PhilipsHue, kind: manifest, status: planned}
@@ -483,7 +483,7 @@ integrations:
   - {id: tiktok_ads, name: TikTok Ads, category: marketing, phase: 3, origin: extra, auth: oauth2, kind: manifest, status: planned}
   - {id: vero, name: Vero, category: marketing, phase: 3, origin: n8n, auth: body, n8n: Vero, kind: manifest, status: planned}
   - {id: yourls, name: YOURLS, category: marketing, phase: 3, origin: n8n, auth: query, n8n: Yourls, host: true, kind: manifest, status: planned}
-  - {id: zoho_campaigns, name: Zoho Campaigns, category: marketing, phase: 3, origin: extra, auth: oauth2, host: true, kind: manifest, status: planned}
+  - {id: zoho_campaigns, name: Zoho Campaigns, category: marketing, phase: 3, origin: extra, auth: oauth2, host: true, kind: manifest, status: draft}
   - {id: cloudinary, name: Cloudinary, category: media, phase: 3, origin: extra, auth: basic, kind: manifest, status: draft}
   - {id: loom, name: Loom, category: media, phase: 3, origin: extra, auth: oauth2, kind: manifest, status: planned}
   - {id: mux, name: Mux, category: media, phase: 3, origin: extra, auth: basic, kind: manifest, status: planned}
@@ -550,7 +550,7 @@ integrations:
   - {id: readwise, name: Readwise, category: productivity, phase: 3, origin: extra, auth: header, kind: manifest, status: planned}
   - {id: ticktick, name: TickTick, category: productivity, phase: 3, origin: extra, auth: oauth2, kind: manifest, status: draft}
   - {id: toggl, name: Toggl Track, category: productivity, phase: 3, origin: n8n, auth: basic, n8n: Toggl, kind: manifest, status: draft}
-  - {id: zoho_sheet, name: Zoho Sheet, category: productivity, phase: 3, origin: extra, auth: oauth2, host: true, kind: manifest, status: planned}
+  - {id: zoho_sheet, name: Zoho Sheet, category: productivity, phase: 3, origin: extra, auth: oauth2, host: true, kind: manifest, status: draft}
   - {id: basecamp, name: Basecamp, category: project, phase: 3, origin: extra, auth: oauth2, kind: manifest, status: draft}
   - {id: canny, name: Canny, category: project, phase: 3, origin: extra, auth: body, kind: manifest, status: planned}
   - {id: microsoft_planner, name: Microsoft Planner, category: project, phase: 3, origin: extra, auth: oauth2, kind: manifest, status: planned}
