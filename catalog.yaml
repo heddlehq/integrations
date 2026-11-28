@@ -209,7 +209,7 @@ integrations:
   - {id: qdrant, name: Qdrant, category: ai, phase: 3, origin: n8n, auth: header, n8n: "@n8n/nodes-langchain/vector_store", host: true, kind: manifest, status: draft}
   - {id: replicate, name: Replicate, category: ai, phase: 3, origin: ai, auth: bearer, kind: manifest, status: draft}
   - {id: runway, name: Runway, category: ai, phase: 3, origin: ai, auth: bearer, kind: manifest, status: planned}
-  - {id: searxng, name: SearXNG, category: ai, phase: 3, origin: n8n, auth: none, n8n: "@n8n/nodes-langchain/tools", host: true, kind: manifest, status: planned}
+  - {id: searxng, name: SearXNG, category: ai, phase: 3, origin: n8n, auth: none, n8n: "@n8n/nodes-langchain/tools", host: true, kind: manifest, status: draft}
   - {id: serpapi, name: SerpApi, category: ai, phase: 3, origin: n8n, auth: query, n8n: "@n8n/nodes-langchain/tools", kind: manifest, status: planned}
   - {id: stability_ai, name: Stability AI, category: ai, phase: 3, origin: ai, auth: bearer, kind: manifest, status: planned}
   - {id: tavily, name: Tavily, category: ai, phase: 3, origin: ai, auth: bearer, kind: manifest, status: planned}
@@ -272,7 +272,7 @@ integrations:
   - {id: zoho_bigin, name: Bigin by Zoho, category: crm, phase: 3, origin: extra, auth: oauth2, host: true, kind: manifest, status: planned}
   - {id: apify, name: Apify, category: data, phase: 3, origin: extra, auth: bearer, kind: manifest, status: planned}
   - {id: apollo, name: Apollo.io, category: data, phase: 3, origin: extra, auth: header, kind: manifest, status: planned}
-  - {id: brandfetch, name: Brandfetch, category: data, phase: 3, origin: n8n, auth: bearer, n8n: Brandfetch, kind: manifest, status: planned}
+  - {id: brandfetch, name: Brandfetch, category: data, phase: 3, origin: n8n, auth: bearer, n8n: Brandfetch, kind: manifest, status: draft}
   - {id: bright_data, name: Bright Data, category: data, phase: 3, origin: extra, auth: bearer, kind: manifest, status: planned}
   - {id: browse_ai, name: Browse AI, category: data, phase: 3, origin: extra, auth: bearer, kind: manifest, status: planned}
   - {id: browserless, name: Browserless, category: data, phase: 3, origin: extra, auth: query, host: true, kind: manifest, status: planned}
@@ -332,7 +332,7 @@ integrations:
   - {id: stackby, name: Stackby, category: database, phase: 3, origin: n8n, auth: header, n8n: Stackby, kind: manifest, status: planned}
   - {id: timescaledb, name: TimescaleDB, category: database, phase: 3, origin: n8n, auth: basic, n8n: TimescaleDb, via: sql, status: planned}
   - {id: typesense, name: Typesense, category: database, phase: 3, origin: extra, auth: header, host: true, kind: package, lib: {name: ex_typesense, version: 2.3.3, released: 2026-08-25}, status: planned}
-  - {id: upstash, name: Upstash, category: database, phase: 3, origin: extra, auth: bearer, host: true, kind: manifest, status: planned}
+  - {id: upstash, name: Upstash, category: database, phase: 3, origin: extra, auth: bearer, host: true, kind: manifest, status: draft}
   - {id: canva, name: Canva, category: design, phase: 3, origin: extra, auth: oauth2, kind: manifest, status: planned}
   - {id: figma, name: Figma, category: design, phase: 3, origin: n8n, auth: oauth2, n8n: Figma, kind: manifest, status: draft}
   - {id: miro, name: Miro, category: design, phase: 3, origin: extra, auth: oauth2, kind: manifest, status: draft}
@@ -356,7 +356,7 @@ integrations:
   - {id: jenkins, name: Jenkins, category: devops, phase: 3, origin: n8n, auth: basic, n8n: Jenkins, host: true, kind: manifest, status: draft}
   - {id: netlify, name: Netlify, category: devops, phase: 3, origin: n8n, auth: bearer, n8n: Netlify, kind: manifest, status: draft}
   - {id: netscaler, name: NetScaler ADC, category: devops, phase: 3, origin: n8n, auth: header, n8n: Netscaler, host: true, kind: manifest, status: planned}
-  - {id: rundeck, name: Rundeck, category: devops, phase: 3, origin: n8n, auth: header, n8n: Rundeck, host: true, kind: manifest, status: planned}
+  - {id: rundeck, name: Rundeck, category: devops, phase: 3, origin: n8n, auth: header, n8n: Rundeck, host: true, kind: manifest, status: draft}
   - {id: ssh, name: SSH, category: devops, phase: 3, origin: n8n, auth: basic, n8n: Ssh, kind: package, status: planned}
   - {id: travis_ci, name: Travis CI, category: devops, phase: 3, origin: n8n, auth: header, n8n: TravisCi, kind: manifest, status: draft}
   - {id: vercel, name: Vercel, category: devops, phase: 3, origin: extra, auth: bearer, kind: manifest, status: draft}

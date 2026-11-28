@@ -1,0 +1,108 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/heddlehq/Bobbin/main/priv/integration.schema.json
+#
+# Rundeck API v41 with an API token: projects, jobs, executions, output and
+# ad hoc commands, plus a poll for new executions.
+id: rundeck
+name: Rundeck
+version: 1.0.0
+homepage: https://docs.rundeck.com/docs/api/
+description: List projects and jobs, run jobs and ad hoc commands, read, follow and abort executions and react to new executions on Rundeck.
+icon: hero-play-circle
+logo: |-
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><rect width="24" height="24" rx="5" fill="#FFFFFF"/><svg x="3.00" y="3.00" width="18.00" height="18.00" viewBox="0 0 24 24" fill="#F73F39"><title>Rundeck</title><path d="M19.35 4.8 16.325 0H.115L3.14 4.8h16.21zM.115 24h16.21l3.025-4.8H3.14L.115 24zM6.163 9.6h16.21l1.512 2.4-1.512 2.4H6.163L7.675 12 6.163 9.6z"/></svg></svg>
+category: devops
+base_url: "{{credential.url}}/api/41/"
+headers:
+  Accept: application/json
+credential:
+  label: Rundeck
+  fields:
+    - {name: url, label: URL, required: true, description: "Like https://rundeck.example.com, no slash at the end."}
+    - {name: token, label: API token, secret: true, required: true, description: "Your profile › User API Tokens."}
+  auth:
+    type: header
+    name: X-Rundeck-Auth-Token
+    value: "{{credential.token}}"
+errors:
+  message_path: message
+triggers:
+  - name: New Execution
+    description: Starts the flow when a project gets a new execution.
+    fields:
+      - {name: project, label: Project, required: true}
+    request: {method: GET, path: "project/{{fields.project}}/executions", query: {max: 20}}
+    output: {path: executions}
+    poll: {every: 2, id: id}
+actions:
+  - name: List Projects
+    resource: Project
+    description: Lists the projects.
+    request: {method: GET, path: projects}
+  - name: List Jobs
+    resource: Job
+    description: Lists a project's jobs.
+    fields:
+      - {name: project, label: Project, required: true}
+      - {name: jobFilter, label: Name filter}
+    request: {method: GET, path: "project/{{fields.project}}/jobs", query: {jobFilter: "{{fields.jobFilter}}"}}
+  - name: Run Job
+    resource: Job
+    description: Runs a job now.
+    fields:
+      - {name: id, label: Job ID, required: true}
+      - {name: options, label: Options, type: json, default: "{}"}
+      - {name: filter, label: Node filter}
+    request: {method: POST, path: "job/{{fields.id}}/run", body: {options: "{{fields.options}}", filter: "{{fields.filter}}"}}
+  - name: Run Command
+    resource: Execution
+    description: Runs an ad hoc command on nodes.
+    fields:
+      - {name: project, label: Project, required: true}
+      - {name: exec, label: Command, required: true}
+      - {name: filter, label: Node filter, default: ".*"}
+    request: {method: POST, path: "project/{{fields.project}}/run/command", body: {exec: "{{fields.exec}}", filter: "{{fields.filter}}"}}
+  - name: Get Execution
+    resource: Execution
+    description: Reads an execution's status.
+    fields:
+      - {name: id, label: Execution ID, required: true}
+    request: {method: GET, path: "execution/{{fields.id}}"}
+  - name: Get Execution Output
+    resource: Execution
+    description: Reads an execution's log output.
+    fields:
+      - {name: id, label: Execution ID, required: true}
+    request: {method: GET, path: "execution/{{fields.id}}/output"}
+  - name: Abort Execution
+    resource: Execution
+    description: Aborts a running execution.
+    fields:
+      - {name: id, label: Execution ID, required: true}
+    request: {method: POST, path: "execution/{{fields.id}}/abort"}
+  - name: List Running
+    resource: Execution
+    description: Lists running executions in a project.
+    fields:
+      - {name: project, label: Project, required: true, default: "*"}
+    request: {method: GET, path: "project/{{fields.project}}/executions/running"}
+    output: {path: executions}
+  - name: System Info
+    resource: System
+    description: Reads the server's version and status.
+    request: {method: GET, path: system/info}
+
+i18n:
+  pt-BR:
+    description: "Liste projetos e jobs, rode jobs e comandos avulsos, leia, acompanhe e aborte execuções e reaja a novas execuções no Rundeck."
+    triggers:
+      New Execution: {name: "Nova execução", description: "Dispara quando um projeto ganha uma execução nova.", fields: {project: "Projeto"}}
+    actions:
+      List Projects: {name: "Listar projetos", description: "Lista os projetos."}
+      List Jobs: {name: "Listar jobs", description: "Lista os jobs de um projeto.", fields: {project: "Projeto", jobFilter: "Filtro de nome"}}
+      Run Job: {name: "Rodar job", description: "Roda um job agora.", fields: {id: "ID do job", options: "Opções", filter: "Filtro de nós"}}
+      Run Command: {name: "Rodar comando", description: "Roda um comando avulso nos nós.", fields: {project: "Projeto", exec: "Comando", filter: "Filtro de nós"}}
+      Get Execution: {name: "Buscar execução", description: "Lê o status de uma execução.", fields: {id: "ID da execução"}}
+      Get Execution Output: {name: "Saída da execução", description: "Lê o log de uma execução.", fields: {id: "ID da execução"}}
+      Abort Execution: {name: "Abortar execução", description: "Aborta uma execução em andamento.", fields: {id: "ID da execução"}}
+      List Running: {name: "Em andamento", description: "Lista as execuções em andamento num projeto.", fields: {project: "Projeto"}}
+      System Info: {name: "Informações do sistema", description: "Lê a versão e o status do servidor."}

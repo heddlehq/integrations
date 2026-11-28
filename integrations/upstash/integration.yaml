@@ -1,0 +1,144 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/heddlehq/Bobbin/main/priv/integration.schema.json
+#
+# Upstash Redis REST API with the database REST token: strings, counters,
+# lists, hashes, keys and raw commands.
+id: upstash
+name: Upstash Redis
+version: 1.0.0
+homepage: https://upstash.com/docs/redis/features/restapi
+description: Get, set and delete keys, increment counters, push and read lists, set and read hashes, set expirations and run any command on Upstash Redis.
+icon: hero-circle-stack
+logo: |-
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><rect width="24" height="24" rx="5" fill="#FFFFFF"/><svg x="3.00" y="3.00" width="18.00" height="18.00" viewBox="0 0 24 24" fill="#00E9A3"><title>Upstash</title><path d="M13.8027 0C11.193 0 8.583.9952 6.5918 2.9863c-3.9823 3.9823-3.9823 10.4396 0 14.4219 1.9911 1.9911 5.2198 1.9911 7.211 0 1.991-1.9911 1.991-5.2198 0-7.211L12 12c.9956.9956.9956 2.6098 0 3.6055-.9956.9955-2.6099.9955-3.6055 0-2.9866-2.9868-2.9866-7.8297 0-10.8164 2.9868-2.9868 7.8297-2.9868 10.8164 0l1.8028-1.8028C19.0225.9952 16.4125 0 13.8027 0zM12 12c-.9956-.9956-.9956-2.6098 0-3.6055.9956-.9955 2.6098-.9955 3.6055 0 2.9867 2.9868 2.9867 7.8297 0 10.8164-2.9867 2.9868-7.8297 2.9868-10.8164 0l-1.8028 1.8028c3.9823 3.9822 10.4396 3.9822 14.4219 0 3.9823-3.9824 3.9823-10.4396 0-14.4219-.9956-.9956-2.3006-1.4922-3.6055-1.4922-1.3048 0-2.6099.4966-3.6054 1.4922-1.9912 1.9912-1.9912 5.2198 0 7.211z"/></svg></svg>
+category: database
+base_url: "{{credential.url}}/"
+credential:
+  label: Upstash Redis
+  fields:
+    - {name: url, label: REST URL, required: true, description: "Like https://xyz.upstash.io, from the database page."}
+    - {name: token, label: REST token, secret: true, required: true}
+  auth:
+    type: bearer
+    token: "{{credential.token}}"
+errors:
+  message_path: error
+actions:
+  - name: Get
+    resource: Key
+    description: Reads a key.
+    fields:
+      - {name: key, label: Key, required: true}
+    request: {method: POST, path: "", body: [GET, "{{fields.key}}"]}
+    output: {path: result}
+  - name: Set
+    resource: Key
+    description: Writes a key, with an optional expiration.
+    fields:
+      - {name: key, label: Key, required: true}
+      - {name: value, label: Value, type: textarea, required: true}
+    request: {method: POST, path: "", body: [SET, "{{fields.key}}", "{{fields.value}}"]}
+    output: {path: result}
+  - name: Set with Expiration
+    resource: Key
+    description: Writes a key that expires after some seconds.
+    fields:
+      - {name: key, label: Key, required: true}
+      - {name: value, label: Value, type: textarea, required: true}
+      - {name: seconds, label: Seconds, type: number, required: true, default: 3600}
+    request: {method: POST, path: "", body: [SET, "{{fields.key}}", "{{fields.value}}", EX, "{{fields.seconds}}"]}
+    output: {path: result}
+  - name: Delete
+    resource: Key
+    description: Deletes a key.
+    fields:
+      - {name: key, label: Key, required: true}
+    request: {method: POST, path: "", body: [DEL, "{{fields.key}}"]}
+    output: {path: result}
+  - name: Expire
+    resource: Key
+    description: Sets a key to expire after some seconds.
+    fields:
+      - {name: key, label: Key, required: true}
+      - {name: seconds, label: Seconds, type: number, required: true}
+    request: {method: POST, path: "", body: [EXPIRE, "{{fields.key}}", "{{fields.seconds}}"]}
+    output: {path: result}
+  - name: Increment
+    resource: Key
+    description: Adds to a counter.
+    fields:
+      - {name: key, label: Key, required: true}
+      - {name: by, label: By, type: number, default: 1}
+    request: {method: POST, path: "", body: [INCRBY, "{{fields.key}}", "{{fields.by}}"]}
+    output: {path: result}
+  - name: Find Keys
+    resource: Key
+    description: Lists keys matching a pattern.
+    fields:
+      - {name: pattern, label: Pattern, required: true, default: "*"}
+    request: {method: POST, path: "", body: [KEYS, "{{fields.pattern}}"]}
+    output: {path: result}
+  - name: Push to List
+    resource: List
+    description: Adds a value to the end of a list.
+    fields:
+      - {name: key, label: List, required: true}
+      - {name: value, label: Value, type: textarea, required: true}
+    request: {method: POST, path: "", body: [RPUSH, "{{fields.key}}", "{{fields.value}}"]}
+    output: {path: result}
+  - name: Pop from List
+    resource: List
+    description: Takes the first value of a list.
+    fields:
+      - {name: key, label: List, required: true}
+    request: {method: POST, path: "", body: [LPOP, "{{fields.key}}"]}
+    output: {path: result}
+  - name: Read List
+    resource: List
+    description: Reads a range of a list.
+    fields:
+      - {name: key, label: List, required: true}
+      - {name: start, label: Start, type: number, default: 0}
+      - {name: stop, label: Stop, type: number, default: -1}
+    request: {method: POST, path: "", body: [LRANGE, "{{fields.key}}", "{{fields.start}}", "{{fields.stop}}"]}
+    output: {path: result}
+  - name: Set Hash Field
+    resource: Hash
+    description: Writes a field of a hash.
+    fields:
+      - {name: key, label: Hash, required: true}
+      - {name: field, label: Field, required: true}
+      - {name: value, label: Value, required: true}
+    request: {method: POST, path: "", body: [HSET, "{{fields.key}}", "{{fields.field}}", "{{fields.value}}"]}
+    output: {path: result}
+  - name: Get Hash
+    resource: Hash
+    description: Reads all fields of a hash.
+    fields:
+      - {name: key, label: Hash, required: true}
+    request: {method: POST, path: "", body: [HGETALL, "{{fields.key}}"]}
+    output: {path: result}
+  - name: Run Command
+    resource: Command
+    description: Runs any Redis command.
+    fields:
+      - {name: command, label: Command, type: json, required: true, default: '["PING"]', description: The command and its arguments as a JSON list.}
+    request: {method: POST, path: "", body: "{{fields.command}}"}
+    output: {path: result}
+
+i18n:
+  pt-BR:
+    description: "Leia, grave e exclua chaves, incremente contadores, use listas e hashes, defina expiração e rode qualquer comando no Upstash Redis."
+    actions:
+      Get: {name: "Ler chave", description: "Lê uma chave.", fields: {key: "Chave"}}
+      Set: {name: "Gravar chave", description: "Grava uma chave.", fields: {key: "Chave", value: "Valor"}}
+      Set with Expiration: {name: "Gravar com expiração", description: "Grava uma chave que expira após alguns segundos.", fields: {key: "Chave", value: "Valor", seconds: "Segundos"}}
+      Delete: {name: "Excluir chave", description: "Exclui uma chave.", fields: {key: "Chave"}}
+      Expire: {name: "Definir expiração", description: "Faz a chave expirar após alguns segundos.", fields: {key: "Chave", seconds: "Segundos"}}
+      Increment: {name: "Incrementar", description: "Soma a um contador.", fields: {key: "Chave", by: "Quanto"}}
+      Find Keys: {name: "Achar chaves", description: "Lista chaves que batem com um padrão.", fields: {pattern: "Padrão"}}
+      Push to List: {name: "Pôr na lista", description: "Põe um valor no fim da lista.", fields: {key: "Lista", value: "Valor"}}
+      Pop from List: {name: "Tirar da lista", description: "Tira o primeiro valor da lista.", fields: {key: "Lista"}}
+      Read List: {name: "Ler lista", description: "Lê um trecho da lista.", fields: {key: "Lista", start: "Início", stop: "Fim"}}
+      Set Hash Field: {name: "Gravar campo do hash", description: "Grava um campo de um hash.", fields: {key: "Hash", field: "Campo", value: "Valor"}}
+      Get Hash: {name: "Ler hash", description: "Lê todos os campos de um hash.", fields: {key: "Hash"}}
+      Run Command: {name: "Rodar comando", description: "Roda qualquer comando do Redis.", fields: {command: "Comando"}}

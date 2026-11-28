@@ -1,0 +1,89 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/heddlehq/Bobbin/main/priv/integration.schema.json
+#
+# SearXNG search API on your own instance: web, news, images, videos, science
+# and IT results as JSON. The instance needs the json format turned on.
+id: searxng
+name: SearXNG
+version: 1.0.0
+homepage: https://docs.searxng.org/dev/search_api.html
+description: Search the web, news, images, videos, science papers and IT answers through your own SearXNG instance.
+icon: hero-magnifying-glass
+logo: |-
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><rect width="24" height="24" rx="5" fill="#FFFFFF"/><svg x="3.00" y="3.00" width="18.00" height="18.00" viewBox="0 0 24 24" fill="#3050FF"><title>SearXNG</title><path d="m13.716 17.261 6.873 6.582L24 20.282l-6.824-6.536a9.11 9.11 0 0 0 1.143-4.43c0-5.055-4.105-9.159-9.16-9.159S0 4.261 0 9.316c0 5.055 4.104 9.159 9.159 9.159a9.11 9.11 0 0 0 4.557-1.214ZM9.159 2.773a6.546 6.546 0 0 1 6.543 6.543 6.545 6.545 0 0 1-6.543 6.542 6.545 6.545 0 0 1-6.542-6.542 6.545 6.545 0 0 1 6.542-6.543ZM7.26 5.713a4.065 4.065 0 0 1 4.744.747 4.064 4.064 0 0 1 .707 4.749l1.157.611a5.376 5.376 0 0 0-.935-6.282 5.377 5.377 0 0 0-6.274-.987l.601 1.162Z"/></svg></svg>
+category: ai
+base_url: "{{credential.url}}/"
+credential:
+  label: SearXNG
+  fields:
+    - {name: url, label: URL, required: true, description: "Like https://search.example.com, no slash at the end. Add json to search.formats in settings.yml."}
+  auth:
+    type: none
+errors:
+  message_path: error
+actions:
+  - name: Search
+    resource: Search
+    description: Searches the web.
+    fields:
+      - {name: q, label: Search, required: true}
+      - {name: language, label: Language, default: pt-BR}
+      - {name: time_range, label: Period, type: select, options: [{label: Day, value: day}, {label: Week, value: week}, {label: Month, value: month}, {label: Year, value: year}]}
+      - {name: safesearch, label: Safe search, type: select, default: "1", options: [{label: "Off", value: "0"}, {label: Moderate, value: "1"}, {label: Strict, value: "2"}]}
+      - {name: pageno, label: Page, type: number, default: 1}
+    request: {method: GET, path: search, query: {q: "{{fields.q}}", format: json, language: "{{fields.language}}", time_range: "{{fields.time_range}}", safesearch: "{{fields.safesearch}}", pageno: "{{fields.pageno}}"}}
+    output: {path: results}
+  - name: Search News
+    resource: Search
+    description: Searches news.
+    fields:
+      - {name: q, label: Search, required: true}
+      - {name: language, label: Language, default: pt-BR}
+      - {name: time_range, label: Period, type: select, default: week, options: [{label: Day, value: day}, {label: Week, value: week}, {label: Month, value: month}]}
+    request: {method: GET, path: search, query: {q: "{{fields.q}}", format: json, categories: news, language: "{{fields.language}}", time_range: "{{fields.time_range}}"}}
+    output: {path: results}
+  - name: Search Images
+    resource: Search
+    description: Searches images.
+    fields:
+      - {name: q, label: Search, required: true}
+    request: {method: GET, path: search, query: {q: "{{fields.q}}", format: json, categories: images}}
+    output: {path: results}
+  - name: Search Videos
+    resource: Search
+    description: Searches videos.
+    fields:
+      - {name: q, label: Search, required: true}
+    request: {method: GET, path: search, query: {q: "{{fields.q}}", format: json, categories: videos}}
+    output: {path: results}
+  - name: Search Science
+    resource: Search
+    description: Searches scientific papers.
+    fields:
+      - {name: q, label: Search, required: true}
+    request: {method: GET, path: search, query: {q: "{{fields.q}}", format: json, categories: science}}
+    output: {path: results}
+  - name: Search IT
+    resource: Search
+    description: Searches code, packages and Q&A sites.
+    fields:
+      - {name: q, label: Search, required: true}
+    request: {method: GET, path: search, query: {q: "{{fields.q}}", format: json, categories: it}}
+    output: {path: results}
+  - name: Autocomplete
+    resource: Search
+    description: Suggests search terms.
+    fields:
+      - {name: q, label: Text, required: true}
+    request: {method: GET, path: autocompleter, query: {q: "{{fields.q}}"}}
+
+i18n:
+  pt-BR:
+    description: "Busque na web, notícias, imagens, vídeos, artigos científicos e respostas de TI pela sua instância do SearXNG."
+    actions:
+      Search: {name: "Pesquisar", description: "Pesquisa na web.", fields: {q: "Busca", language: "Idioma", time_range: "Período", safesearch: "Busca segura", pageno: "Página"}}
+      Search News: {name: "Pesquisar notícias", description: "Pesquisa notícias.", fields: {q: "Busca", language: "Idioma", time_range: "Período"}}
+      Search Images: {name: "Pesquisar imagens", description: "Pesquisa imagens.", fields: {q: "Busca"}}
+      Search Videos: {name: "Pesquisar vídeos", description: "Pesquisa vídeos.", fields: {q: "Busca"}}
+      Search Science: {name: "Pesquisar ciência", description: "Pesquisa artigos científicos.", fields: {q: "Busca"}}
+      Search IT: {name: "Pesquisar TI", description: "Pesquisa código, pacotes e sites de perguntas.", fields: {q: "Busca"}}
+      Autocomplete: {name: "Autocompletar", description: "Sugere termos de busca.", fields: {q: "Texto"}}
