@@ -1,0 +1,134 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/heddlehq/Bobbin/main/priv/integration.schema.json
+#
+# Meilisearch API with a bearer key, on Meilisearch Cloud or your own server: search,
+# documents, indexes, settings and tasks.
+id: meilisearch
+name: Meilisearch
+version: 1.0.0
+homepage: https://www.meilisearch.com/docs/reference/api/overview
+description: Search an index, add, update and delete documents, create and configure indexes and check tasks on Meilisearch.
+icon: hero-magnifying-glass
+logo: |-
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><rect width="24" height="24" rx="5" fill="#FFFFFF"/><svg x="3.00" y="3.00" width="18.00" height="18.00" viewBox="0 0 24 24" fill="#FF5CAA"><path d="m6.505 18.998 4.434-11.345a4.168 4.168 0 0 1 3.882-2.651h2.674l-4.434 11.345a4.169 4.169 0 0 1-3.883 2.651H6.505Zm6.505 0 4.434-11.345a4.169 4.169 0 0 1 3.883-2.651H24l-4.434 11.345a4.168 4.168 0 0 1-3.882 2.651H13.01Zm-13.01 0L4.434 7.653a4.168 4.168 0 0 1 3.882-2.651h2.674L6.556 16.347a4.169 4.169 0 0 1-3.883 2.651H0Z"/></svg></svg>
+category: database
+base_url: "{{credential.url}}/"
+credential:
+  label: Meilisearch
+  fields:
+    - {name: url, label: URL, required: true, default: "http://localhost:7700"}
+    - {name: api_key, label: API key, secret: true, description: The master key or an API key.}
+  auth:
+    type: bearer
+    token: "{{credential.api_key}}"
+errors:
+  message_path: message
+actions:
+  - name: Search
+    resource: Search
+    description: Searches an index, with filters and sort if you want.
+    fields:
+      - {name: index, label: Index, required: true}
+      - {name: q, label: Query, default: "{{result}}"}
+      - {name: filter, label: Filter, description: "Like genre = horror AND year > 2000."}
+      - {name: sort, label: Sort, description: "With commas, like price:asc."}
+      - {name: limit, label: Limit, type: number, default: 20}
+      - {name: offset, label: Offset, type: number}
+      - {name: facets, label: Facets, description: With commas.}
+    request: {method: POST, path: "indexes/{{fields.index}}/search", body: {q: "{{fields.q}}", filter: "{{fields.filter}}", sort: {_each: "{{fields.sort}}", _value: "{{item}}"}, limit: "{{fields.limit}}", offset: "{{fields.offset}}", facets: {_each: "{{fields.facets}}", _value: "{{item}}"}}}
+  - name: Add Documents
+    resource: Document
+    description: Adds or replaces documents, creating the index if needed.
+    fields:
+      - {name: index, label: Index, required: true}
+      - {name: documents, label: Documents, type: json, required: true, description: "A list, like [{\"id\": 1, \"title\": \"...\"}]."}
+      - {name: primaryKey, label: Primary key}
+    request: {method: POST, path: "indexes/{{fields.index}}/documents", query: {primaryKey: "{{fields.primaryKey}}"}, body: "{{fields.documents}}"}
+  - name: Update Documents
+    resource: Document
+    description: Changes fields of documents, keeping the others.
+    fields:
+      - {name: index, label: Index, required: true}
+      - {name: documents, label: Documents, type: json, required: true}
+    request: {method: PUT, path: "indexes/{{fields.index}}/documents", body: "{{fields.documents}}"}
+  - name: Get Document
+    resource: Document
+    description: Reads a document by ID.
+    fields:
+      - {name: index, label: Index, required: true}
+      - {name: id, label: Document ID, required: true}
+    request: {method: GET, path: "indexes/{{fields.index}}/documents/{{fields.id}}"}
+  - name: List Documents
+    resource: Document
+    description: Lists documents, by a filter if you want.
+    fields:
+      - {name: index, label: Index, required: true}
+      - {name: filter, label: Filter}
+      - {name: limit, label: Limit, type: number, default: 20}
+      - {name: offset, label: Offset, type: number}
+    request: {method: POST, path: "indexes/{{fields.index}}/documents/fetch", body: {filter: "{{fields.filter}}", limit: "{{fields.limit}}", offset: "{{fields.offset}}"}}
+  - name: Delete Document
+    resource: Document
+    description: Deletes a document.
+    fields:
+      - {name: index, label: Index, required: true}
+      - {name: id, label: Document ID, required: true}
+    request: {method: DELETE, path: "indexes/{{fields.index}}/documents/{{fields.id}}"}
+  - name: Delete by Filter
+    resource: Document
+    description: Deletes every document that matches a filter.
+    fields:
+      - {name: index, label: Index, required: true}
+      - {name: filter, label: Filter, required: true}
+    request: {method: POST, path: "indexes/{{fields.index}}/documents/delete", body: {filter: "{{fields.filter}}"}}
+  - name: List Indexes
+    resource: Index
+    description: Lists the indexes.
+    request: {method: GET, path: indexes}
+  - name: Create Index
+    resource: Index
+    description: Creates an index.
+    fields:
+      - {name: uid, label: Index, required: true}
+      - {name: primaryKey, label: Primary key}
+    request: {method: POST, path: indexes, body: {uid: "{{fields.uid}}", primaryKey: "{{fields.primaryKey}}"}}
+  - name: Delete Index
+    resource: Index
+    description: Deletes an index and its documents.
+    fields:
+      - {name: index, label: Index, required: true}
+    request: {method: DELETE, path: "indexes/{{fields.index}}"}
+  - name: Update Settings
+    resource: Index
+    description: Changes settings, like filterable, sortable and searchable attributes.
+    fields:
+      - {name: index, label: Index, required: true}
+      - {name: settings, label: Settings, type: json, required: true, description: "Like {\"filterableAttributes\": [\"genre\"]}."}
+    request: {method: PATCH, path: "indexes/{{fields.index}}/settings", body: "{{fields.settings}}"}
+  - name: Get Task
+    resource: Task
+    description: Reads a task, to see if a write finished.
+    fields:
+      - {name: id, label: Task ID, required: true, default: "{{result.taskUid}}"}
+    request: {method: GET, path: "tasks/{{fields.id}}"}
+  - name: Get Stats
+    resource: Index
+    description: Reads the size and document count of every index.
+    request: {method: GET, path: stats}
+
+i18n:
+  pt-BR:
+    description: "Busque num índice, adicione, atualize e exclua documentos, crie e configure índices e acompanhe tarefas no Meilisearch."
+    actions:
+      Search: {name: "Buscar", description: "Busca num índice, com filtro e ordem se quiser.", fields: {index: "Índice", q: "Busca", filter: "Filtro", sort: "Ordenar", limit: "Limite", offset: "Deslocamento", facets: "Facetas"}}
+      Add Documents: {name: "Adicionar documentos", description: "Adiciona ou substitui documentos, criando o índice se preciso.", fields: {index: "Índice", documents: "Documentos", primaryKey: "Chave primária"}}
+      Update Documents: {name: "Atualizar documentos", description: "Muda campos de documentos, mantendo os outros.", fields: {index: "Índice", documents: "Documentos"}}
+      Get Document: {name: "Ler documento", description: "Lê um documento por ID.", fields: {index: "Índice", id: "ID"}}
+      List Documents: {name: "Listar documentos", description: "Lista documentos, por filtro se quiser.", fields: {index: "Índice", filter: "Filtro", limit: "Limite", offset: "Deslocamento"}}
+      Delete Document: {name: "Excluir documento", description: "Exclui um documento.", fields: {index: "Índice", id: "ID"}}
+      Delete by Filter: {name: "Excluir por filtro", description: "Exclui todos os documentos que batem com um filtro.", fields: {index: "Índice", filter: "Filtro"}}
+      List Indexes: {name: "Listar índices", description: "Lista os índices."}
+      Create Index: {name: "Criar índice", description: "Cria um índice.", fields: {uid: "Índice", primaryKey: "Chave primária"}}
+      Delete Index: {name: "Excluir índice", description: "Exclui um índice e seus documentos.", fields: {index: "Índice"}}
+      Update Settings: {name: "Mudar configurações", description: "Muda configurações, como atributos filtráveis, ordenáveis e pesquisáveis.", fields: {index: "Índice", settings: "Configurações"}}
+      Get Task: {name: "Ler tarefa", description: "Lê uma tarefa, para ver se uma gravação terminou.", fields: {id: "ID"}}
+      Get Stats: {name: "Ler estatísticas", description: "Lê o tamanho e a contagem de documentos de cada índice."}

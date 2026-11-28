@@ -1,0 +1,85 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/heddlehq/Bobbin/main/priv/integration.schema.json
+#
+# NASA open APIs with an api.nasa.gov key (DEMO_KEY works with low limits): the astronomy
+# picture of the day, near-Earth asteroids, space weather, EPIC Earth images and the
+# image library.
+id: nasa
+name: NASA
+version: 1.0.0
+homepage: https://api.nasa.gov
+description: Get the astronomy picture of the day, near-Earth asteroids, solar flares and storms, Earth photos from EPIC and search NASA's image library.
+icon: hero-rocket-launch
+logo: |-
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><rect width="24" height="24" rx="5" fill="#FFFFFF"/><svg x="3.00" y="3.00" width="18.00" height="18.00" viewBox="0 0 24 24" fill="#E03C31"><path d="M4.344 13.598c.075.281.195.39.407.39.22 0 .335-.132.335-.39V8.804h1.379v4.794c0 .675-.088.968-.43 1.31-.247.248-.703.439-1.278.439-.464 0-.909-.154-1.192-.438-.249-.25-.386-.505-.599-1.311l-.846-3.196c-.074-.281-.194-.39-.406-.39-.22 0-.336.132-.336.39v4.794H0v-4.794c0-.675.088-.968.43-1.31.247-.248.703-.439 1.278-.439.464 0 .909.154 1.192.438.249.25.385.505.599 1.311zM22.575 15.196l-1.591-4.98a.415.415 0 00-.06-.132.226.226 0 00-.186-.082.226.226 0 00-.185.082.414.414 0 00-.06.132l-1.591 4.98h-1.425l1.739-5.44c.09-.283.22-.524.384-.684.282-.275.614-.419 1.138-.419.525 0 .857.144 1.139.42.164.16.294.4.384.683L24 15.196h-1.425zM15.531 15.196c.903 0 1.344-.192 1.692-.538.385-.383.569-.802.569-1.427 0-.553-.202-1.064-.51-1.37-.403-.4-.903-.527-1.719-.527h-1.142c-.436 0-.61-.053-.748-.188-.094-.093-.139-.23-.139-.393 0-.168.04-.334.156-.448.103-.1.243-.147.511-.147h3.301V8.804h-3.049c-.903 0-1.343.192-1.691.538-.385.383-.57.802-.57 1.427 0 .553.203 1.064.51 1.37.404.4.904.527 1.72.527h1.141c.437 0 .61.053.748.188.095.093.14.23.14.393 0 .169-.041.335-.157.448-.102.1-.242.147-.51.147h-3.405l-1.306-4.086c-.09-.283-.22-.524-.384-.684-.282-.275-.615-.419-1.139-.419s-.857.144-1.138.42c-.165.16-.294.4-.385.683l-1.738 5.44h1.424l1.592-4.98a.415.415 0 01.06-.132.226.226 0 01.185-.082c.082 0 .142.028.186.082a.413.413 0 01.06.132l1.591 4.98h4.144z"/></svg></svg>
+category: utility
+base_url: https://api.nasa.gov/
+credential:
+  label: NASA
+  fields:
+    - {name: api_key, label: API key, secret: true, required: true, default: DEMO_KEY, description: Free at api.nasa.gov.}
+  auth:
+    type: query
+    name: api_key
+    value: "{{credential.api_key}}"
+errors:
+  message_path: error.message
+actions:
+  - name: Picture of the Day
+    resource: APOD
+    description: Reads the astronomy picture of the day, with its explanation.
+    fields:
+      - {name: date, label: Date, description: "Like 2026-11-28. Empty for today."}
+      - {name: count, label: Random pictures, type: number, description: Returns this many random ones instead.}
+      - {name: thumbs, label: Video thumbnail, type: boolean}
+    request: {method: GET, path: planetary/apod, query: {date: "{{fields.date}}", count: "{{fields.count}}", thumbs: "{{fields.thumbs}}"}}
+  - name: Asteroids by Date
+    resource: Asteroid
+    description: Lists asteroids passing near Earth between two dates, up to 7 days apart.
+    fields:
+      - {name: start_date, label: From, required: true, description: "Like 2026-11-28."}
+      - {name: end_date, label: To}
+    request: {method: GET, path: neo/rest/v1/feed, query: {start_date: "{{fields.start_date}}", end_date: "{{fields.end_date}}"}}
+  - name: Get Asteroid
+    resource: Asteroid
+    description: Reads an asteroid, with its orbit and close approaches.
+    fields:
+      - {name: id, label: Asteroid ID, required: true}
+    request: {method: GET, path: "neo/rest/v1/neo/{{fields.id}}"}
+  - name: Space Weather
+    resource: DONKI
+    description: Lists solar flares, storms and other space weather events.
+    fields:
+      - {name: type, label: Event, type: select, required: true, default: FLR, options: [{label: Solar flare, value: FLR}, {label: Geomagnetic storm, value: GST}, {label: Coronal mass ejection, value: CME}, {label: Solar energetic particle, value: SEP}, {label: Notifications, value: notifications}]}
+      - {name: startDate, label: From, description: "Like 2026-11-01."}
+      - {name: endDate, label: To}
+    request: {method: GET, path: "DONKI/{{fields.type}}", query: {startDate: "{{fields.startDate}}", endDate: "{{fields.endDate}}"}}
+  - name: Earth Photos
+    resource: EPIC
+    description: Lists the latest full-disc photos of Earth from the DSCOVR satellite.
+    fields:
+      - {name: collection, label: Color, type: select, default: natural, options: [{label: Natural, value: natural}, {label: Enhanced, value: enhanced}]}
+    request: {method: GET, path: "EPIC/api/{{fields.collection}}"}
+  - name: Search Image Library
+    resource: Library
+    description: Searches NASA's library of images, videos and audio.
+    fields:
+      - {name: q, label: Search, required: true}
+      - {name: media_type, label: Type, type: select, options: [{label: Image, value: image}, {label: Video, value: video}, {label: Audio, value: audio}]}
+      - {name: year_start, label: From year}
+      - {name: year_end, label: To year}
+    request:
+      method: GET
+      base_url: https://images-api.nasa.gov/
+      path: search
+      query: {q: "{{fields.q}}", media_type: "{{fields.media_type}}", year_start: "{{fields.year_start}}", year_end: "{{fields.year_end}}"}
+
+i18n:
+  pt-BR:
+    description: "Veja a foto astronômica do dia, asteroides perto da Terra, erupções e tempestades solares, fotos da Terra do EPIC e busque na biblioteca de imagens da NASA."
+    actions:
+      Picture of the Day: {name: "Foto do dia", description: "Lê a foto astronômica do dia, com a explicação.", fields: {date: "Data", count: "Imagens aleatórias", thumbs: "Miniatura do vídeo"}}
+      Asteroids by Date: {name: "Asteroides por data", description: "Lista asteroides passando perto da Terra entre duas datas, até 7 dias.", fields: {start_date: "De", end_date: "Até"}}
+      Get Asteroid: {name: "Ler asteroide", description: "Lê um asteroide, com órbita e aproximações.", fields: {id: "ID"}}
+      Space Weather: {name: "Clima espacial", description: "Lista erupções solares, tempestades e outros eventos de clima espacial.", fields: {type: "Evento", startDate: "De", endDate: "Até"}}
+      Earth Photos: {name: "Fotos da Terra", description: "Lista as fotos mais recentes da Terra inteira tiradas pelo satélite DSCOVR.", fields: {collection: "Cor"}}
+      Search Image Library: {name: "Buscar na biblioteca", description: "Busca na biblioteca de imagens, vídeos e áudios da NASA.", fields: {q: "Busca", media_type: "Tipo", year_start: "Do ano", year_end: "Até o ano"}}
