@@ -402,7 +402,7 @@ integrations:
   - {id: pandadoc, name: PandaDoc, category: esign, phase: 3, origin: extra, auth: header, kind: manifest, status: planned}
   - {id: zoho_sign, name: Zoho Sign, category: esign, phase: 3, origin: extra, auth: oauth2, host: true, kind: manifest, status: planned}
   - {id: demio, name: Demio, category: events, phase: 3, origin: n8n, auth: header, n8n: Demio, kind: manifest, status: planned}
-  - {id: eventbrite, name: Eventbrite, category: events, phase: 3, origin: n8n, auth: oauth2, n8n: Eventbrite, kind: manifest, status: planned}
+  - {id: eventbrite, name: Eventbrite, category: events, phase: 3, origin: n8n, auth: oauth2, n8n: Eventbrite, kind: manifest, status: draft}
   - {id: gotowebinar, name: GoTo Webinar, category: events, phase: 3, origin: n8n, auth: oauth2, n8n: GoToWebinar, kind: manifest, status: planned}
   - {id: luma, name: Luma, category: events, phase: 3, origin: extra, auth: header, kind: manifest, status: planned}
   - {id: azure_storage, name: Azure Blob Storage, category: files, phase: 3, origin: n8n, auth: header, n8n: Microsoft/Storage, host: true, kind: package, lib: {name: ex_microsoft_azure_storage, version: 2.0.1, released: 2026-08-13}, status: planned}
@@ -413,7 +413,7 @@ integrations:
   - {id: brex, name: Brex, category: finance, phase: 3, origin: extra, auth: bearer, kind: manifest, status: planned}
   - {id: coinbase, name: Coinbase, category: finance, phase: 3, origin: extra, auth: jwt, kind: manifest, status: planned}
   - {id: coingecko, name: CoinGecko, category: finance, phase: 3, origin: n8n, auth: header, n8n: CoinGecko, kind: manifest, status: planned}
-  - {id: coinmarketcap, name: CoinMarketCap, category: finance, phase: 3, origin: extra, auth: header, kind: manifest, status: planned}
+  - {id: coinmarketcap, name: CoinMarketCap, category: finance, phase: 3, origin: extra, auth: header, kind: manifest, status: draft}
   - {id: marketstack, name: marketstack, category: finance, phase: 3, origin: n8n, auth: query, n8n: Marketstack, kind: manifest, status: planned}
   - {id: plaid, name: Plaid, category: finance, phase: 3, origin: extra, auth: body, kind: manifest, status: planned}
   - {id: ramp, name: Ramp, category: finance, phase: 3, origin: extra, auth: oauth2_cc, kind: package, lib: {name: ramp, version: 1.0.0, released: 2026-08-07}, status: planned}
@@ -442,7 +442,7 @@ integrations:
   - {id: workday, name: Workday, category: hr, phase: 3, origin: extra, auth: oauth2, host: true, kind: manifest, status: planned}
   - {id: zoho_people, name: Zoho People, category: hr, phase: 3, origin: extra, auth: oauth2, host: true, kind: manifest, status: planned}
   - {id: zoho_recruit, name: Zoho Recruit, category: hr, phase: 3, origin: extra, auth: oauth2, host: true, kind: manifest, status: planned}
-  - {id: home_assistant, name: Home Assistant, category: iot, phase: 3, origin: n8n, auth: bearer, n8n: HomeAssistant, host: true, kind: manifest, status: planned}
+  - {id: home_assistant, name: Home Assistant, category: iot, phase: 3, origin: n8n, auth: bearer, n8n: HomeAssistant, host: true, kind: manifest, status: draft}
   - {id: mqtt, name: MQTT, category: iot, phase: 3, origin: n8n, auth: basic, n8n: MQTT, kind: package, lib: {name: emqtt, version: 1.16.2, released: 2026-11-17}, status: planned}
   - {id: philips_hue, name: Philips Hue, category: iot, phase: 3, origin: n8n, auth: oauth2, n8n: PhilipsHue, kind: manifest, status: planned}
   - {id: aftership, name: AfterShip, category: logistics, phase: 3, origin: extra, auth: header, kind: manifest, status: planned}
@@ -555,7 +555,7 @@ integrations:
   - {id: canny, name: Canny, category: project, phase: 3, origin: extra, auth: body, kind: manifest, status: planned}
   - {id: microsoft_planner, name: Microsoft Planner, category: project, phase: 3, origin: extra, auth: oauth2, kind: manifest, status: planned}
   - {id: productboard, name: Productboard, category: project, phase: 3, origin: extra, auth: bearer, kind: manifest, status: planned}
-  - {id: shortcut, name: Shortcut, category: project, phase: 3, origin: extra, auth: header, kind: manifest, status: planned}
+  - {id: shortcut, name: Shortcut, category: project, phase: 3, origin: extra, auth: header, kind: manifest, status: draft}
   - {id: smartsheet, name: Smartsheet, category: project, phase: 3, origin: extra, auth: bearer, kind: manifest, status: planned}
   - {id: taiga, name: Taiga, category: project, phase: 3, origin: n8n, auth: login, n8n: Taiga, host: true, kind: manifest, status: planned}
   - {id: teamwork, name: Teamwork.com, category: project, phase: 3, origin: extra, auth: basic, host: true, kind: manifest, status: planned}
