@@ -1,0 +1,94 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/heddlehq/Bobbin/main/priv/integration.schema.json
+#
+# Formstack Forms API v2 with an access token: forms, fields and submissions, plus
+# form webhooks for new submissions.
+id: formstack
+name: Formstack
+version: 1.0.0
+homepage: https://developers.formstack.com/reference/api-overview
+description: List forms and fields, read, create and delete submissions and react to new submissions on Formstack.
+icon: hero-clipboard-document-list
+logo: |-
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><rect width="24" height="24" rx="5" fill="#FFFFFF"/><svg x="3.00" y="3.00" width="18.00" height="18.00" viewBox="0 0 24 24" fill="#21B573"><path d="M19,4.035h1.4c0.331,0,0.6,0.269,0.6,0.6v14.73c0,0.331-0.269,0.6-0.6,0.6H19V4.035z M22,6.026h1.4 c0.331,0,0.6,0.269,0.6,0.6v10.747c0,0.331-0.269,0.6-0.6,0.6H22V6.026z M0.6,2.044h16.8c0.331,0,0.6,0.269,0.6,0.6v18.712 c0,0.331-0.269,0.6-0.6,0.6H0.6c-0.331,0-0.6-0.269-0.6-0.6V2.644C0,2.313,0.269,2.044,0.6,2.044z M4.2,5.23 c-0.11,0-0.2,0.09-0.2,0.2v7.35c0,0.045,0.015,0.089,0.044,0.125c0.069,0.086,0.195,0.101,0.281,0.032l9.228-7.35 c0.048-0.038,0.075-0.096,0.075-0.156c0-0.11-0.09-0.2-0.2-0.2L4.2,5.23z M4,17.185c0,0.04,0.012,0.08,0.035,0.113 c0.062,0.091,0.187,0.114,0.278,0.052l7.576-5.184c0.054-0.037,0.087-0.099,0.087-0.165c0-0.11-0.09-0.2-0.2-0.2H6.89 c-0.045,0-0.088,0.015-0.123,0.042l-2.69,2.102C4.028,13.983,4,14.041,4,14.103L4,17.185z M4.086,18.342 C4.032,18.379,4,18.441,4,18.506v0.087c0,0.106,0.086,0.192,0.192,0.192H7c0.11,0,0.2-0.09,0.2-0.2v-2.022 c0-0.041-0.012-0.081-0.036-0.114c-0.063-0.091-0.188-0.113-0.278-0.05L4.086,18.342z"/></svg></svg>
+category: forms
+base_url: https://www.formstack.com/api/v2/
+credential:
+  label: Formstack
+  fields:
+    - {name: token, label: Access token, secret: true, required: true, description: Settings › API › your app.}
+  auth:
+    type: bearer
+    token: "{{credential.token}}"
+errors:
+  message_path: error
+triggers:
+  - name: New Submission
+    description: Starts the flow when a form gets a submission.
+    fields:
+      - {name: form_id, label: Form ID, required: true}
+    webhook:
+      register:
+        request: {method: POST, path: "form/{{fields.form_id}}/webhook.json", body: {url: "{{webhook.url}}", content_type: json, handshake_key: "{{webhook.secret}}", append_data: true}}
+        id_path: id
+      unregister:
+        request: {method: DELETE, path: "webhook/{{webhook.id}}.json"}
+actions:
+  - name: List Forms
+    resource: Form
+    description: Lists your forms.
+    fields:
+      - {name: search, label: Search}
+    request: {method: GET, path: form.json, query: {search: "{{fields.search}}"}}
+  - name: Get Form
+    resource: Form
+    description: Reads a form, with its fields.
+    fields:
+      - {name: id, label: Form ID, required: true}
+    request: {method: GET, path: "form/{{fields.id}}.json"}
+  - name: List Fields
+    resource: Form
+    description: Lists the fields of a form, with their IDs.
+    fields:
+      - {name: id, label: Form ID, required: true}
+    request: {method: GET, path: "form/{{fields.id}}/field.json"}
+  - name: List Submissions
+    resource: Submission
+    description: Lists the submissions of a form, with the answers.
+    fields:
+      - {name: id, label: Form ID, required: true}
+      - {name: min_time, label: From, description: "Like 2026-11-01 00:00:00."}
+      - {name: per_page, label: Limit, type: number, default: 25}
+    request: {method: GET, path: "form/{{fields.id}}/submission.json", query: {min_time: "{{fields.min_time}}", per_page: "{{fields.per_page}}", data: "true", sort: DESC}}
+  - name: Get Submission
+    resource: Submission
+    description: Reads a submission.
+    fields:
+      - {name: id, label: Submission ID, required: true}
+    request: {method: GET, path: "submission/{{fields.id}}.json"}
+  - name: Create Submission
+    resource: Submission
+    description: Submits a form with the answers you give.
+    fields:
+      - {name: id, label: Form ID, required: true}
+      - {name: answers, label: Answers, type: json, required: true, description: "Field IDs and values, like {\"field_123\": \"Ana\"}."}
+    request: {method: POST, path: "form/{{fields.id}}/submission.json", body: "{{fields.answers}}"}
+  - name: Delete Submission
+    resource: Submission
+    description: Deletes a submission.
+    fields:
+      - {name: id, label: Submission ID, required: true}
+    request: {method: DELETE, path: "submission/{{fields.id}}.json"}
+
+i18n:
+  pt-BR:
+    description: "Liste formulários e campos, leia, crie e exclua envios e reaja a novos envios no Formstack."
+    triggers:
+      New Submission: {name: "Novo envio", description: "Dispara quando o formulário recebe um envio.", fields: {form_id: "ID do formulário"}}
+    actions:
+      List Forms: {name: "Listar formulários", description: "Lista os seus formulários.", fields: {search: "Busca"}}
+      Get Form: {name: "Buscar formulário", description: "Lê um formulário.", fields: {id: "ID"}}
+      List Fields: {name: "Listar campos", description: "Lista os campos de um formulário.", fields: {id: "ID"}}
+      List Submissions: {name: "Listar envios", description: "Lista os envios de um formulário.", fields: {id: "ID", min_time: "De", per_page: "Limite"}}
+      Get Submission: {name: "Buscar envio", description: "Lê um envio.", fields: {id: "ID"}}
+      Create Submission: {name: "Criar envio", description: "Cria um envio no formulário.", fields: {id: "ID", answers: "Respostas"}}
+      Delete Submission: {name: "Excluir envio", description: "Exclui um envio.", fields: {id: "ID"}}

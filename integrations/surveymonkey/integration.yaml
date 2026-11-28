@@ -1,0 +1,110 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/heddlehq/Bobbin/main/priv/integration.schema.json
+#
+# SurveyMonkey API v3 with an access token: surveys, collectors, responses and
+# contacts, plus webhooks for completed responses.
+id: surveymonkey
+name: SurveyMonkey
+version: 1.0.0
+homepage: https://developer.surveymonkey.com/api/v3/
+description: List surveys and their questions, read responses, create collectors and contacts, and react to completed responses on SurveyMonkey.
+icon: hero-clipboard-document-list
+logo: |-
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><rect width="24" height="24" rx="5" fill="#FFFFFF"/><svg x="3.00" y="3.00" width="18.00" height="18.00" viewBox="0 0 24 24" fill="#00BF6F"><path d="M21.1627 13.1843a2.8517 2.8517 0 0 0-.6778.0841c-.8438-3.3181-3.5478-5.8376-6.9172-6.4452a8.3933 8.3933 0 0 0-.4407-.0668c.0259-.8255.0636-1.7791 1.2781-2.6369l-.1918-.4838s-2.3708.7349-2.6391 2.7598c-.1175-.5507-1.2209-1.2403-1.7673-1.3707l-.2717.4384s.7242.3621.9009 1.361c-3.3691.6056-6.0743 3.1229-6.9204 6.4398-1.5194-.376-3.056.5508-3.432 2.0703-.376 1.5194.5508 3.056 2.0703 3.432a2.8346 2.8346 0 0 0 1.7195-.1142 8.6821 8.6821 0 0 0 .9203 1.7123l2.3524-1.5852c-.6381-.8071-1.0206-1.9884-1.0873-3.1736-.07-1.2931.2446-2.5755 1.0701-3.3298 1.7016-1.4483 3.5561-.7877 4.7135.6002h.3114c1.1606-1.388 3.0173-2.0475 4.7135-.6002.8244.7543 1.1401 2.0378 1.0701 3.3298-.0656 1.1853-.4481 2.3664-1.0873 3.1736l2.3524 1.5852a8.6854 8.6854 0 0 0 .9224-1.7123c1.4551.5751 3.1009-.1384 3.676-1.5935s-.1384-3.1009-1.5935-3.676a2.8349 2.8349 0 0 0-1.0448-.1983zM2.7861 16.8482a.8362.8362 0 0 1 0-1.6724.8442.8442 0 0 1 .4688.1444c.0071.4391.0369.8776.0894 1.3136-.1472.1346-.3738.2329-.5582.2144zm18.4273 0a.8361.8361 0 0 1-.5582-.2155 12.679 12.679 0 0 0 .0894-1.3136.8352.8352 0 0 1 1.304.6929c.0078.4574-.3823.8581-.8352.8362z"/></svg></svg>
+category: forms
+base_url: https://api.surveymonkey.com/v3/
+credential:
+  label: SurveyMonkey
+  fields:
+    - {name: token, label: Access token, secret: true, required: true, description: "developer.surveymonkey.com › My apps › Settings."}
+  auth:
+    type: bearer
+    token: "{{credential.token}}"
+errors:
+  message_path: error.message
+triggers:
+  - name: Response Completed
+    description: Starts the flow when someone completes a survey.
+    fields:
+      - {name: survey_id, label: Survey ID, required: true}
+    webhook:
+      register:
+        request: {method: POST, path: webhooks, body: {name: Heddle, event_type: response_completed, object_type: survey, object_ids: ["{{fields.survey_id}}"], subscription_url: "{{webhook.url}}"}}
+        id_path: id
+      unregister:
+        request: {method: DELETE, path: "webhooks/{{webhook.id}}"}
+actions:
+  - name: List Surveys
+    resource: Survey
+    description: Lists your surveys, by title if you want.
+    fields:
+      - {name: title, label: Title}
+      - {name: per_page, label: Limit, type: number, default: 50}
+    request: {method: GET, path: surveys, query: {title: "{{fields.title}}", per_page: "{{fields.per_page}}"}}
+  - name: Get Survey
+    resource: Survey
+    description: Reads a survey with its pages and questions.
+    fields:
+      - {name: id, label: Survey ID, required: true}
+    request: {method: GET, path: "surveys/{{fields.id}}/details"}
+  - name: List Responses
+    resource: Response
+    description: Lists the responses of a survey, with the answers.
+    fields:
+      - {name: id, label: Survey ID, required: true}
+      - {name: start_created_at, label: From, type: datetime}
+      - {name: status, label: Status, type: select, options: [{label: Completed, value: completed}, {label: Partial, value: partial}, {label: Overquota, value: overquota}, {label: Disqualified, value: disqualified}]}
+      - {name: per_page, label: Limit, type: number, default: 50}
+    request: {method: GET, path: "surveys/{{fields.id}}/responses/bulk", query: {start_created_at: "{{fields.start_created_at}}", status: "{{fields.status}}", per_page: "{{fields.per_page}}", sort_order: DESC}}
+  - name: Get Response
+    resource: Response
+    description: Reads a response, with the answers.
+    fields:
+      - {name: survey_id, label: Survey ID, required: true}
+      - {name: id, label: Response ID, required: true}
+    request: {method: GET, path: "surveys/{{fields.survey_id}}/responses/{{fields.id}}/details"}
+  - name: Create Weblink Collector
+    resource: Collector
+    description: Creates a link to share a survey.
+    fields:
+      - {name: id, label: Survey ID, required: true}
+      - {name: name, label: Name}
+    request: {method: POST, path: "surveys/{{fields.id}}/collectors", body: {type: weblink, name: "{{fields.name}}"}}
+  - name: List Collectors
+    resource: Collector
+    description: Lists the collectors of a survey.
+    fields:
+      - {name: id, label: Survey ID, required: true}
+    request: {method: GET, path: "surveys/{{fields.id}}/collectors"}
+  - name: Create Contact
+    resource: Contact
+    description: Adds a contact, to a list if you want.
+    fields:
+      - {name: email, label: Email, required: true}
+      - {name: first_name, label: First name}
+      - {name: last_name, label: Last name}
+      - {name: list_id, label: Contact list ID}
+    request: {method: POST, path: contacts, query: {list_id: "{{fields.list_id}}"}, body: {email: "{{fields.email}}", first_name: "{{fields.first_name}}", last_name: "{{fields.last_name}}"}}
+  - name: List Contact Lists
+    resource: Contact
+    description: Lists your contact lists.
+    request: {method: GET, path: contact_lists}
+  - name: Get Me
+    resource: User
+    description: Reads your account.
+    request: {method: GET, path: users/me}
+
+i18n:
+  pt-BR:
+    description: "Liste pesquisas e perguntas, leia respostas, crie coletores e contatos e reaja a respostas concluídas no SurveyMonkey."
+    triggers:
+      Response Completed: {name: "Resposta concluída", description: "Dispara quando alguém conclui a pesquisa.", fields: {survey_id: "ID da pesquisa"}}
+    actions:
+      List Surveys: {name: "Listar pesquisas", description: "Lista as suas pesquisas.", fields: {title: "Título", per_page: "Limite"}}
+      Get Survey: {name: "Buscar pesquisa", description: "Lê a pesquisa com as perguntas.", fields: {id: "ID"}}
+      List Responses: {name: "Listar respostas", description: "Lista as respostas de uma pesquisa.", fields: {id: "ID", start_created_at: "De", status: "Status", per_page: "Limite"}}
+      Get Response: {name: "Buscar resposta", description: "Lê uma resposta.", fields: {survey_id: "ID da pesquisa", id: "ID"}}
+      Create Weblink Collector: {name: "Criar coletor por link", description: "Cria um link para coletar respostas.", fields: {id: "ID", name: "Nome"}}
+      List Collectors: {name: "Listar coletores", description: "Lista os coletores de uma pesquisa.", fields: {id: "ID"}}
+      Create Contact: {name: "Criar contato", description: "Cria um contato.", fields: {email: "E-mail", first_name: "Nome", last_name: "Sobrenome", list_id: "ID da lista de contatos"}}
+      List Contact Lists: {name: "Listar listas de contatos", description: "Lista as listas de contatos."}
+      Get Me: {name: "Minha conta", description: "Lê a sua conta."}

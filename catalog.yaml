@@ -420,11 +420,11 @@ integrations:
   - {id: wise, name: Wise, category: finance, phase: 3, origin: n8n, auth: bearer, n8n: Wise, kind: manifest, status: draft}
   - {id: fillout, name: Fillout, category: forms, phase: 3, origin: extra, auth: bearer, kind: manifest, status: planned}
   - {id: form_io, name: Form.io, category: forms, phase: 3, origin: n8n, auth: login, n8n: FormIo, host: true, kind: manifest, status: planned}
-  - {id: formstack, name: Formstack, category: forms, phase: 3, origin: n8n, auth: oauth2, n8n: Formstack, kind: manifest, status: planned}
+  - {id: formstack, name: Formstack, category: forms, phase: 3, origin: n8n, auth: oauth2, n8n: Formstack, kind: manifest, status: draft}
   - {id: jotform, name: Jotform, category: forms, phase: 3, origin: n8n, auth: header, n8n: JotForm, kind: manifest, status: planned}
   - {id: kobotoolbox, name: KoBoToolbox, category: forms, phase: 3, origin: n8n, auth: header, n8n: KoBoToolbox, host: true, kind: manifest, status: planned}
   - {id: qualtrics, name: Qualtrics, category: forms, phase: 3, origin: extra, auth: header, host: true, kind: manifest, status: planned}
-  - {id: surveymonkey, name: SurveyMonkey, category: forms, phase: 3, origin: n8n, auth: oauth2, n8n: SurveyMonkey, kind: manifest, status: planned}
+  - {id: surveymonkey, name: SurveyMonkey, category: forms, phase: 3, origin: n8n, auth: oauth2, n8n: SurveyMonkey, kind: manifest, status: draft}
   - {id: tally, name: Tally, category: forms, phase: 3, origin: extra, auth: bearer, kind: manifest, status: planned}
   - {id: wufoo, name: Wufoo, category: forms, phase: 3, origin: n8n, auth: basic, n8n: Wufoo, host: true, kind: manifest, status: planned}
   - {id: fitbit, name: Fitbit, category: health, phase: 3, origin: extra, auth: oauth2, kind: manifest, status: planned}
@@ -589,8 +589,8 @@ integrations:
   - {id: disqus, name: Disqus, category: social, phase: 3, origin: n8n, auth: query, n8n: Disqus, kind: manifest, status: planned}
   - {id: mastodon, name: Mastodon, category: social, phase: 3, origin: extra, auth: bearer, host: true, kind: manifest, status: draft}
   - {id: medium, name: Medium, category: social, phase: 3, origin: n8n, auth: bearer, n8n: Medium, kind: manifest, status: planned}
-  - {id: pinterest, name: Pinterest, category: social, phase: 3, origin: extra, auth: oauth2, kind: manifest, status: planned}
-  - {id: reddit, name: Reddit, category: social, phase: 3, origin: n8n, auth: oauth2, n8n: Reddit, kind: manifest, status: planned}
+  - {id: pinterest, name: Pinterest, category: social, phase: 3, origin: extra, auth: oauth2, kind: manifest, status: draft}
+  - {id: reddit, name: Reddit, category: social, phase: 3, origin: n8n, auth: oauth2, n8n: Reddit, kind: manifest, status: draft}
   - {id: threads, name: Threads, category: social, phase: 3, origin: extra, auth: oauth2, kind: manifest, status: planned}
   - {id: tiktok, name: TikTok, category: social, phase: 3, origin: extra, auth: oauth2, kind: manifest, status: planned}
   - {id: chatwoot, name: Chatwoot, category: support, phase: 3, origin: extra, auth: header, host: true, kind: manifest, status: draft}

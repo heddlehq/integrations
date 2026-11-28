@@ -1,0 +1,136 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/heddlehq/Bobbin/main/priv/integration.schema.json
+#
+# Pinterest API v5 with OAuth: pins, boards, board sections and account analytics.
+id: pinterest
+name: Pinterest
+version: 1.0.0
+homepage: https://developers.pinterest.com/docs/api/v5/
+description: Create, read and delete pins, create and list boards and sections, and read account and pin analytics on Pinterest.
+icon: hero-photo
+logo: |-
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><rect width="24" height="24" rx="5" fill="#FFFFFF"/><svg x="3.00" y="3.00" width="18.00" height="18.00" viewBox="0 0 24 24" fill="#BD081C"><path d="M12.017 0C5.396 0 .029 5.367.029 11.987c0 5.079 3.158 9.417 7.618 11.162-.105-.949-.199-2.403.041-3.439.219-.937 1.406-5.957 1.406-5.957s-.359-.72-.359-1.781c0-1.663.967-2.911 2.168-2.911 1.024 0 1.518.769 1.518 1.688 0 1.029-.653 2.567-.992 3.992-.285 1.193.6 2.165 1.775 2.165 2.128 0 3.768-2.245 3.768-5.487 0-2.861-2.063-4.869-5.008-4.869-3.41 0-5.409 2.562-5.409 5.199 0 1.033.394 2.143.889 2.741.099.12.112.225.085.345-.09.375-.293 1.199-.334 1.363-.053.225-.172.271-.401.165-1.495-.69-2.433-2.878-2.433-4.646 0-3.776 2.748-7.252 7.92-7.252 4.158 0 7.392 2.967 7.392 6.923 0 4.135-2.607 7.462-6.233 7.462-1.214 0-2.354-.629-2.758-1.379l-.749 2.848c-.269 1.045-1.004 2.352-1.498 3.146 1.123.345 2.306.535 3.55.535 6.607 0 11.985-5.365 11.985-11.987C23.97 5.39 18.592.026 11.985.026L12.017 0z"/></svg></svg>
+category: social
+base_url: https://api.pinterest.com/v5/
+credential:
+  label: Pinterest
+  auth:
+    type: oauth2
+    authorize_url: https://www.pinterest.com/oauth/
+    token_url: https://api.pinterest.com/v5/oauth/token
+    scopes: [boards:read, boards:write, pins:read, pins:write, user_accounts:read]
+    token_auth: basic
+errors:
+  message_path: message
+actions:
+  - name: Create Pin
+    resource: Pin
+    description: Pins an image from a link to a board.
+    fields:
+      - {name: board_id, label: Board ID, required: true}
+      - {name: image_url, label: Image URL, required: true}
+      - {name: title, label: Title}
+      - {name: description, label: Description, type: textarea}
+      - {name: link, label: Link}
+      - {name: alt_text, label: Alt text}
+      - {name: board_section_id, label: Section ID}
+    request: {method: POST, path: pins, body: {board_id: "{{fields.board_id}}", board_section_id: "{{fields.board_section_id}}", title: "{{fields.title}}", description: "{{fields.description}}", link: "{{fields.link}}", alt_text: "{{fields.alt_text}}", media_source: {source_type: image_url, url: "{{fields.image_url}}"}}}
+  - name: Get Pin
+    resource: Pin
+    description: Reads a pin.
+    fields:
+      - {name: id, label: Pin ID, required: true}
+    request: {method: GET, path: "pins/{{fields.id}}"}
+  - name: List Pins
+    resource: Pin
+    description: Lists your pins.
+    fields:
+      - {name: page_size, label: Limit, type: number, default: 25}
+    request: {method: GET, path: pins, query: {page_size: "{{fields.page_size}}"}}
+  - name: Update Pin
+    resource: Pin
+    description: Changes a pin's title, description, link or board.
+    fields:
+      - {name: id, label: Pin ID, required: true}
+      - {name: title, label: Title}
+      - {name: description, label: Description, type: textarea}
+      - {name: link, label: Link}
+      - {name: board_id, label: Board ID}
+    request: {method: PATCH, path: "pins/{{fields.id}}", body: {title: "{{fields.title}}", description: "{{fields.description}}", link: "{{fields.link}}", board_id: "{{fields.board_id}}"}}
+  - name: Delete Pin
+    resource: Pin
+    description: Deletes a pin.
+    fields:
+      - {name: id, label: Pin ID, required: true}
+    request: {method: DELETE, path: "pins/{{fields.id}}"}
+  - name: Pin Analytics
+    resource: Pin
+    description: Reads impressions, saves and clicks of a pin.
+    fields:
+      - {name: id, label: Pin ID, required: true}
+      - {name: start_date, label: From, required: true, description: "Like 2026-11-01."}
+      - {name: end_date, label: To, required: true}
+      - {name: metric_types, label: Metrics, default: "IMPRESSION,SAVE,PIN_CLICK,OUTBOUND_CLICK", description: With commas.}
+    request: {method: GET, path: "pins/{{fields.id}}/analytics", query: {start_date: "{{fields.start_date}}", end_date: "{{fields.end_date}}", metric_types: "{{fields.metric_types}}"}}
+  - name: List Boards
+    resource: Board
+    description: Lists your boards.
+    fields:
+      - {name: page_size, label: Limit, type: number, default: 25}
+    request: {method: GET, path: boards, query: {page_size: "{{fields.page_size}}"}}
+  - name: Create Board
+    resource: Board
+    description: Creates a board.
+    fields:
+      - {name: name, label: Name, required: true}
+      - {name: description, label: Description}
+      - {name: privacy, label: Privacy, type: select, default: PUBLIC, options: [{label: Public, value: PUBLIC}, {label: Secret, value: SECRET}, {label: Protected, value: PROTECTED}]}
+    request: {method: POST, path: boards, body: {name: "{{fields.name}}", description: "{{fields.description}}", privacy: "{{fields.privacy}}"}}
+  - name: List Board Pins
+    resource: Board
+    description: Lists the pins of a board.
+    fields:
+      - {name: board_id, label: Board ID, required: true}
+      - {name: page_size, label: Limit, type: number, default: 25}
+    request: {method: GET, path: "boards/{{fields.board_id}}/pins", query: {page_size: "{{fields.page_size}}"}}
+  - name: Create Board Section
+    resource: Board
+    description: Adds a section to a board.
+    fields:
+      - {name: board_id, label: Board ID, required: true}
+      - {name: name, label: Name, required: true}
+    request: {method: POST, path: "boards/{{fields.board_id}}/sections", body: {name: "{{fields.name}}"}}
+  - name: Delete Board
+    resource: Board
+    description: Deletes a board and its pins.
+    fields:
+      - {name: board_id, label: Board ID, required: true}
+    request: {method: DELETE, path: "boards/{{fields.board_id}}"}
+  - name: Get Account
+    resource: Account
+    description: Reads your account.
+    request: {method: GET, path: user_account}
+  - name: Account Analytics
+    resource: Account
+    description: Reads your account's impressions, saves and clicks in a period.
+    fields:
+      - {name: start_date, label: From, required: true}
+      - {name: end_date, label: To, required: true}
+    request: {method: GET, path: user_account/analytics, query: {start_date: "{{fields.start_date}}", end_date: "{{fields.end_date}}"}}
+
+i18n:
+  pt-BR:
+    description: "Crie, leia e exclua pins, crie e liste pastas e seções e leia as métricas da conta e dos pins no Pinterest."
+    actions:
+      Create Pin: {name: "Criar pin", description: "Cria um pin a partir de uma imagem.", fields: {board_id: "ID da pasta", image_url: "URL da imagem", title: "Título", description: "Descrição", link: "Link", alt_text: "Texto alternativo", board_section_id: "ID da seção"}}
+      Get Pin: {name: "Buscar pin", description: "Lê um pin.", fields: {id: "ID do pin"}}
+      List Pins: {name: "Listar pins", description: "Lista os seus pins.", fields: {page_size: "Limite"}}
+      Update Pin: {name: "Atualizar pin", description: "Altera um pin.", fields: {id: "ID do pin", title: "Título", description: "Descrição", link: "Link", board_id: "ID da pasta"}}
+      Delete Pin: {name: "Excluir pin", description: "Exclui um pin.", fields: {id: "ID do pin"}}
+      Pin Analytics: {name: "Métricas do pin", description: "Lê as métricas de um pin.", fields: {id: "ID do pin", start_date: "De", end_date: "Até", metric_types: "Métricas"}}
+      List Boards: {name: "Listar pastas", description: "Lista as suas pastas.", fields: {page_size: "Limite"}}
+      Create Board: {name: "Criar pasta", description: "Cria uma pasta.", fields: {name: "Nome", description: "Descrição", privacy: "Privacidade"}}
+      List Board Pins: {name: "Listar pins da pasta", description: "Lista os pins de uma pasta.", fields: {board_id: "ID da pasta", page_size: "Limite"}}
+      Create Board Section: {name: "Criar seção", description: "Cria uma seção numa pasta.", fields: {board_id: "ID da pasta", name: "Nome"}}
+      Delete Board: {name: "Excluir pasta", description: "Exclui uma pasta.", fields: {board_id: "ID da pasta"}}
+      Get Account: {name: "Minha conta", description: "Lê a sua conta."}
+      Account Analytics: {name: "Métricas da conta", description: "Lê as métricas da conta.", fields: {start_date: "De", end_date: "Até"}}
