@@ -1,0 +1,90 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/heddlehq/Bobbin/main/priv/integration.schema.json
+#
+# Mapbox APIs with an access token: geocoding, directions, matrix and
+# isochrones.
+id: mapbox
+name: Mapbox
+version: 1.0.0
+homepage: https://docs.mapbox.com/api/overview/
+description: Turn addresses into coordinates and back, get directions, travel time matrices and isochrones and search places on Mapbox.
+icon: hero-map
+logo: |-
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><rect width="24" height="24" rx="5" fill="#FFFFFF"/><svg x="3.00" y="3.00" width="18.00" height="18.00" viewBox="0 0 24 24" fill="#000000"><title>Mapbox</title><path d="M12 0C5.372 0 0 5.372 0 12s5.372 12 12 12 12-5.372 12-12S18.628 0 12 0zm5.696 14.943c-4.103 4.103-11.433 2.794-11.433 2.794S4.94 10.421 9.057 6.304c2.281-2.281 6.061-2.187 8.45.189s2.471 6.168.189 8.45zm-4.319-7.91l-1.174 2.416-2.416 1.174 2.416 1.174 1.174 2.416 1.174-2.416 2.416-1.174-2.416-1.174-1.174-2.416z"/></svg></svg>
+category: data
+base_url: https://api.mapbox.com/
+credential:
+  label: Mapbox
+  fields:
+    - {name: token, label: Access token, secret: true, required: true, description: account.mapbox.com/access-tokens.}
+  auth:
+    type: query
+    name: access_token
+    value: "{{credential.token}}"
+errors:
+  message_path: message
+actions:
+  - name: Geocode Address
+    resource: Geocoding
+    description: Turns an address into coordinates.
+    fields:
+      - {name: q, label: Address, required: true}
+      - {name: country, label: Country, default: br}
+      - {name: language, label: Language, default: pt}
+      - {name: limit, label: Limit, type: number, default: 5}
+    request: {method: GET, path: search/geocode/v6/forward, query: {q: "{{fields.q}}", country: "{{fields.country}}", language: "{{fields.language}}", limit: "{{fields.limit}}"}}
+    output: {path: features}
+  - name: Reverse Geocode
+    resource: Geocoding
+    description: Turns coordinates into an address.
+    fields:
+      - {name: longitude, label: Longitude, type: number, required: true}
+      - {name: latitude, label: Latitude, type: number, required: true}
+      - {name: language, label: Language, default: pt}
+    request: {method: GET, path: search/geocode/v6/reverse, query: {longitude: "{{fields.longitude}}", latitude: "{{fields.latitude}}", language: "{{fields.language}}"}}
+    output: {path: features}
+  - name: Get Directions
+    resource: Navigation
+    description: Gets a route between points.
+    fields:
+      - {name: profile, label: Mode, type: select, default: driving, options: [{label: Driving, value: driving}, {label: Driving with traffic, value: driving-traffic}, {label: Walking, value: walking}, {label: Cycling, value: cycling}]}
+      - {name: coordinates, label: Points, required: true, description: "longitude,latitude pairs split by semicolons, like -46.63,-23.55;-46.70,-23.58."}
+      - {name: language, label: Language, default: pt}
+      - {name: steps, label: Turn-by-turn steps, type: boolean, default: false}
+    request: {method: GET, path: "directions/v5/mapbox/{{fields.profile}}/{{fields.coordinates}}", query: {geometries: geojson, overview: simplified, language: "{{fields.language}}", steps: "{{fields.steps}}"}}
+  - name: Travel Time Matrix
+    resource: Navigation
+    description: Gets travel times between many points.
+    fields:
+      - {name: profile, label: Mode, type: select, default: driving, options: [{label: Driving, value: driving}, {label: Driving with traffic, value: driving-traffic}, {label: Walking, value: walking}, {label: Cycling, value: cycling}]}
+      - {name: coordinates, label: Points, required: true, description: "longitude,latitude pairs split by semicolons."}
+    request: {method: GET, path: "directions-matrix/v1/mapbox/{{fields.profile}}/{{fields.coordinates}}", query: {annotations: "duration,distance"}}
+  - name: Get Isochrone
+    resource: Navigation
+    description: Gets the area reachable from a point in some minutes.
+    fields:
+      - {name: profile, label: Mode, type: select, default: driving, options: [{label: Driving, value: driving}, {label: Walking, value: walking}, {label: Cycling, value: cycling}]}
+      - {name: coordinates, label: Point, required: true, description: "longitude,latitude."}
+      - {name: contours_minutes, label: Minutes, required: true, default: "10,20", description: With commas.}
+    request: {method: GET, path: "isochrone/v1/mapbox/{{fields.profile}}/{{fields.coordinates}}", query: {contours_minutes: "{{fields.contours_minutes}}", polygons: true}}
+    output: {path: features}
+  - name: Search Places
+    resource: Search
+    description: Searches points of interest by name or category.
+    fields:
+      - {name: q, label: Search, required: true}
+      - {name: proximity, label: Near, description: "longitude,latitude."}
+      - {name: country, label: Country, default: br}
+      - {name: language, label: Language, default: pt}
+    request: {method: GET, path: search/searchbox/v1/forward, query: {q: "{{fields.q}}", proximity: "{{fields.proximity}}", country: "{{fields.country}}", language: "{{fields.language}}", limit: 10}}
+    output: {path: features}
+
+i18n:
+  pt-BR:
+    description: "Transforme endereços em coordenadas e vice-versa, calcule rotas, matrizes de tempo e isócronas e busque lugares no Mapbox."
+    actions:
+      Geocode Address: {name: "Geocodificar endereço", description: "Transforma um endereço em coordenadas.", fields: {q: "Endereço", country: "País", language: "Idioma", limit: "Limite"}}
+      Reverse Geocode: {name: "Geocodificação reversa", description: "Transforma coordenadas em endereço.", fields: {longitude: "Longitude", latitude: "Latitude", language: "Idioma"}}
+      Get Directions: {name: "Rota", description: "Calcula uma rota entre pontos.", fields: {profile: "Modo", coordinates: "Pontos", language: "Idioma", steps: "Passo a passo"}}
+      Travel Time Matrix: {name: "Matriz de tempos", description: "Calcula tempos de viagem entre vários pontos.", fields: {profile: "Modo", coordinates: "Pontos"}}
+      Get Isochrone: {name: "Isócrona", description: "Calcula a área alcançável a partir de um ponto em alguns minutos.", fields: {profile: "Modo", coordinates: "Ponto", contours_minutes: "Minutos"}}
+      Search Places: {name: "Buscar lugares", description: "Busca pontos de interesse por nome ou categoria.", fields: {q: "Busca", proximity: "Perto de", country: "País", language: "Idioma"}}

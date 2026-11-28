@@ -1,0 +1,142 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/heddlehq/Bobbin/main/priv/integration.schema.json
+#
+# Miro REST API v2 with OAuth2: boards, sticky notes, cards, text, shapes,
+# items and members.
+id: miro
+name: Miro
+version: 1.0.0
+homepage: https://developers.miro.com/reference/api-reference
+description: List, create and read boards, add sticky notes, cards, text and shapes, list, read and delete items and list board members on Miro.
+icon: hero-square-3-stack-3d
+logo: |-
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><rect width="24" height="24" rx="5" fill="#FFFFFF"/><svg x="3.00" y="3.00" width="18.00" height="18.00" viewBox="0 0 24 24" fill="#050038"><title>Miro</title><path d="M17.392 0H13.9L17 4.808 10.444 0H6.949l3.102 6.3L3.494 0H0l3.05 8.131L0 24h3.494L10.05 6.985 6.949 24h3.494L17 5.494 13.899 24h3.493L24 3.672 17.392 0z"/></svg></svg>
+category: design
+base_url: https://api.miro.com/v2/
+credential:
+  label: Miro
+  fields:
+    - {name: client_id, label: Client ID, required: true, description: "Your profile › Apps › Create new app."}
+    - {name: client_secret, label: Client secret, secret: true, required: true}
+  auth:
+    type: oauth2
+    authorize_url: https://miro.com/oauth/authorize
+    token_url: https://api.miro.com/v1/oauth/token
+    scopes: ["boards:read", "boards:write"]
+errors:
+  message_path: message
+actions:
+  - name: List Boards
+    resource: Board
+    description: Lists or searches boards.
+    fields:
+      - {name: query, label: Search}
+    request: {method: GET, path: boards, query: {query: "{{fields.query}}", limit: 50}}
+    output: {path: data}
+  - name: Get Board
+    resource: Board
+    description: Reads a board.
+    fields:
+      - {name: board_id, label: Board ID, required: true}
+    request: {method: GET, path: "boards/{{fields.board_id}}"}
+  - name: Create Board
+    resource: Board
+    description: Creates a board.
+    fields:
+      - {name: name, label: Name, required: true}
+      - {name: description, label: Description}
+    request: {method: POST, path: boards, body: {name: "{{fields.name}}", description: "{{fields.description}}"}}
+  - name: Add Sticky Note
+    resource: Item
+    description: Adds a sticky note.
+    fields:
+      - {name: board_id, label: Board ID, required: true}
+      - {name: content, label: Text, type: textarea, required: true}
+      - name: fillColor
+        label: Color
+        type: select
+        default: light_yellow
+        options:
+          - {label: Yellow, value: light_yellow}
+          - {label: Green, value: light_green}
+          - {label: Blue, value: light_blue}
+          - {label: Pink, value: light_pink}
+          - {label: Orange, value: orange}
+          - {label: Gray, value: gray}
+      - {name: x, label: X, type: number, default: 0}
+      - {name: y, label: Y, type: number, default: 0}
+    request: {method: POST, path: "boards/{{fields.board_id}}/sticky_notes", body: {data: {content: "{{fields.content}}"}, style: {fillColor: "{{fields.fillColor}}"}, position: {x: "{{fields.x}}", y: "{{fields.y}}"}}}
+  - name: Add Card
+    resource: Item
+    description: Adds a card.
+    fields:
+      - {name: board_id, label: Board ID, required: true}
+      - {name: title, label: Title, required: true}
+      - {name: description, label: Description, type: textarea}
+      - {name: dueDate, label: Due date, type: datetime}
+      - {name: x, label: X, type: number, default: 0}
+      - {name: y, label: Y, type: number, default: 0}
+    request: {method: POST, path: "boards/{{fields.board_id}}/cards", body: {data: {title: "{{fields.title}}", description: "{{fields.description}}", dueDate: "{{fields.dueDate}}"}, position: {x: "{{fields.x}}", y: "{{fields.y}}"}}}
+  - name: Add Text
+    resource: Item
+    description: Adds a text item.
+    fields:
+      - {name: board_id, label: Board ID, required: true}
+      - {name: content, label: Text, type: textarea, required: true}
+      - {name: x, label: X, type: number, default: 0}
+      - {name: y, label: Y, type: number, default: 0}
+    request: {method: POST, path: "boards/{{fields.board_id}}/texts", body: {data: {content: "{{fields.content}}"}, position: {x: "{{fields.x}}", y: "{{fields.y}}"}}}
+  - name: Add Shape
+    resource: Item
+    description: Adds a shape with text.
+    fields:
+      - {name: board_id, label: Board ID, required: true}
+      - {name: shape, label: Shape, type: select, default: rectangle, options: [{label: Rectangle, value: rectangle}, {label: Round rectangle, value: round_rectangle}, {label: Circle, value: circle}, {label: Triangle, value: triangle}, {label: Rhombus, value: rhombus}]}
+      - {name: content, label: Text}
+      - {name: x, label: X, type: number, default: 0}
+      - {name: y, label: Y, type: number, default: 0}
+    request: {method: POST, path: "boards/{{fields.board_id}}/shapes", body: {data: {shape: "{{fields.shape}}", content: "{{fields.content}}"}, position: {x: "{{fields.x}}", y: "{{fields.y}}"}}}
+  - name: List Items
+    resource: Item
+    description: Lists a board's items.
+    fields:
+      - {name: board_id, label: Board ID, required: true}
+      - {name: type, label: Type, type: select, options: [{label: Sticky notes, value: sticky_note}, {label: Cards, value: card}, {label: Text, value: text}, {label: Shapes, value: shape}, {label: Frames, value: frame}, {label: Images, value: image}]}
+    request: {method: GET, path: "boards/{{fields.board_id}}/items", query: {type: "{{fields.type}}", limit: 50}}
+    output: {path: data}
+  - name: Get Item
+    resource: Item
+    description: Reads an item.
+    fields:
+      - {name: board_id, label: Board ID, required: true}
+      - {name: item_id, label: Item ID, required: true}
+    request: {method: GET, path: "boards/{{fields.board_id}}/items/{{fields.item_id}}"}
+  - name: Delete Item
+    resource: Item
+    description: Deletes an item.
+    fields:
+      - {name: board_id, label: Board ID, required: true}
+      - {name: item_id, label: Item ID, required: true}
+    request: {method: DELETE, path: "boards/{{fields.board_id}}/items/{{fields.item_id}}"}
+  - name: List Members
+    resource: Board
+    description: Lists a board's members.
+    fields:
+      - {name: board_id, label: Board ID, required: true}
+    request: {method: GET, path: "boards/{{fields.board_id}}/members"}
+    output: {path: data}
+
+i18n:
+  pt-BR:
+    description: "Liste, crie e leia quadros, adicione notas adesivas, cartões, textos e formas, liste, leia e exclua itens e liste membros no Miro."
+    actions:
+      List Boards: {name: "Listar quadros", description: "Lista ou busca quadros.", fields: {query: "Busca"}}
+      Get Board: {name: "Buscar quadro", description: "Lê um quadro.", fields: {board_id: "ID do quadro"}}
+      Create Board: {name: "Criar quadro", description: "Cria um quadro.", fields: {name: "Nome", description: "Descrição"}}
+      Add Sticky Note: {name: "Adicionar nota adesiva", description: "Põe uma nota adesiva no quadro.", fields: {board_id: "ID do quadro", content: "Texto", fillColor: "Cor", x: "X", y: "Y"}}
+      Add Card: {name: "Adicionar cartão", description: "Põe um cartão no quadro.", fields: {board_id: "ID do quadro", title: "Título", description: "Descrição", dueDate: "Prazo", x: "X", y: "Y"}}
+      Add Text: {name: "Adicionar texto", description: "Põe um texto no quadro.", fields: {board_id: "ID do quadro", content: "Texto", x: "X", y: "Y"}}
+      Add Shape: {name: "Adicionar forma", description: "Põe uma forma com texto.", fields: {board_id: "ID do quadro", shape: "Forma", content: "Texto", x: "X", y: "Y"}}
+      List Items: {name: "Listar itens", description: "Lista os itens do quadro.", fields: {board_id: "ID do quadro", type: "Tipo"}}
+      Get Item: {name: "Buscar item", description: "Lê um item.", fields: {board_id: "ID do quadro", item_id: "ID do item"}}
+      Delete Item: {name: "Excluir item", description: "Exclui um item.", fields: {board_id: "ID do quadro", item_id: "ID do item"}}
+      List Members: {name: "Listar membros", description: "Lista os membros do quadro.", fields: {board_id: "ID do quadro"}}

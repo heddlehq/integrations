@@ -1,0 +1,135 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/heddlehq/Bobbin/main/priv/integration.schema.json
+#
+# Figma REST API with a personal access token: files, nodes, image exports,
+# comments, versions and team projects, plus webhooks for file events.
+id: figma
+name: Figma
+version: 1.0.0
+homepage: https://www.figma.com/developers/api
+description: Read files and nodes, export images, read and post comments, list versions, team projects and files and react to file updates and comments on Figma.
+icon: hero-swatch
+logo: |-
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><rect width="24" height="24" rx="5" fill="#FFFFFF"/><svg x="3.00" y="3.00" width="18.00" height="18.00" viewBox="0 0 24 24" fill="#F24E1E"><title>Figma</title><path d="M15.852 8.981h-4.588V0h4.588c2.476 0 4.49 2.014 4.49 4.49s-2.014 4.491-4.49 4.491zM12.735 7.51h3.117c1.665 0 3.019-1.355 3.019-3.019s-1.355-3.019-3.019-3.019h-3.117V7.51zm0 1.471H8.148c-2.476 0-4.49-2.014-4.49-4.49S5.672 0 8.148 0h4.588v8.981zm-4.587-7.51c-1.665 0-3.019 1.355-3.019 3.019s1.354 3.02 3.019 3.02h3.117V1.471H8.148zm4.587 15.019H8.148c-2.476 0-4.49-2.014-4.49-4.49s2.014-4.49 4.49-4.49h4.588v8.98zM8.148 8.981c-1.665 0-3.019 1.355-3.019 3.019s1.355 3.019 3.019 3.019h3.117V8.981H8.148zM8.172 24c-2.489 0-4.515-2.014-4.515-4.49s2.014-4.49 4.49-4.49h4.588v4.441c0 2.503-2.047 4.539-4.563 4.539zm-.024-7.51a3.023 3.023 0 0 0-3.019 3.019c0 1.665 1.365 3.019 3.044 3.019 1.705 0 3.093-1.376 3.093-3.068v-2.97H8.148zm7.704 0h-.098c-2.476 0-4.49-2.014-4.49-4.49s2.014-4.49 4.49-4.49h.098c2.476 0 4.49 2.014 4.49 4.49s-2.014 4.49-4.49 4.49zm-.097-7.509c-1.665 0-3.019 1.355-3.019 3.019s1.355 3.019 3.019 3.019h.098c1.665 0 3.019-1.355 3.019-3.019s-1.355-3.019-3.019-3.019h-.098z"/></svg></svg>
+category: design
+base_url: https://api.figma.com/
+credential:
+  label: Figma
+  fields:
+    - {name: token, label: Personal access token, secret: true, required: true, description: "Settings › Security › Personal access tokens."}
+  auth:
+    type: header
+    name: X-Figma-Token
+    value: "{{credential.token}}"
+errors:
+  message_path: err
+triggers:
+  - name: Team Event
+    description: Starts the flow on file updates, comments, version saves and library publishes in a team.
+    fields:
+      - {name: team_id, label: Team ID, required: true, description: "The number after /team/ in the team page address."}
+      - name: event_type
+        label: Event
+        type: select
+        required: true
+        default: FILE_UPDATE
+        options:
+          - {label: File updated, value: FILE_UPDATE}
+          - {label: Version saved, value: FILE_VERSION_UPDATE}
+          - {label: File comment, value: FILE_COMMENT}
+          - {label: File deleted, value: FILE_DELETE}
+          - {label: Library published, value: LIBRARY_PUBLISH}
+    webhook:
+      register:
+        request: {method: POST, path: v2/webhooks, body: {event_type: "{{fields.event_type}}", team_id: "{{fields.team_id}}", endpoint: "{{webhook.url}}", passcode: "{{webhook.secret}}", description: Heddle}}
+        id_path: id
+      unregister:
+        request: {method: DELETE, path: "v2/webhooks/{{webhook.id}}"}
+actions:
+  - name: Get File
+    resource: File
+    description: Reads a file's document tree.
+    fields:
+      - {name: file_key, label: File key, required: true, description: "The code after /file/ or /design/ in the file address."}
+      - {name: depth, label: Depth, type: number, default: 2}
+    request: {method: GET, path: "v1/files/{{fields.file_key}}", query: {depth: "{{fields.depth}}"}}
+  - name: Get Nodes
+    resource: File
+    description: Reads some nodes of a file.
+    fields:
+      - {name: file_key, label: File key, required: true}
+      - {name: ids, label: Node IDs, required: true, description: With commas.}
+    request: {method: GET, path: "v1/files/{{fields.file_key}}/nodes", query: {ids: "{{fields.ids}}"}}
+  - name: Export Images
+    resource: File
+    description: Renders nodes as images and returns their links.
+    fields:
+      - {name: file_key, label: File key, required: true}
+      - {name: ids, label: Node IDs, required: true, description: With commas.}
+      - {name: format, label: Format, type: select, default: png, options: [{label: PNG, value: png}, {label: JPG, value: jpg}, {label: SVG, value: svg}, {label: PDF, value: pdf}]}
+      - {name: scale, label: Scale, type: number, default: 1}
+    request: {method: GET, path: "v1/images/{{fields.file_key}}", query: {ids: "{{fields.ids}}", format: "{{fields.format}}", scale: "{{fields.scale}}"}}
+    output: {path: images}
+  - name: List Versions
+    resource: File
+    description: Lists a file's saved versions.
+    fields:
+      - {name: file_key, label: File key, required: true}
+    request: {method: GET, path: "v1/files/{{fields.file_key}}/versions"}
+    output: {path: versions}
+  - name: List Comments
+    resource: Comment
+    description: Lists a file's comments.
+    fields:
+      - {name: file_key, label: File key, required: true}
+    request: {method: GET, path: "v1/files/{{fields.file_key}}/comments"}
+    output: {path: comments}
+  - name: Post Comment
+    resource: Comment
+    description: Comments on a file.
+    fields:
+      - {name: file_key, label: File key, required: true}
+      - {name: message, label: Comment, type: textarea, required: true}
+      - {name: comment_id, label: Reply to comment ID}
+    request: {method: POST, path: "v1/files/{{fields.file_key}}/comments", body: {message: "{{fields.message}}", comment_id: "{{fields.comment_id}}"}}
+  - name: Delete Comment
+    resource: Comment
+    description: Deletes a comment.
+    fields:
+      - {name: file_key, label: File key, required: true}
+      - {name: comment_id, label: Comment ID, required: true}
+    request: {method: DELETE, path: "v1/files/{{fields.file_key}}/comments/{{fields.comment_id}}"}
+  - name: List Team Projects
+    resource: Project
+    description: Lists a team's projects.
+    fields:
+      - {name: team_id, label: Team ID, required: true}
+    request: {method: GET, path: "v1/teams/{{fields.team_id}}/projects"}
+    output: {path: projects}
+  - name: List Project Files
+    resource: Project
+    description: Lists a project's files.
+    fields:
+      - {name: project_id, label: Project ID, required: true}
+    request: {method: GET, path: "v1/projects/{{fields.project_id}}/files"}
+    output: {path: files}
+  - name: Get Me
+    resource: Account
+    description: Reads your account.
+    request: {method: GET, path: v1/me}
+
+i18n:
+  pt-BR:
+    description: "Leia arquivos e nós, exporte imagens, leia e publique comentários, liste versões, projetos e arquivos do time e reaja a atualizações e comentários no Figma."
+    triggers:
+      Team Event: {name: "Evento do time", description: "Dispara em atualizações de arquivo, comentários, versões e publicações de biblioteca no time.", fields: {team_id: "ID do time", event_type: "Evento"}}
+    actions:
+      Get File: {name: "Buscar arquivo", description: "Lê a árvore do arquivo.", fields: {file_key: "Chave do arquivo", depth: "Profundidade"}}
+      Get Nodes: {name: "Buscar nós", description: "Lê alguns nós do arquivo.", fields: {file_key: "Chave do arquivo", ids: "IDs dos nós"}}
+      Export Images: {name: "Exportar imagens", description: "Renderiza nós como imagens e devolve os links.", fields: {file_key: "Chave do arquivo", ids: "IDs dos nós", format: "Formato", scale: "Escala"}}
+      List Versions: {name: "Listar versões", description: "Lista as versões salvas.", fields: {file_key: "Chave do arquivo"}}
+      List Comments: {name: "Listar comentários", description: "Lista os comentários do arquivo.", fields: {file_key: "Chave do arquivo"}}
+      Post Comment: {name: "Comentar", description: "Comenta no arquivo.", fields: {file_key: "Chave do arquivo", message: "Comentário", comment_id: "Responder ao comentário"}}
+      Delete Comment: {name: "Excluir comentário", description: "Exclui um comentário.", fields: {file_key: "Chave do arquivo", comment_id: "ID do comentário"}}
+      List Team Projects: {name: "Projetos do time", description: "Lista os projetos de um time.", fields: {team_id: "ID do time"}}
+      List Project Files: {name: "Arquivos do projeto", description: "Lista os arquivos de um projeto.", fields: {project_id: "ID do projeto"}}
+      Get Me: {name: "Minha conta", description: "Lê a sua conta."}
