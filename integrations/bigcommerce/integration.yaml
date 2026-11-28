@@ -1,0 +1,144 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/heddlehq/Bobbin/main/priv/integration.schema.json
+#
+# BigCommerce REST API with a store API account: products, orders and
+# customers, plus store webhooks.
+id: bigcommerce
+name: BigCommerce
+version: 1.0.0
+homepage: https://developer.bigcommerce.com/docs/rest-management
+description: Create, read, update and delete products, read and update orders, manage customers and react to store events on BigCommerce.
+icon: hero-shopping-cart
+logo: |-
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><rect width="24" height="24" rx="5" fill="#FFFFFF"/><svg x="3.00" y="3.00" width="18.00" height="18.00" viewBox="0 0 24 24" fill="#121118"><title>BigCommerce</title><path d="M12.645 13.663h3.027c.861 0 1.406-.474 1.406-1.235 0-.717-.545-1.234-1.406-1.234h-3.027c-.1 0-.187.086-.187.172v2.125c.015.1.086.172.187.172zm0 4.896h3.128c.961 0 1.535-.488 1.535-1.35 0-.746-.545-1.35-1.535-1.35h-3.128c-.1 0-.187.087-.187.173v2.34c.015.115.086.187.187.187zM23.72.053l-8.953 8.93h1.464c2.281 0 3.63 1.435 3.63 3 0 1.235-.832 2.14-1.722 2.541-.143.058-.143.259.014.316 1.033.402 1.765 1.48 1.765 2.742 0 1.78-1.19 3.202-3.5 3.202h-6.342c-.1 0-.187-.086-.187-.172V13.85L.062 23.64c-.13.13-.043.359.143.359h23.631a.16.16 0 0 0 .158-.158V.182c.043-.158-.158-.244-.273-.13z"/></svg></svg>
+category: ecommerce
+base_url: "https://api.bigcommerce.com/stores/{{credential.store_hash}}/"
+credential:
+  label: BigCommerce
+  fields:
+    - {name: store_hash, label: Store hash, required: true, description: "The code in your API path, like abc123."}
+    - {name: token, label: Access token, secret: true, required: true, description: "Settings › Store-level API accounts."}
+  auth:
+    type: header
+    name: X-Auth-Token
+    value: "{{credential.token}}"
+errors:
+  message_path: title
+triggers:
+  - name: Store Event
+    description: Starts the flow on orders, products, customers and more.
+    fields:
+      - name: scope
+        label: Event
+        type: select
+        required: true
+        default: store/order/created
+        options:
+          - {label: Order created, value: store/order/created}
+          - {label: Order updated, value: store/order/updated}
+          - {label: Order status changed, value: store/order/statusUpdated}
+          - {label: Product created, value: store/product/created}
+          - {label: Product updated, value: store/product/updated}
+          - {label: Customer created, value: store/customer/created}
+          - {label: Cart abandoned, value: store/cart/abandoned}
+    webhook:
+      register:
+        request: {method: POST, path: v3/hooks, body: {scope: "{{fields.scope}}", destination: "{{webhook.url}}", is_active: true}}
+        id_path: data.id
+      unregister:
+        request: {method: DELETE, path: "v3/hooks/{{webhook.id}}"}
+actions:
+  - name: List Products
+    resource: Product
+    description: Lists or searches products.
+    fields:
+      - {name: keyword, label: Search}
+      - {name: limit, label: Limit, type: number, default: 50}
+    request: {method: GET, path: v3/catalog/products, query: {keyword: "{{fields.keyword}}", limit: "{{fields.limit}}"}}
+    output: {path: data}
+  - name: Get Product
+    resource: Product
+    description: Reads a product.
+    fields:
+      - {name: id, label: Product ID, required: true}
+    request: {method: GET, path: "v3/catalog/products/{{fields.id}}"}
+    output: {path: data}
+  - name: Create Product
+    resource: Product
+    description: Creates a product.
+    fields:
+      - {name: name, label: Name, required: true}
+      - {name: price, label: Price, type: number, required: true}
+      - {name: weight, label: Weight, type: number, required: true, default: 0}
+      - {name: type, label: Type, type: select, default: physical, options: [{label: Physical, value: physical}, {label: Digital, value: digital}]}
+      - {name: sku, label: SKU}
+      - {name: description, label: Description, type: textarea}
+    request: {method: POST, path: v3/catalog/products, body: {name: "{{fields.name}}", price: "{{fields.price}}", weight: "{{fields.weight}}", type: "{{fields.type}}", sku: "{{fields.sku}}", description: "{{fields.description}}"}}
+    output: {path: data}
+  - name: Update Product
+    resource: Product
+    description: Changes a product's fields.
+    fields:
+      - {name: id, label: Product ID, required: true}
+      - {name: data, label: Fields, type: json, required: true, default: '{"price": 10}'}
+    request: {method: PUT, path: "v3/catalog/products/{{fields.id}}", body: "{{fields.data}}"}
+    output: {path: data}
+  - name: Delete Product
+    resource: Product
+    description: Deletes a product.
+    fields:
+      - {name: id, label: Product ID, required: true}
+    request: {method: DELETE, path: "v3/catalog/products/{{fields.id}}"}
+  - name: List Orders
+    resource: Order
+    description: Lists orders, newest first.
+    fields:
+      - {name: status_id, label: Status ID, type: number}
+      - {name: limit, label: Limit, type: number, default: 50}
+    request: {method: GET, path: v2/orders, query: {status_id: "{{fields.status_id}}", limit: "{{fields.limit}}", sort: "date_created:desc"}}
+  - name: Get Order
+    resource: Order
+    description: Reads an order.
+    fields:
+      - {name: id, label: Order ID, required: true}
+    request: {method: GET, path: "v2/orders/{{fields.id}}"}
+  - name: Update Order Status
+    resource: Order
+    description: Changes an order's status.
+    fields:
+      - {name: id, label: Order ID, required: true}
+      - {name: status_id, label: Status ID, type: number, required: true, description: "Like 2 shipped, 10 completed, 5 cancelled."}
+    request: {method: PUT, path: "v2/orders/{{fields.id}}", body: {status_id: "{{fields.status_id}}"}}
+  - name: List Customers
+    resource: Customer
+    description: Lists customers, optionally by email.
+    fields:
+      - {name: email, label: Email}
+    request: {method: GET, path: v3/customers, query: {"email:in": "{{fields.email}}"}}
+    output: {path: data}
+  - name: Create Customer
+    resource: Customer
+    description: Creates a customer.
+    fields:
+      - {name: email, label: Email, required: true}
+      - {name: first_name, label: First name, required: true}
+      - {name: last_name, label: Last name, required: true}
+      - {name: phone, label: Phone}
+    request: {method: POST, path: v3/customers, body: [{email: "{{fields.email}}", first_name: "{{fields.first_name}}", last_name: "{{fields.last_name}}", phone: "{{fields.phone}}"}]}
+    output: {path: data}
+
+i18n:
+  pt-BR:
+    description: "Crie, leia, altere e exclua produtos, leia e altere pedidos, gerencie clientes e reaja a eventos da loja no BigCommerce."
+    triggers:
+      Store Event: {name: "Evento da loja", description: "Dispara em pedidos, produtos, clientes e mais.", fields: {scope: "Evento"}}
+    actions:
+      List Products: {name: "Listar produtos", description: "Lista ou busca produtos.", fields: {keyword: "Busca", limit: "Limite"}}
+      Get Product: {name: "Buscar produto", description: "Lê um produto.", fields: {id: "ID do produto"}}
+      Create Product: {name: "Criar produto", description: "Cria um produto.", fields: {name: "Nome", price: "Preço", weight: "Peso", type: "Tipo", sku: "SKU", description: "Descrição"}}
+      Update Product: {name: "Atualizar produto", description: "Altera campos de um produto.", fields: {id: "ID do produto", data: "Campos"}}
+      Delete Product: {name: "Excluir produto", description: "Exclui um produto.", fields: {id: "ID do produto"}}
+      List Orders: {name: "Listar pedidos", description: "Lista pedidos, dos mais novos.", fields: {status_id: "ID do status", limit: "Limite"}}
+      Get Order: {name: "Buscar pedido", description: "Lê um pedido.", fields: {id: "ID do pedido"}}
+      Update Order Status: {name: "Mudar status do pedido", description: "Altera o status de um pedido.", fields: {id: "ID do pedido", status_id: "ID do status"}}
+      List Customers: {name: "Listar clientes", description: "Lista clientes, ou acha pelo e-mail.", fields: {email: "E-mail"}}
+      Create Customer: {name: "Criar cliente", description: "Cria um cliente.", fields: {email: "E-mail", first_name: "Nome", last_name: "Sobrenome", phone: "Telefone"}}

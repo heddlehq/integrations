@@ -1,0 +1,125 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/heddlehq/Bobbin/main/priv/integration.schema.json
+#
+# SparkPost API with an API key: transmissions, templates, suppressions and
+# webhooks for message events.
+id: sparkpost
+name: SparkPost
+version: 1.0.0
+homepage: https://developers.sparkpost.com/api/
+description: Send emails and templates, manage templates and the suppression list, read metrics and react to delivery events on SparkPost.
+icon: hero-envelope
+logo: |-
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><rect width="24" height="24" rx="5" fill="#FFFFFF"/><svg x="3.00" y="3.00" width="18.00" height="18.00" viewBox="0 0 24 24" fill="#FA6423"><title>SparkPost</title><path d="M16.2 9c-1.351.9-1.8 2.7-1.65 3.9-2.25-2.25 3.45-8.55-3-12.9C15.15 5.4 6 9.75 6 17.4c0 3 1.95 5.701 6 6.6 4.05-.898 6-3.6 6-6.6 0-4.5-2.7-6-1.8-8.4zM12 20.852c-1.8 0-3.45-1.5-3.45-3.451 0-1.801 1.5-3.45 3.45-3.45 1.8 0 3.45 1.5 3.45 3.45-.15 1.951-1.65 3.451-3.45 3.451z"/></svg></svg>
+category: email
+base_url: https://api.sparkpost.com/api/v1/
+credential:
+  label: SparkPost
+  fields:
+    - {name: token, label: API key, secret: true, required: true, description: "Configuration › API Keys. EU accounts are not supported yet."}
+  auth:
+    type: header
+    name: Authorization
+    value: "{{credential.token}}"
+errors:
+  message_path: errors.0.message
+triggers:
+  - name: Message Event
+    description: Starts the flow on deliveries, bounces, opens, clicks and more.
+    fields:
+      - name: events
+        label: Events
+        type: multiselect
+        required: true
+        default: [delivery, bounce]
+        options:
+          - {label: Delivery, value: delivery}
+          - {label: Bounce, value: bounce}
+          - {label: Open, value: open}
+          - {label: Click, value: click}
+          - {label: Spam complaint, value: spam_complaint}
+          - {label: Unsubscribe, value: list_unsubscribe}
+    webhook:
+      register:
+        request: {method: POST, path: webhooks, body: {name: Heddle, target: "{{webhook.url}}", events: "{{fields.events}}"}}
+        id_path: results.id
+      unregister:
+        request: {method: DELETE, path: "webhooks/{{webhook.id}}"}
+actions:
+  - name: Send Email
+    resource: Email
+    description: Sends an email.
+    fields:
+      - {name: from, label: From, required: true, description: On a verified sending domain.}
+      - {name: to, label: To, required: true}
+      - {name: subject, label: Subject, required: true}
+      - {name: html, label: HTML, type: textarea}
+      - {name: text, label: Text, type: textarea}
+    request: {method: POST, path: transmissions, body: {recipients: [{address: "{{fields.to}}"}], content: {from: "{{fields.from}}", subject: "{{fields.subject}}", html: "{{fields.html}}", text: "{{fields.text}}"}}}
+    output: {path: results}
+  - name: Send Template
+    resource: Email
+    description: Sends an email from a stored template.
+    fields:
+      - {name: template_id, label: Template ID, required: true}
+      - {name: to, label: To, required: true}
+      - {name: substitution_data, label: Data, type: json, default: "{}"}
+    request: {method: POST, path: transmissions, body: {recipients: [{address: "{{fields.to}}"}], content: {template_id: "{{fields.template_id}}"}, substitution_data: "{{fields.substitution_data}}"}}
+    output: {path: results}
+  - name: List Templates
+    resource: Template
+    description: Lists stored templates.
+    request: {method: GET, path: templates}
+    output: {path: results}
+  - name: Get Template
+    resource: Template
+    description: Reads a template.
+    fields:
+      - {name: template_id, label: Template ID, required: true}
+    request: {method: GET, path: "templates/{{fields.template_id}}"}
+    output: {path: results}
+  - name: Create Template
+    resource: Template
+    description: Creates a template.
+    fields:
+      - {name: name, label: Name, required: true}
+      - {name: from, label: From, required: true}
+      - {name: subject, label: Subject, required: true}
+      - {name: html, label: HTML, type: textarea, required: true}
+    request: {method: POST, path: templates, body: {name: "{{fields.name}}", content: {from: "{{fields.from}}", subject: "{{fields.subject}}", html: "{{fields.html}}"}}}
+    output: {path: results}
+  - name: Add Suppression
+    resource: Suppression
+    description: Stops sending to an address.
+    fields:
+      - {name: recipient, label: Email, required: true}
+      - {name: type, label: Type, type: select, default: non_transactional, options: [{label: Marketing, value: non_transactional}, {label: Transactional, value: transactional}]}
+    request: {method: PUT, path: suppression-list, body: {recipients: [{recipient: "{{fields.recipient}}", type: "{{fields.type}}"}]}}
+  - name: Remove Suppression
+    resource: Suppression
+    description: Allows sending to an address again.
+    fields:
+      - {name: recipient, label: Email, required: true}
+    request: {method: DELETE, path: "suppression-list/{{fields.recipient}}"}
+  - name: Get Metrics
+    resource: Metrics
+    description: Reads sending metrics since a moment.
+    fields:
+      - {name: from, label: Since, type: datetime, required: true}
+      - {name: metrics, label: Metrics, default: "count_sent,count_delivered,count_bounce,count_unique_confirmed_opened,count_unique_clicked"}
+    request: {method: GET, path: metrics/deliverability, query: {from: "{{fields.from}}", metrics: "{{fields.metrics}}"}}
+    output: {path: results}
+
+i18n:
+  pt-BR:
+    description: "Envie e-mails e templates, gerencie templates e a lista de supressão, leia métricas e reaja a eventos de entrega no SparkPost."
+    triggers:
+      Message Event: {name: "Evento de mensagem", description: "Dispara em entregas, devoluções, aberturas, cliques e mais.", fields: {events: "Eventos"}}
+    actions:
+      Send Email: {name: "Enviar e-mail", description: "Envia um e-mail.", fields: {from: "De", to: "Para", subject: "Assunto", html: "HTML", text: "Texto"}}
+      Send Template: {name: "Enviar template", description: "Envia um e-mail a partir de um template.", fields: {template_id: "ID do template", to: "Para", substitution_data: "Dados"}}
+      List Templates: {name: "Listar templates", description: "Lista os templates."}
+      Get Template: {name: "Buscar template", description: "Lê um template.", fields: {template_id: "ID do template"}}
+      Create Template: {name: "Criar template", description: "Cria um template.", fields: {name: "Nome", from: "De", subject: "Assunto", html: "HTML"}}
+      Add Suppression: {name: "Suprimir endereço", description: "Para de enviar a um endereço.", fields: {recipient: "E-mail", type: "Tipo"}}
+      Remove Suppression: {name: "Remover supressão", description: "Volta a enviar a um endereço.", fields: {recipient: "E-mail"}}
+      Get Metrics: {name: "Métricas", description: "Lê métricas de envio desde um momento.", fields: {from: "Desde", metrics: "Métricas"}}

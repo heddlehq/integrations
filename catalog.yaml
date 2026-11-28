@@ -252,7 +252,7 @@ integrations:
   - {id: rocketchat, name: Rocket.Chat, category: communication, phase: 3, origin: n8n, auth: header, n8n: Rocketchat, host: true, kind: manifest, status: draft}
   - {id: twake, name: Twake, category: communication, phase: 3, origin: n8n, auth: bearer, n8n: Twake, kind: manifest, status: planned}
   - {id: twist, name: Twist, category: communication, phase: 3, origin: n8n, auth: oauth2, n8n: Twist, kind: manifest, status: planned}
-  - {id: webex, name: Cisco Webex, category: communication, phase: 3, origin: n8n, auth: oauth2, n8n: Cisco/Webex, kind: manifest, status: planned}
+  - {id: webex, name: Cisco Webex, category: communication, phase: 3, origin: n8n, auth: oauth2, n8n: Cisco/Webex, kind: manifest, status: draft}
   - {id: zulip, name: Zulip, category: communication, phase: 3, origin: n8n, auth: basic, n8n: Zulip, host: true, kind: manifest, status: draft}
   - {id: affinity, name: Affinity, category: crm, phase: 3, origin: n8n, auth: basic, n8n: Affinity, kind: manifest, status: planned}
   - {id: agile_crm, name: Agile CRM, category: crm, phase: 3, origin: n8n, auth: basic, n8n: AgileCrm, host: true, kind: manifest, status: planned}
@@ -369,7 +369,7 @@ integrations:
   - {id: pdfmonkey, name: PDFMonkey, category: documents, phase: 3, origin: extra, auth: bearer, kind: manifest, status: planned}
   - {id: quickchart, name: QuickChart, category: documents, phase: 3, origin: n8n, auth: none, n8n: QuickChart, kind: manifest, status: planned}
   - {id: amazon_seller, name: Amazon Selling Partner, category: ecommerce, phase: 3, origin: extra, auth: oauth2, kind: manifest, status: planned}
-  - {id: bigcommerce, name: BigCommerce, category: ecommerce, phase: 3, origin: extra, auth: header, host: true, kind: manifest, status: planned}
+  - {id: bigcommerce, name: BigCommerce, category: ecommerce, phase: 3, origin: extra, auth: header, host: true, kind: manifest, status: draft}
   - {id: ebay, name: eBay, category: ecommerce, phase: 3, origin: extra, auth: oauth2, kind: manifest, status: planned}
   - {id: ecwid, name: Ecwid, category: ecommerce, phase: 3, origin: extra, auth: bearer, kind: manifest, status: planned}
   - {id: etsy, name: Etsy, category: ecommerce, phase: 3, origin: extra, auth: oauth2, kind: manifest, status: planned}
@@ -386,7 +386,7 @@ integrations:
   - {id: mailjet, name: Mailjet, category: email, phase: 3, origin: n8n, auth: basic, n8n: Mailjet, kind: package, lib: {name: swoosh, version: 1.30.0, released: 2026-11-18}, status: planned}
   - {id: mandrill, name: Mandrill, category: email, phase: 3, origin: n8n, auth: body, n8n: Mandrill, kind: package, lib: {name: swoosh, version: 1.30.0, released: 2026-11-18}, status: planned}
   - {id: smtp2go, name: SMTP2GO, category: email, phase: 3, origin: extra, auth: header, kind: package, lib: {name: swoosh, version: 1.30.0, released: 2026-11-18}, status: planned}
-  - {id: sparkpost, name: SparkPost, category: email, phase: 3, origin: extra, auth: header, kind: package, lib: {name: swoosh, version: 1.30.0, released: 2026-11-18}, status: planned}
+  - {id: sparkpost, name: SparkPost, category: email, phase: 3, origin: extra, auth: header, kind: manifest, status: draft}
   - {id: zeptomail, name: ZeptoMail, category: email, phase: 3, origin: extra, auth: header, kind: package, lib: {name: swoosh, version: 1.30.0, released: 2026-11-18}, status: planned}
   - {id: zoho_mail, name: Zoho Mail, category: email, phase: 3, origin: extra, auth: oauth2, host: true, kind: manifest, status: planned}
   - {id: business_central, name: Dynamics 365 Business Central, category: erp, phase: 3, origin: extra, auth: oauth2, host: true, kind: manifest, status: planned}
@@ -579,7 +579,7 @@ integrations:
   - {id: microsoft_entra, name: Microsoft Entra ID, category: security, phase: 3, origin: n8n, auth: oauth2, n8n: Microsoft/Entra, kind: manifest, status: planned}
   - {id: microsoft_graph_security, name: Microsoft Graph Security, category: security, phase: 3, origin: n8n, auth: oauth2, n8n: Microsoft/GraphSecurity, kind: manifest, status: planned}
   - {id: misp, name: MISP, category: security, phase: 3, origin: n8n, auth: header, n8n: Misp, host: true, kind: manifest, status: planned}
-  - {id: okta, name: Okta, category: security, phase: 3, origin: n8n, auth: header, n8n: Okta, host: true, kind: manifest, status: planned}
+  - {id: okta, name: Okta, category: security, phase: 3, origin: n8n, auth: header, n8n: Okta, host: true, kind: manifest, status: draft}
   - {id: securityscorecard, name: SecurityScorecard, category: security, phase: 3, origin: n8n, auth: header, n8n: SecurityScorecard, kind: manifest, status: planned}
   - {id: thehive, name: TheHive, category: security, phase: 3, origin: n8n, auth: bearer, n8n: TheHiveProject, host: true, kind: manifest, status: planned}
   - {id: urlscan, name: urlscan.io, category: security, phase: 3, origin: n8n, auth: header, n8n: UrlScanIo, kind: manifest, status: planned}
