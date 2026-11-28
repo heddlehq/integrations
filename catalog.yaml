@@ -311,7 +311,7 @@ integrations:
   - {id: databricks, name: Databricks, category: database, phase: 3, origin: n8n, auth: bearer, n8n: Databricks, host: true, kind: manifest, status: draft}
   - {id: dynamodb, name: Amazon DynamoDB, category: database, phase: 3, origin: n8n, auth: aws, n8n: Aws/DynamoDB, kind: package, lib: {name: aws, version: 1.0.16, released: 2026-11-16}, status: official}
   - {id: elasticsearch, name: Elasticsearch, category: database, phase: 3, origin: n8n, auth: basic, n8n: Elastic/Elasticsearch, kind: package, lib: {name: snap, version: 0.17.0, released: 2026-07-27}, status: official}
-  - {id: filemaker, name: FileMaker, category: database, phase: 3, origin: n8n, auth: login, n8n: FileMaker, host: true, kind: manifest, status: planned}
+  - {id: filemaker, name: FileMaker, category: database, phase: 3, origin: n8n, auth: login, n8n: FileMaker, host: true, kind: manifest, status: draft}
   - {id: google_firebase_realtime, name: Firebase Realtime Database, category: database, phase: 3, origin: n8n, auth: oauth2, n8n: Google/Firebase, kind: package, lib: {name: google_api_firebase_database, version: 0.4.0, released: 2024-12-05}, status: planned}
   - {id: google_firestore, name: Google Firestore, category: database, phase: 3, origin: n8n, auth: oauth2, n8n: Google/Firebase, kind: package, lib: {name: google_api_firestore, version: 0.33.0, released: 2025-04-15}, status: planned}
   - {id: grist, name: Grist, category: database, phase: 3, origin: n8n, auth: bearer, n8n: Grist, host: true, kind: manifest, status: draft}
@@ -325,7 +325,7 @@ integrations:
   - {id: oracle, name: Oracle Database, category: database, phase: 3, origin: n8n, auth: basic, n8n: Oracle, via: sql, lib: {name: jamdb_oracle, version: 0.5.12, released: 2025-08-06}, status: planned}
   - {id: postgres, name: PostgreSQL, category: database, phase: 3, origin: n8n, auth: basic, n8n: Postgres, via: sql, status: planned}
   - {id: questdb, name: QuestDB, category: database, phase: 3, origin: n8n, auth: basic, n8n: QuestDb, via: sql, status: planned}
-  - {id: quickbase, name: Quickbase, category: database, phase: 3, origin: n8n, auth: header, n8n: QuickBase, kind: manifest, status: planned}
+  - {id: quickbase, name: Quickbase, category: database, phase: 3, origin: n8n, auth: header, n8n: QuickBase, kind: manifest, status: draft}
   - {id: redshift, name: Amazon Redshift, category: database, phase: 3, origin: extra, auth: basic, via: sql, status: planned}
   - {id: seatable, name: SeaTable, category: database, phase: 3, origin: n8n, auth: bearer, n8n: SeaTable, host: true, kind: manifest, status: draft}
   - {id: snowflake, name: Snowflake, category: database, phase: 3, origin: n8n, auth: jwt, n8n: Snowflake, kind: package, lib: {name: snowflex, version: 1.8.0, released: 2026-10-06}, status: planned}
@@ -384,8 +384,8 @@ integrations:
   - {id: loops, name: Loops, category: email, phase: 3, origin: extra, auth: bearer, kind: package, lib: {name: swoosh, version: 1.30.0, released: 2026-11-18}, status: planned}
   - {id: mailersend, name: MailerSend, category: email, phase: 3, origin: extra, auth: bearer, kind: package, lib: {name: swoosh, version: 1.30.0, released: 2026-11-18}, status: planned}
   - {id: mailjet, name: Mailjet, category: email, phase: 3, origin: n8n, auth: basic, n8n: Mailjet, kind: manifest, status: draft}
-  - {id: mandrill, name: Mandrill, category: email, phase: 3, origin: n8n, auth: body, n8n: Mandrill, kind: package, lib: {name: swoosh, version: 1.30.0, released: 2026-11-18}, status: planned}
-  - {id: smtp2go, name: SMTP2GO, category: email, phase: 3, origin: extra, auth: header, kind: package, lib: {name: swoosh, version: 1.30.0, released: 2026-11-18}, status: planned}
+  - {id: mandrill, name: Mandrill, category: email, phase: 3, origin: n8n, auth: body, n8n: Mandrill, kind: manifest, status: draft}
+  - {id: smtp2go, name: SMTP2GO, category: email, phase: 3, origin: extra, auth: header, kind: manifest, status: draft}
   - {id: sparkpost, name: SparkPost, category: email, phase: 3, origin: extra, auth: header, kind: manifest, status: draft}
   - {id: zeptomail, name: ZeptoMail, category: email, phase: 3, origin: extra, auth: header, kind: package, lib: {name: swoosh, version: 1.30.0, released: 2026-11-18}, status: planned}
   - {id: zoho_mail, name: Zoho Mail, category: email, phase: 3, origin: extra, auth: oauth2, host: true, kind: manifest, status: planned}
@@ -399,7 +399,7 @@ integrations:
   - {id: adobe_sign, name: Adobe Acrobat Sign, category: esign, phase: 3, origin: extra, auth: oauth2, kind: manifest, status: draft}
   - {id: docusign, name: DocuSign, category: esign, phase: 3, origin: extra, auth: oauth2, kind: manifest, status: draft}
   - {id: dropbox_sign, name: Dropbox Sign, category: esign, phase: 3, origin: extra, auth: basic, kind: manifest, status: planned}
-  - {id: pandadoc, name: PandaDoc, category: esign, phase: 3, origin: extra, auth: header, kind: manifest, status: planned}
+  - {id: pandadoc, name: PandaDoc, category: esign, phase: 3, origin: extra, auth: header, kind: manifest, status: draft}
   - {id: zoho_sign, name: Zoho Sign, category: esign, phase: 3, origin: extra, auth: oauth2, host: true, kind: manifest, status: planned}
   - {id: demio, name: Demio, category: events, phase: 3, origin: n8n, auth: header, n8n: Demio, kind: manifest, status: planned}
   - {id: eventbrite, name: Eventbrite, category: events, phase: 3, origin: n8n, auth: oauth2, n8n: Eventbrite, kind: manifest, status: draft}
@@ -556,7 +556,7 @@ integrations:
   - {id: microsoft_planner, name: Microsoft Planner, category: project, phase: 3, origin: extra, auth: oauth2, kind: manifest, status: planned}
   - {id: productboard, name: Productboard, category: project, phase: 3, origin: extra, auth: bearer, kind: manifest, status: draft}
   - {id: shortcut, name: Shortcut, category: project, phase: 3, origin: extra, auth: header, kind: manifest, status: draft}
-  - {id: smartsheet, name: Smartsheet, category: project, phase: 3, origin: extra, auth: bearer, kind: manifest, status: planned}
+  - {id: smartsheet, name: Smartsheet, category: project, phase: 3, origin: extra, auth: bearer, kind: manifest, status: draft}
   - {id: taiga, name: Taiga, category: project, phase: 3, origin: n8n, auth: login, n8n: Taiga, host: true, kind: manifest, status: draft}
   - {id: teamwork, name: Teamwork.com, category: project, phase: 3, origin: extra, auth: basic, host: true, kind: manifest, status: draft}
   - {id: wekan, name: Wekan, category: project, phase: 3, origin: n8n, auth: login, n8n: Wekan, host: true, kind: manifest, status: planned}

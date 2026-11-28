@@ -1,0 +1,70 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/heddlehq/Bobbin/main/priv/integration.schema.json
+#
+# SMTP2GO API v3 with an API key.
+id: smtp2go
+name: SMTP2GO
+version: 1.0.0
+homepage: https://developers.smtp2go.com/docs/introduction-guide
+description: Send emails and template emails, search sent emails and read the email summary in SMTP2GO.
+icon: hero-envelope
+logo: |-
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><rect width="24" height="24" rx="5" fill="#FFFFFF"/><svg x="3.00" y="3.00" width="18.00" height="18.00" viewBox="0 0 64 64"><path d="M25.19 64c-.66.002-1.32-.215-1.87-.652a3.01 3.01 0 0 1-.704-3.918c.194-.322 19.36-32.276 9.47-48.202-2.066-3.325-4.383-5.074-6.887-5.2-4.86-.218-10.178 5.22-11.814 7.347a3.01 3.01 0 1 1-4.772-3.671C8.932 9.29 16.46-.423 25.5.014c4.594.23 8.53 2.933 11.7 8.036 7.408 11.925 2.193 29.704-2.962 41.693 5.362-3.715 11.982-7.372 18.298-8.354 1.663-.248 3.184.87 3.438 2.51s-.87 3.184-2.51 3.438C41.68 49.17 27.44 63.002 27.298 63.143a3.01 3.01 0 0 1-2.107.857z" fill="#7cb1f4"/></svg></svg>
+category: email
+base_url: https://api.smtp2go.com/v3/
+credential:
+  label: SMTP2GO
+  fields:
+    - {name: api_key, label: API key, secret: true, required: true, description: Sending › API Keys.}
+  auth:
+    type: header
+    name: X-Smtp2go-Api-Key
+    value: "{{credential.api_key}}"
+  test: {method: POST, path: stats/email_summary, body: {}}
+errors:
+  message_path: data.error
+actions:
+  - name: Send Email
+    resource: Email
+    description: Sends an email.
+    fields:
+      - {name: sender, label: From, required: true, description: "Like Ana <ana@acme.com>."}
+      - {name: to, label: To, type: json, required: true, description: "A list of addresses."}
+      - {name: cc, label: Cc, type: json}
+      - {name: subject, label: Subject, required: true}
+      - {name: html, label: HTML, type: textarea}
+      - {name: text, label: Text, type: textarea}
+    request: {method: POST, path: email/send, body: {sender: "{{fields.sender}}", to: "{{fields.to}}", cc: "{{fields.cc}}", subject: "{{fields.subject}}", html_body: "{{fields.html}}", text_body: "{{fields.text}}"}}
+    output: {path: data}
+  - name: Send Template
+    resource: Email
+    description: Sends an email from a stored template.
+    fields:
+      - {name: sender, label: From, required: true}
+      - {name: to, label: To, type: json, required: true}
+      - {name: template_id, label: Template ID, required: true}
+      - {name: data, label: Template data, type: json}
+    request: {method: POST, path: email/send, body: {sender: "{{fields.sender}}", to: "{{fields.to}}", template_id: "{{fields.template_id}}", template_data: "{{fields.data}}"}}
+    output: {path: data}
+  - name: Search Emails
+    resource: Email
+    description: Finds sent emails, optionally by a search term.
+    fields:
+      - {name: search, label: Search}
+      - {name: start_date, label: From, type: datetime}
+      - {name: limit, label: Limit, type: number, default: 50}
+    request: {method: POST, path: email/search, body: {filter_query: "{{fields.search}}", start_date: "{{fields.start_date}}", limit: "{{fields.limit}}"}}
+    output: {path: data.emails}
+  - name: Get Summary
+    resource: Stats
+    description: Reads the month's sending summary.
+    request: {method: POST, path: stats/email_summary, body: {}}
+    output: {path: data}
+
+i18n:
+  pt-BR:
+    description: "Envie e-mails e e-mails com template, busque e-mails enviados e leia o resumo de envios no SMTP2GO."
+    actions:
+      Send Email: {name: "Enviar e-mail", description: "Envia um e-mail.", fields: {sender: "De", to: "Para", cc: "Cc", subject: "Assunto", html: "HTML", text: "Texto"}}
+      Send Template: {name: "Enviar template", description: "Envia um e-mail de um template salvo.", fields: {sender: "De", to: "Para", template_id: "ID do template", data: "Dados do template"}}
+      Search Emails: {name: "Buscar e-mails", description: "Encontra e-mails enviados, opcionalmente por um termo.", fields: {search: "Busca", start_date: "Desde", limit: "Limite"}}
+      Get Summary: {name: "Ler resumo", description: "Lê o resumo de envios do mês."}

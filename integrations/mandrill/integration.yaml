@@ -1,0 +1,71 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/heddlehq/Bobbin/main/priv/integration.schema.json
+#
+# Mandrill (Mailchimp Transactional) API: the key goes in every body.
+id: mandrill
+name: Mandrill
+version: 1.0.0
+homepage: https://mailchimp.com/developer/transactional/api/
+description: Send emails and template emails, read a message, list templates and block addresses in Mandrill.
+icon: hero-envelope
+logo: |-
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><rect width="24" height="24" rx="5" fill="#FFFFFF"/><svg x="3.00" y="3.00" width="18.00" height="18.00" viewBox="0 0 64 64"><path d="M32.05 33.927L13.287 6.44v23.53l10.65 15.72 8.114-11.765" fill="#1a1918"/><path d="M32.05 33.927l8.013 11.867 10.65-15.518V6.44L32.05 33.927" fill="#ed9d4a"/><path d="M31.95 33.927l-8.013 11.765 8.013 11.765 8.013-11.765-8.013-11.765" fill="#ba7730"/><path d="M0 57.56h13.287V30.073L0 10.498V57.56" fill="#4cb2d4"/><path d="M0 6.44v4.057L13.287 29.97V6.44H0" fill="#1c82ad"/><path d="M50.713 30.276V57.56H64V10.802L50.713 30.276" fill="#c02439"/><path d="M64 6.44H50.713v23.734L64 10.7V6.44" fill="#8f212f"/></svg></svg>
+category: email
+base_url: https://mandrillapp.com/api/1.0/
+credential:
+  label: Mandrill
+  fields:
+    - {name: api_key, label: API key, secret: true, required: true}
+  auth: {type: none}
+  test: {method: POST, path: users/ping2, body: {key: "{{credential.api_key}}"}}
+errors:
+  message_path: message
+actions:
+  - name: Send Email
+    resource: Message
+    description: Sends an email.
+    fields:
+      - {name: from_email, label: From email, required: true}
+      - {name: from_name, label: From name}
+      - {name: to, label: To, required: true}
+      - {name: subject, label: Subject, required: true}
+      - {name: html, label: HTML, type: textarea}
+      - {name: text, label: Text, type: textarea}
+      - {name: tags, label: Tags, type: json}
+    request: {method: POST, path: messages/send, body: {key: "{{credential.api_key}}", message: {from_email: "{{fields.from_email}}", from_name: "{{fields.from_name}}", to: [{email: "{{fields.to}}"}], subject: "{{fields.subject}}", html: "{{fields.html}}", text: "{{fields.text}}", tags: "{{fields.tags}}"}}}
+  - name: Send Template
+    resource: Message
+    description: Sends an email from a stored template with merge variables.
+    fields:
+      - {name: template, label: Template slug, required: true}
+      - {name: from_email, label: From email, required: true}
+      - {name: to, label: To, required: true}
+      - {name: subject, label: Subject}
+      - {name: merge_vars, label: Merge variables, type: json, description: "Like [{name: NAME, content: Ana}]."}
+    request: {method: POST, path: messages/send-template, body: {key: "{{credential.api_key}}", template_name: "{{fields.template}}", template_content: [], message: {from_email: "{{fields.from_email}}", to: [{email: "{{fields.to}}"}], subject: "{{fields.subject}}", global_merge_vars: "{{fields.merge_vars}}"}}}
+  - name: Get Message
+    resource: Message
+    description: Reads a sent message's status, opens and clicks.
+    fields:
+      - {name: id, label: Message ID, required: true}
+    request: {method: POST, path: messages/info, body: {key: "{{credential.api_key}}", id: "{{fields.id}}"}}
+  - name: List Templates
+    resource: Template
+    description: Lists templates.
+    request: {method: POST, path: templates/list, body: {key: "{{credential.api_key}}"}}
+  - name: Block Address
+    resource: Rejection
+    description: Stops sending to an address.
+    fields:
+      - {name: email, label: Email, required: true}
+      - {name: comment, label: Comment}
+    request: {method: POST, path: rejects/add, body: {key: "{{credential.api_key}}", email: "{{fields.email}}", comment: "{{fields.comment}}"}}
+
+i18n:
+  pt-BR:
+    description: "Envie e-mails e e-mails com template, leia uma mensagem, liste templates e bloqueie endereços no Mandrill."
+    actions:
+      Send Email: {name: "Enviar e-mail", description: "Envia um e-mail.", fields: {from_email: "E-mail do remetente", from_name: "Nome do remetente", to: "Para", subject: "Assunto", html: "HTML", text: "Texto", tags: "Tags"}}
+      Send Template: {name: "Enviar template", description: "Envia um e-mail de um template salvo com variáveis.", fields: {template: "Slug do template", from_email: "E-mail do remetente", to: "Para", subject: "Assunto", merge_vars: "Variáveis"}}
+      Get Message: {name: "Ler mensagem", description: "Lê o status, aberturas e cliques de uma mensagem enviada.", fields: {id: "ID"}}
+      List Templates: {name: "Listar templates", description: "Lista os templates."}
+      Block Address: {name: "Bloquear endereço", description: "Para de enviar para um endereço.", fields: {email: "E-mail", comment: "Comentário"}}
