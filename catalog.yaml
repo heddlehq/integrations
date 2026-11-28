@@ -205,15 +205,15 @@ integrations:
   - {id: mindee, name: Mindee, category: ai, phase: 3, origin: n8n, auth: header, n8n: Mindee, kind: manifest, status: planned}
   - {id: mistral_ocr, name: Mistral Document AI, category: ai, phase: 3, origin: n8n, auth: bearer, n8n: MistralAI, kind: manifest, status: planned}
   - {id: perplexity, name: Perplexity, category: ai, phase: 3, origin: n8n, auth: bearer, n8n: Perplexity, kind: manifest, status: draft}
-  - {id: pinecone, name: Pinecone, category: ai, phase: 3, origin: n8n, auth: header, n8n: "@n8n/nodes-langchain/vector_store", kind: manifest, status: planned}
+  - {id: pinecone, name: Pinecone, category: ai, phase: 3, origin: n8n, auth: header, n8n: "@n8n/nodes-langchain/vector_store", kind: manifest, status: draft}
   - {id: qdrant, name: Qdrant, category: ai, phase: 3, origin: n8n, auth: header, n8n: "@n8n/nodes-langchain/vector_store", host: true, kind: manifest, status: draft}
   - {id: replicate, name: Replicate, category: ai, phase: 3, origin: ai, auth: bearer, kind: manifest, status: draft}
   - {id: runway, name: Runway, category: ai, phase: 3, origin: ai, auth: bearer, kind: manifest, status: planned}
   - {id: searxng, name: SearXNG, category: ai, phase: 3, origin: n8n, auth: none, n8n: "@n8n/nodes-langchain/tools", host: true, kind: manifest, status: draft}
   - {id: serpapi, name: SerpApi, category: ai, phase: 3, origin: n8n, auth: query, n8n: "@n8n/nodes-langchain/tools", kind: manifest, status: planned}
-  - {id: stability_ai, name: Stability AI, category: ai, phase: 3, origin: ai, auth: bearer, kind: manifest, status: planned}
+  - {id: stability_ai, name: Stability AI, category: ai, phase: 3, origin: ai, auth: bearer, kind: manifest, status: draft}
   - {id: tavily, name: Tavily, category: ai, phase: 3, origin: ai, auth: bearer, kind: manifest, status: planned}
-  - {id: weaviate, name: Weaviate, category: ai, phase: 3, origin: n8n, auth: bearer, n8n: "@n8n/nodes-langchain/vector_store", host: true, kind: manifest, status: planned}
+  - {id: weaviate, name: Weaviate, category: ai, phase: 3, origin: n8n, auth: bearer, n8n: "@n8n/nodes-langchain/vector_store", host: true, kind: manifest, status: draft}
   - {id: wolfram_alpha, name: Wolfram Alpha, category: ai, phase: 3, origin: n8n, auth: query, n8n: "@n8n/nodes-langchain/tools", kind: manifest, status: planned}
   - {id: zep, name: Zep, category: ai, phase: 3, origin: n8n, auth: header, n8n: "@n8n/nodes-langchain/memory", kind: package, lib: {name: zep, version: 1.0.0, released: 2026-07-27}, status: planned}
   - {id: amplitude, name: Amplitude, category: analytics, phase: 3, origin: extra, auth: basic, kind: manifest, status: draft}
@@ -270,7 +270,7 @@ integrations:
   - {id: monica_crm, name: Monica CRM, category: crm, phase: 3, origin: n8n, auth: bearer, n8n: MonicaCrm, host: true, kind: manifest, status: planned}
   - {id: salesmate, name: Salesmate, category: crm, phase: 3, origin: n8n, auth: header, n8n: Salesmate, host: true, kind: manifest, status: planned}
   - {id: zoho_bigin, name: Bigin by Zoho, category: crm, phase: 3, origin: extra, auth: oauth2, host: true, kind: manifest, status: planned}
-  - {id: apify, name: Apify, category: data, phase: 3, origin: extra, auth: bearer, kind: manifest, status: planned}
+  - {id: apify, name: Apify, category: data, phase: 3, origin: extra, auth: bearer, kind: manifest, status: draft}
   - {id: apollo, name: Apollo.io, category: data, phase: 3, origin: extra, auth: header, kind: manifest, status: planned}
   - {id: brandfetch, name: Brandfetch, category: data, phase: 3, origin: n8n, auth: bearer, n8n: Brandfetch, kind: manifest, status: draft}
   - {id: bright_data, name: Bright Data, category: data, phase: 3, origin: extra, auth: bearer, kind: manifest, status: planned}

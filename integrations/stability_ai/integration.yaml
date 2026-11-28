@@ -1,0 +1,123 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/heddlehq/Bobbin/main/priv/integration.schema.json
+#
+# Stability AI REST v2beta with an API key: generate, upscale and edit
+# images. Results come back as base64 JSON.
+id: stability_ai
+name: Stability AI
+version: 1.0.0
+homepage: https://platform.stability.ai/docs/api-reference
+description: Generate images from text with Stable Image Ultra, Core or SD3, upscale, remove backgrounds and check the credit balance.
+icon: hero-photo
+logo: |-
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><rect width="24" height="24" rx="5" fill="#FFFFFF"/><svg x="3.00" y="4.51" width="18.00" height="14.98" viewBox="0 0 256 213"><title>Stability AI</title> <defs> <linearGradient x1="50%" y1="0%" x2="50%" y2="100%" id="linearGradient-1"> <stop stop-color="#9D39FF" offset="0%"></stop> <stop stop-color="#A380FF" offset="100%"></stop> </linearGradient> </defs> <g> <path d="M72.418311,212.449785 C121.895828,212.449785 154.076327,186.244638 154.076327,146.823527 C154.076327,116.252053 134.503517,96.8259255 99.5072246,88.7808007 L77.0381637,82.0413304 C57.327608,77.6165118 45.8227858,72.3031898 48.5334508,58.7294108 C50.7884827,47.4372353 57.5348302,41.0624336 73.2228235,41.0624336 C123.095165,41.0624336 141.57308,58.7294108 141.57308,58.7294108 L141.57308,16.2373709 C141.57308,16.2373709 123.58314,0 73.2228235,0 C25.7565874,0 2.1513352e-14,24.4237956 2.1513352e-14,62.235882 C2.1513352e-14,92.8073562 17.8493354,110.58622 54.0523968,119.033601 C56.5861391,119.667138 57.8811457,119.992613 57.9374165,120.010028 C63.4441876,121.714275 70.87496,123.966007 80.2297338,126.765222 C98.7335207,131.190041 103.491968,135.886327 103.491968,149.965296 C103.491968,162.837495 90.1175855,170.154389 72.418311,170.154389 C21.4319569,170.154389 2.1513352e-14,144.361226 2.1513352e-14,144.361226 L2.1513352e-14,191.438959 C2.1513352e-14,191.438959 13.4024656,212.449785 72.418311,212.449785 Z" fill="url(#linearGradient-1)"></path> <path d="M225.442113,209.266419 C242.957,209.266419 256,196.596076 256,179.453847 C256,161.938961 243.329657,149.641275 225.442113,149.641275 C207.927227,149.641275 195.256884,161.938961 195.256884,179.453847 C195.256884,196.968733 207.927227,209.266419 225.442113,209.266419 Z" fill="#E80000"></path> </g></svg></svg>
+category: ai
+base_url: https://api.stability.ai/
+credential:
+  label: Stability AI
+  fields:
+    - {name: api_key, label: API key, secret: true, required: true}
+  auth:
+    type: bearer
+    token: "{{credential.api_key}}"
+  test: {method: GET, path: v1/user/balance}
+errors:
+  message_path: errors
+actions:
+  - name: Generate (Ultra)
+    resource: Image
+    description: Makes an image from a prompt with Stable Image Ultra.
+    fields:
+      - {name: prompt, label: Prompt, type: textarea, required: true}
+      - {name: negative_prompt, label: Negative prompt, type: textarea}
+      - {name: aspect_ratio, label: Aspect ratio, type: select, default: "1:1", options: ["1:1", "16:9", "21:9", "2:3", "3:2", "4:5", "5:4", "9:16", "9:21"]}
+      - {name: output_format, label: Format, type: select, default: png, options: [png, jpeg, webp]}
+      - {name: seed, label: Seed, type: number}
+    request:
+      method: POST
+      path: v2beta/stable-image/generate/ultra
+      body_type: multipart
+      headers: {Accept: application/json}
+      body: {prompt: "{{fields.prompt}}", negative_prompt: "{{fields.negative_prompt}}", aspect_ratio: "{{fields.aspect_ratio}}", output_format: "{{fields.output_format}}", seed: "{{fields.seed}}"}
+  - name: Generate (Core)
+    resource: Image
+    description: Makes an image from a prompt with Stable Image Core.
+    fields:
+      - {name: prompt, label: Prompt, type: textarea, required: true}
+      - {name: negative_prompt, label: Negative prompt, type: textarea}
+      - {name: aspect_ratio, label: Aspect ratio, type: select, default: "1:1", options: ["1:1", "16:9", "21:9", "2:3", "3:2", "4:5", "5:4", "9:16", "9:21"]}
+      - {name: style_preset, label: Style, type: select, options: [3d-model, analog-film, anime, cinematic, comic-book, digital-art, enhance, fantasy-art, isometric, line-art, low-poly, modeling-compound, neon-punk, origami, photographic, pixel-art, tile-texture]}
+      - {name: output_format, label: Format, type: select, default: png, options: [png, jpeg, webp]}
+    request:
+      method: POST
+      path: v2beta/stable-image/generate/core
+      body_type: multipart
+      headers: {Accept: application/json}
+      body: {prompt: "{{fields.prompt}}", negative_prompt: "{{fields.negative_prompt}}", aspect_ratio: "{{fields.aspect_ratio}}", style_preset: "{{fields.style_preset}}", output_format: "{{fields.output_format}}"}
+  - name: Generate (SD3)
+    resource: Image
+    description: Makes an image from a prompt with Stable Diffusion 3.5.
+    fields:
+      - {name: prompt, label: Prompt, type: textarea, required: true}
+      - {name: model, label: Model, type: select, default: sd3.5-large, options: [sd3.5-large, sd3.5-large-turbo, sd3.5-medium]}
+      - {name: aspect_ratio, label: Aspect ratio, type: select, default: "1:1", options: ["1:1", "16:9", "21:9", "2:3", "3:2", "4:5", "5:4", "9:16", "9:21"]}
+      - {name: output_format, label: Format, type: select, default: png, options: [png, jpeg]}
+    request:
+      method: POST
+      path: v2beta/stable-image/generate/sd3
+      body_type: multipart
+      headers: {Accept: application/json}
+      body: {prompt: "{{fields.prompt}}", model: "{{fields.model}}", aspect_ratio: "{{fields.aspect_ratio}}", output_format: "{{fields.output_format}}"}
+  - name: Upscale (Fast)
+    resource: Image
+    description: Makes an image four times larger.
+    fields:
+      - {name: image, label: Image, type: file, required: true}
+      - {name: output_format, label: Format, type: select, default: png, options: [png, jpeg, webp]}
+    request:
+      method: POST
+      path: v2beta/stable-image/upscale/fast
+      body_type: multipart
+      headers: {Accept: application/json}
+      body: {image: "{{fields.image}}", output_format: "{{fields.output_format}}"}
+  - name: Remove Background
+    resource: Image
+    description: Cuts the subject out of an image.
+    fields:
+      - {name: image, label: Image, type: file, required: true}
+      - {name: output_format, label: Format, type: select, default: png, options: [png, webp]}
+    request:
+      method: POST
+      path: v2beta/stable-image/edit/remove-background
+      body_type: multipart
+      headers: {Accept: application/json}
+      body: {image: "{{fields.image}}", output_format: "{{fields.output_format}}"}
+  - name: Search and Replace
+    resource: Image
+    description: Swaps an object in an image for something else.
+    fields:
+      - {name: image, label: Image, type: file, required: true}
+      - {name: search_prompt, label: What to replace, required: true}
+      - {name: prompt, label: Replace with, type: textarea, required: true}
+      - {name: output_format, label: Format, type: select, default: png, options: [png, jpeg, webp]}
+    request:
+      method: POST
+      path: v2beta/stable-image/edit/search-and-replace
+      body_type: multipart
+      headers: {Accept: application/json}
+      body: {image: "{{fields.image}}", search_prompt: "{{fields.search_prompt}}", prompt: "{{fields.prompt}}", output_format: "{{fields.output_format}}"}
+  - name: Get Balance
+    resource: Account
+    description: Reads the remaining credits.
+    request: {method: GET, path: v1/user/balance}
+
+i18n:
+  pt-BR:
+    description: "Gere imagens a partir de texto com Stable Image Ultra, Core ou SD3, amplie, remova fundos e veja o saldo de créditos."
+    actions:
+      Generate (Ultra): {name: "Gerar (Ultra)", description: "Cria uma imagem a partir de um prompt com o Stable Image Ultra.", fields: {prompt: "Trocar por", negative_prompt: "Prompt negativo", aspect_ratio: "Proporção", output_format: "Formato", seed: "Semente"}}
+      Generate (Core): {name: "Gerar (Core)", description: "Cria uma imagem a partir de um prompt com o Stable Image Core.", fields: {prompt: "Trocar por", negative_prompt: "Prompt negativo", aspect_ratio: "Proporção", style_preset: "Estilo", output_format: "Formato"}}
+      Generate (SD3): {name: "Gerar (SD3)", description: "Cria uma imagem a partir de um prompt com o Stable Diffusion 3.5.", fields: {prompt: "Trocar por", model: "Modelo", aspect_ratio: "Proporção", output_format: "Formato"}}
+      Upscale (Fast): {name: "Ampliar (rápido)", description: "Deixa a imagem quatro vezes maior.", fields: {image: "Imagem", output_format: "Formato"}}
+      Remove Background: {name: "Remover fundo", description: "Recorta o objeto principal da imagem.", fields: {image: "Imagem", output_format: "Formato"}}
+      Search and Replace: {name: "Buscar e trocar", description: "Troca um objeto da imagem por outra coisa.", fields: {image: "Imagem", search_prompt: "O que trocar", prompt: "Trocar por", output_format: "Formato"}}
+      Get Balance: {name: "Ver saldo", description: "Lê os créditos restantes."}

@@ -1,0 +1,126 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/heddlehq/Bobbin/main/priv/integration.schema.json
+#
+# Apify API v2 with a personal token: run Actors and tasks, read runs and
+# datasets, and trigger on finished runs.
+id: apify
+name: Apify
+version: 1.0.0
+homepage: https://docs.apify.com/api/v2
+description: Run Actors and tasks, read run results and datasets, store records in key-value stores, and start a flow when a run finishes.
+icon: hero-bug-ant
+logo: |-
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><rect width="24" height="24" rx="5" fill="#FFFFFF"/><svg x="3.00" y="3.00" width="18.00" height="18.00" viewBox="0 0 256 256"><title>apify</title> <g> <path d="M146.809856,0 L252.121088,0 C254.263296,0 256,1.73659136 256,3.878784 L256,164.820224 C256,168.675328 250.98624,170.169856 248.87552,166.944 L143.564032,6.0025856 C141.875968,3.4228736 143.726848,0 146.809856,0 Z" fill="#246DFF"></path> <path d="M109.190144,0 L3.878784,0 C1.73659136,0 0,1.73659136 0,3.878784 L0,164.820224 C0,168.675328 5.0137344,170.169856 7.12448,166.944 L112.435968,6.0025856 C114.124032,3.4228736 112.273152,0 109.190144,0 Z" fill="#20A34E"></path> <path d="M126.195712,128.855296 L6.5618688,249.3888 C4.13248,251.836416 5.8662144,256 9.3148416,256 L246.783744,256 C250.21824,256 251.958272,251.8656 249.557248,249.409792 L131.72224,128.876288 C130.208768,127.328256 127.72096,127.318784 126.195712,128.855296 Z" fill="#F86606"></path> </g></svg></svg>
+category: data
+base_url: https://api.apify.com/v2/
+credential:
+  label: Apify
+  fields:
+    - {name: token, label: API token, secret: true, required: true}
+  auth:
+    type: bearer
+    token: "{{credential.token}}"
+  test: {method: GET, path: users/me}
+errors:
+  message_path: error.message
+triggers:
+  - name: Actor Run Finished
+    description: Fires when a run of an Actor succeeds, fails, aborts or times out.
+    fields:
+      - {name: actor_id, label: Actor ID, required: true, description: "Like apify~web-scraper or its ID."}
+    webhook:
+      register:
+        request: {method: POST, path: webhooks, body: {eventTypes: [ACTOR.RUN.SUCCEEDED, ACTOR.RUN.FAILED, ACTOR.RUN.ABORTED, ACTOR.RUN.TIMED_OUT], condition: {actorId: "{{fields.actor_id}}"}, requestUrl: "{{webhook.url}}"}}
+        id_path: data.id
+      unregister:
+        request: {method: DELETE, path: "webhooks/{{webhook.id}}"}
+actions:
+  - name: Run Actor
+    resource: Actor
+    description: Starts an Actor with an input and returns the run.
+    fields:
+      - {name: actor_id, label: Actor ID, required: true, description: "Like apify~web-scraper or its ID."}
+      - {name: input, label: Input, type: json}
+      - {name: wait, label: Wait seconds, type: number, default: 0, description: Up to 60 seconds to wait for the run to finish.}
+    request: {method: POST, path: "acts/{{fields.actor_id}}/runs", query: {waitForFinish: "{{fields.wait}}"}, body: "{{fields.input}}"}
+    output: {path: data}
+  - name: Run Actor and Get Items
+    resource: Actor
+    description: Runs an Actor, waits up to 5 minutes and returns its dataset items.
+    fields:
+      - {name: actor_id, label: Actor ID, required: true}
+      - {name: input, label: Input, type: json}
+    request: {method: POST, path: "acts/{{fields.actor_id}}/run-sync-get-dataset-items", body: "{{fields.input}}"}
+  - name: List Actors
+    resource: Actor
+    description: Lists your Actors.
+    request: {method: GET, path: acts, query: {my: "true"}}
+    output: {path: data.items}
+  - name: Run Task
+    resource: Task
+    description: Starts a saved Actor task, with optional input overrides.
+    fields:
+      - {name: task_id, label: Task ID, required: true}
+      - {name: input, label: Input overrides, type: json}
+    request: {method: POST, path: "actor-tasks/{{fields.task_id}}/runs", body: "{{fields.input}}"}
+    output: {path: data}
+  - name: Get Run
+    resource: Run
+    description: Reads a run and its status.
+    fields:
+      - {name: run_id, label: Run ID, required: true}
+    request: {method: GET, path: "actor-runs/{{fields.run_id}}"}
+    output: {path: data}
+  - name: Abort Run
+    resource: Run
+    description: Stops a running Actor.
+    fields:
+      - {name: run_id, label: Run ID, required: true}
+    request: {method: POST, path: "actor-runs/{{fields.run_id}}/abort"}
+    output: {path: data}
+  - name: Get Dataset Items
+    resource: Dataset
+    description: Reads the items of a dataset.
+    fields:
+      - {name: dataset_id, label: Dataset ID, required: true}
+      - {name: limit, label: Limit, type: number, default: 100}
+      - {name: offset, label: Offset, type: number, default: 0}
+    request: {method: GET, path: "datasets/{{fields.dataset_id}}/items", query: {limit: "{{fields.limit}}", offset: "{{fields.offset}}", clean: "true"}}
+  - name: Push Dataset Items
+    resource: Dataset
+    description: Adds items to a dataset.
+    fields:
+      - {name: dataset_id, label: Dataset ID, required: true}
+      - {name: items, label: Items, type: json, required: true}
+    request: {method: POST, path: "datasets/{{fields.dataset_id}}/items", body: "{{fields.items}}"}
+  - name: Get Record
+    resource: Key-Value Store
+    description: Reads a record from a key-value store.
+    fields:
+      - {name: store_id, label: Store ID, required: true}
+      - {name: key, label: Key, required: true}
+    request: {method: GET, path: "key-value-stores/{{fields.store_id}}/records/{{fields.key}}"}
+  - name: Set Record
+    resource: Key-Value Store
+    description: Writes a JSON record to a key-value store.
+    fields:
+      - {name: store_id, label: Store ID, required: true}
+      - {name: key, label: Key, required: true}
+      - {name: value, label: Value, type: json, required: true}
+    request: {method: PUT, path: "key-value-stores/{{fields.store_id}}/records/{{fields.key}}", body: "{{fields.value}}"}
+
+i18n:
+  pt-BR:
+    description: "Rode Actors e tarefas, leia resultados de execuções e datasets, guarde registros em key-value stores e inicie um fluxo quando uma execução termina."
+    triggers:
+      Actor Run Finished: {name: "Execução de Actor terminada", description: "Dispara quando uma execução de um Actor dá certo, falha, é abortada ou estoura o tempo.", fields: {actor_id: "ID do Actor"}}
+    actions:
+      Run Actor: {name: "Rodar Actor", description: "Inicia um Actor com uma entrada e devolve a execução.", fields: {actor_id: "ID do Actor", input: "Entrada personalizada", wait: "Segundos de espera"}}
+      Run Actor and Get Items: {name: "Rodar Actor e ler itens", description: "Roda um Actor, espera até 5 minutos e devolve os itens do dataset.", fields: {actor_id: "ID do Actor", input: "Entrada personalizada"}}
+      List Actors: {name: "Listar Actors", description: "Lista seus Actors."}
+      Run Task: {name: "Rodar tarefa", description: "Inicia uma tarefa salva, com entrada opcional.", fields: {task_id: "ID da tarefa", input: "Entrada personalizada"}}
+      Get Run: {name: "Ler execução", description: "Lê uma execução e seu status.", fields: {run_id: "ID da execução"}}
+      Abort Run: {name: "Abortar execução", description: "Para um Actor em execução.", fields: {run_id: "ID da execução"}}
+      Get Dataset Items: {name: "Ler itens do dataset", description: "Lê os itens de um dataset.", fields: {dataset_id: "ID do dataset", limit: "Limite", offset: "Deslocamento"}}
+      Push Dataset Items: {name: "Adicionar itens ao dataset", description: "Adiciona itens a um dataset.", fields: {dataset_id: "ID do dataset", items: "Itens"}}
+      Get Record: {name: "Ler registro", description: "Lê um registro de um key-value store.", fields: {store_id: "ID do store", key: "Chave"}}
+      Set Record: {name: "Gravar registro", description: "Grava um registro JSON num key-value store.", fields: {store_id: "ID do store", key: "Chave", value: "Valor"}}
