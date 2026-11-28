@@ -1,0 +1,150 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/heddlehq/Bobbin/main/priv/integration.schema.json
+#
+# Reddit API with OAuth: submit posts and comments, vote, save, read subreddits and
+# posts, search, send messages, and new posts in a subreddit by polling.
+id: reddit
+name: Reddit
+version: 1.0.0
+homepage: https://www.reddit.com/dev/api
+description: Submit posts and comments, vote, save, read and search subreddits, send private messages and react to new posts on Reddit.
+icon: hero-chat-bubble-left-right
+logo: |-
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><rect width="24" height="24" rx="5" fill="#FFFFFF"/><svg x="3.00" y="3.00" width="18.00" height="18.00" viewBox="0 0 24 24" fill="#FF4500"><path d="M12 0C5.373 0 0 5.373 0 12c0 3.314 1.343 6.314 3.515 8.485l-2.286 2.286C.775 23.225 1.097 24 1.738 24H12c6.627 0 12-5.373 12-12S18.627 0 12 0Zm4.388 3.199c1.104 0 1.999.895 1.999 1.999 0 1.105-.895 2-1.999 2-.946 0-1.739-.657-1.947-1.539v.002c-1.147.162-2.032 1.15-2.032 2.341v.007c1.776.067 3.4.567 4.686 1.363.473-.363 1.064-.58 1.707-.58 1.547 0 2.802 1.254 2.802 2.802 0 1.117-.655 2.081-1.601 2.531-.088 3.256-3.637 5.876-7.997 5.876-4.361 0-7.905-2.617-7.998-5.87-.954-.447-1.614-1.415-1.614-2.538 0-1.548 1.255-2.802 2.803-2.802.645 0 1.239.218 1.712.585 1.275-.79 2.881-1.291 4.64-1.365v-.01c0-1.663 1.263-3.034 2.88-3.207.188-.911.993-1.595 1.959-1.595Zm-8.085 8.376c-.784 0-1.459.78-1.506 1.797-.047 1.016.64 1.429 1.426 1.429.786 0 1.371-.369 1.418-1.385.047-1.017-.553-1.841-1.338-1.841Zm7.406 0c-.786 0-1.385.824-1.338 1.841.047 1.017.634 1.385 1.418 1.385.785 0 1.473-.413 1.426-1.429-.046-1.017-.721-1.797-1.506-1.797Zm-3.703 4.013c-.974 0-1.907.048-2.77.135-.147.015-.241.168-.183.305.483 1.154 1.622 1.964 2.953 1.964 1.33 0 2.47-.81 2.953-1.964.057-.137-.037-.29-.184-.305-.863-.087-1.795-.135-2.769-.135Z"/></svg></svg>
+category: social
+base_url: https://oauth.reddit.com/
+headers:
+  User-Agent: Heddle/1.0
+credential:
+  label: Reddit
+  auth:
+    type: oauth2
+    authorize_url: https://www.reddit.com/api/v1/authorize
+    token_url: https://www.reddit.com/api/v1/access_token
+    scopes: [identity, submit, read, vote, save, edit, history, privatemessages, mysubreddits]
+    authorize_params: {duration: permanent}
+    token_auth: basic
+errors:
+  message_path: message
+triggers:
+  - name: New Post
+    description: Starts the flow on new posts in a subreddit, checking every 5 minutes.
+    fields:
+      - {name: subreddit, label: Subreddit, required: true, description: "Without r/."}
+    request: {method: GET, path: "r/{{fields.subreddit}}/new", query: {limit: 50, raw_json: 1}}
+    output: {path: data.children}
+    poll: {every: 5, id: data.id}
+actions:
+  - name: Submit Post
+    resource: Post
+    description: Posts a text or a link to a subreddit.
+    fields:
+      - {name: sr, label: Subreddit, required: true}
+      - {name: title, label: Title, required: true}
+      - {name: kind, label: Kind, type: select, required: true, default: self, options: [{label: Text, value: self}, {label: Link, value: link}]}
+      - {name: text, label: Text, type: textarea}
+      - {name: url, label: Link}
+      - {name: flair_id, label: Flair ID}
+      - {name: nsfw, label: NSFW, type: boolean}
+    request: {method: POST, path: api/submit, body_type: form, body: {api_type: json, sr: "{{fields.sr}}", title: "{{fields.title}}", kind: "{{fields.kind}}", text: "{{fields.text}}", url: "{{fields.url}}", flair_id: "{{fields.flair_id}}", nsfw: "{{fields.nsfw}}"}}
+  - name: Comment
+    resource: Comment
+    description: Replies to a post or a comment.
+    fields:
+      - {name: thing_id, label: Post or comment ID, required: true, description: "With its prefix, like t3_abc for a post or t1_xyz for a comment."}
+      - {name: text, label: Comment, type: textarea, required: true, default: "{{result}}", description: Markdown.}
+    request: {method: POST, path: api/comment, body_type: form, body: {api_type: json, thing_id: "{{fields.thing_id}}", text: "{{fields.text}}"}}
+  - name: Edit
+    resource: Post
+    description: Changes the text of your post or comment.
+    fields:
+      - {name: thing_id, label: Post or comment ID, required: true}
+      - {name: text, label: Text, type: textarea, required: true}
+    request: {method: POST, path: api/editusertext, body_type: form, body: {api_type: json, thing_id: "{{fields.thing_id}}", text: "{{fields.text}}"}}
+  - name: Delete
+    resource: Post
+    description: Deletes your post or comment.
+    fields:
+      - {name: id, label: Post or comment ID, required: true}
+    request: {method: POST, path: api/del, body_type: form, body: {id: "{{fields.id}}"}}
+  - name: Vote
+    resource: Post
+    description: Upvotes, downvotes or clears your vote.
+    fields:
+      - {name: id, label: Post or comment ID, required: true}
+      - {name: dir, label: Vote, type: select, required: true, default: "1", options: [{label: Up, value: "1"}, {label: Clear, value: "0"}, {label: Down, value: "-1"}]}
+    request: {method: POST, path: api/vote, body_type: form, body: {id: "{{fields.id}}", dir: "{{fields.dir}}"}}
+  - name: Save
+    resource: Post
+    description: Saves a post or comment.
+    fields:
+      - {name: id, label: Post or comment ID, required: true}
+    request: {method: POST, path: api/save, body_type: form, body: {id: "{{fields.id}}"}}
+  - name: Get Posts
+    resource: Subreddit
+    description: Lists posts of a subreddit, hot, new or top.
+    fields:
+      - {name: subreddit, label: Subreddit, required: true}
+      - {name: sort, label: Sort, type: select, required: true, default: hot, options: [{label: Hot, value: hot}, {label: New, value: new}, {label: Top, value: top}, {label: Rising, value: rising}]}
+      - {name: t, label: Top of, type: select, options: [{label: Hour, value: hour}, {label: Day, value: day}, {label: Week, value: week}, {label: Month, value: month}, {label: Year, value: year}, {label: All time, value: all}]}
+      - {name: limit, label: Limit, type: number, default: 25}
+    request: {method: GET, path: "r/{{fields.subreddit}}/{{fields.sort}}", query: {t: "{{fields.t}}", limit: "{{fields.limit}}", raw_json: 1}}
+  - name: Get Post with Comments
+    resource: Post
+    description: Reads a post and its comments.
+    fields:
+      - {name: id, label: Post ID, required: true, description: Without t3_.}
+      - {name: limit, label: Comments, type: number, default: 50}
+    request: {method: GET, path: "comments/{{fields.id}}", query: {limit: "{{fields.limit}}", raw_json: 1}}
+  - name: Search
+    resource: Subreddit
+    description: Searches posts, in a subreddit if you want.
+    fields:
+      - {name: q, label: Search, required: true}
+      - {name: subreddit, label: Subreddit}
+      - {name: sort, label: Sort, type: select, default: relevance, options: [{label: Relevance, value: relevance}, {label: New, value: new}, {label: Top, value: top}, {label: Comments, value: comments}]}
+      - {name: limit, label: Limit, type: number, default: 25}
+    request: {method: GET, path: search, query: {q: "{{fields.q}}", restrict_sr: "{{fields.subreddit}}", sort: "{{fields.sort}}", limit: "{{fields.limit}}", raw_json: 1}}
+  - name: Get Subreddit
+    resource: Subreddit
+    description: Reads a subreddit's details and rules.
+    fields:
+      - {name: subreddit, label: Subreddit, required: true}
+    request: {method: GET, path: "r/{{fields.subreddit}}/about"}
+  - name: Send Message
+    resource: Message
+    description: Sends a private message to a user.
+    fields:
+      - {name: to, label: To, required: true, description: "A username, without u/."}
+      - {name: subject, label: Subject, required: true}
+      - {name: text, label: Message, type: textarea, required: true, default: "{{result}}"}
+    request: {method: POST, path: api/compose, body_type: form, body: {api_type: json, to: "{{fields.to}}", subject: "{{fields.subject}}", text: "{{fields.text}}"}}
+  - name: Get Me
+    resource: User
+    description: Reads your account.
+    request: {method: GET, path: api/v1/me}
+  - name: Get User
+    resource: User
+    description: Reads a user's profile.
+    fields:
+      - {name: username, label: Username, required: true}
+    request: {method: GET, path: "user/{{fields.username}}/about"}
+
+i18n:
+  pt-BR:
+    description: "Publique posts e comentários, vote, salve, leia e busque subreddits, envie mensagens privadas e reaja a novos posts no Reddit."
+    triggers:
+      New Post: {name: "Novo post", description: "Dispara quando sai um post novo no subreddit.", fields: {subreddit: "Subreddit"}}
+    actions:
+      Submit Post: {name: "Publicar post", description: "Publica um post de texto ou link.", fields: {sr: "Subreddit", title: "Título", kind: "Tipo", text: "Texto", url: "Link", flair_id: "ID do flair", nsfw: "NSFW"}}
+      Comment: {name: "Comentar", description: "Responde a um post ou comentário.", fields: {thing_id: "ID do post ou comentário", text: "Texto"}}
+      Edit: {name: "Editar", description: "Edita o texto de um post ou comentário.", fields: {thing_id: "ID do post ou comentário", text: "Texto"}}
+      Delete: {name: "Excluir", description: "Exclui um post ou comentário.", fields: {id: "ID do post ou comentário"}}
+      Vote: {name: "Votar", description: "Vota a favor, contra ou remove o voto.", fields: {id: "ID do post ou comentário", dir: "Voto"}}
+      Save: {name: "Salvar", description: "Salva um post ou comentário.", fields: {id: "ID do post ou comentário"}}
+      Get Posts: {name: "Buscar posts", description: "Lista os posts de um subreddit.", fields: {subreddit: "Subreddit", sort: "Ordem", t: "Melhores de", limit: "Limite"}}
+      Get Post with Comments: {name: "Buscar post com comentários", description: "Lê um post e os comentários dele.", fields: {id: "ID do post ou comentário", limit: "Limite"}}
+      Search: {name: "Pesquisar", description: "Pesquisa posts no Reddit.", fields: {q: "Busca", subreddit: "Subreddit", sort: "Ordem", limit: "Limite"}}
+      Get Subreddit: {name: "Buscar subreddit", description: "Lê os dados de um subreddit.", fields: {subreddit: "Subreddit"}}
+      Send Message: {name: "Enviar mensagem", description: "Envia uma mensagem privada.", fields: {to: "Para", subject: "Assunto", text: "Texto"}}
+      Get Me: {name: "Minha conta", description: "Lê a sua conta."}
+      Get User: {name: "Buscar usuário", description: "Lê o perfil de um usuário.", fields: {username: "Usuário"}}
