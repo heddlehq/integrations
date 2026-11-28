@@ -1,0 +1,163 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/heddlehq/Bobbin/main/priv/integration.schema.json
+#
+# PostHog with a personal API key (bearer) for the private API on us/eu.posthog.com, and
+# the project API key for capturing events on the ingestion host (us/eu.i.posthog.com).
+# Queries run HogQL.
+id: posthog
+name: PostHog
+version: 1.0.0
+homepage: https://posthog.com/docs/api
+description: Capture events and identify people, run HogQL queries, manage persons, feature flags, cohorts and annotations on PostHog.
+icon: hero-chart-bar
+logo: |-
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><rect width="24" height="24" rx="5" fill="#FFFFFF"/><svg x="3.00" y="3.00" width="18.00" height="18.00" viewBox="0 0 24 24"><path d="M9.854 14.5 5 9.647.854 5.5A.5.5 0 0 0 0 5.854V8.44a.5.5 0 0 0 .146.353L5 13.647l.147.146L9.854 18.5l.146.147v-.049c.065.03.134.049.207.049h2.586a.5.5 0 0 0 .353-.854L9.854 14.5zm0-5-4-4a.487.487 0 0 0-.409-.144.515.515 0 0 0-.356.21.493.493 0 0 0-.089.288V8.44a.5.5 0 0 0 .147.353l9 9a.5.5 0 0 0 .853-.354v-2.585a.5.5 0 0 0-.146-.354l-5-5zm1-4a.5.5 0 0 0-.854.354V8.44a.5.5 0 0 0 .147.353l4 4a.5.5 0 0 0 .853-.354V9.854a.5.5 0 0 0-.146-.354l-4-4zm12.647 11.515a3.863 3.863 0 0 1-2.232-1.1l-4.708-4.707a.5.5 0 0 0-.854.354v6.585a.5.5 0 0 0 .5.5H23.5a.5.5 0 0 0 .5-.5v-.6c0-.276-.225-.497-.499-.532zm-5.394.032a.8.8 0 1 1 0-1.6.8.8 0 0 1 0 1.6zM.854 15.5a.5.5 0 0 0-.854.354v2.293a.5.5 0 0 0 .5.5h2.293c.222 0 .39-.135.462-.309a.493.493 0 0 0-.109-.545L.854 15.501zM5 14.647.854 10.5a.5.5 0 0 0-.854.353v2.586a.5.5 0 0 0 .146.353L4.854 18.5l.146.147h2.793a.5.5 0 0 0 .353-.854L5 14.647z"/></svg></svg>
+category: analytics
+base_url: "https://{{credential.region}}.posthog.com/api/"
+credential:
+  label: PostHog
+  fields:
+    - {name: api_key, label: Personal API key, secret: true, required: true, description: Settings › Personal API keys.}
+    - {name: project_token, label: Project API key, required: true, description: "Project settings, starts with phc_. For capturing events."}
+    - {name: region, label: Cloud, type: select, required: true, default: us, options: [{label: US, value: us}, {label: EU, value: eu}]}
+  auth:
+    type: bearer
+    token: "{{credential.api_key}}"
+errors:
+  message_path: detail
+actions:
+  - name: Capture Event
+    resource: Event
+    description: Sends an event for a person, with properties.
+    fields:
+      - {name: event, label: Event, required: true}
+      - {name: distinct_id, label: Distinct ID, required: true, description: The person's ID.}
+      - {name: properties, label: Properties, type: json}
+      - {name: timestamp, label: Timestamp, type: datetime}
+    request: {base_url: "https://{{credential.region}}.i.posthog.com/", method: POST, path: i/v0/e/, body: {api_key: "{{credential.project_token}}", event: "{{fields.event}}", distinct_id: "{{fields.distinct_id}}", properties: "{{fields.properties}}", timestamp: "{{fields.timestamp}}"}}
+  - name: Identify Person
+    resource: Event
+    description: Sets properties on a person.
+    fields:
+      - {name: distinct_id, label: Distinct ID, required: true}
+      - {name: set, label: Properties, type: json, required: true, default: '{"email": "ana@example.com"}'}
+    request: {base_url: "https://{{credential.region}}.i.posthog.com/", method: POST, path: i/v0/e/, body: {api_key: "{{credential.project_token}}", event: "$identify", distinct_id: "{{fields.distinct_id}}", properties: {"$set": "{{fields.set}}"}}}
+  - name: Run Query
+    resource: Query
+    description: Runs a HogQL query, like SELECT event, count() FROM events GROUP BY event.
+    fields:
+      - {name: project_id, label: Project ID, required: true, description: Project settings › Project ID.}
+      - {name: query, label: HogQL, type: textarea, required: true}
+    request: {method: POST, path: "projects/{{fields.project_id}}/query/", body: {query: {kind: HogQLQuery, query: "{{fields.query}}"}}}
+  - name: List Persons
+    resource: Person
+    description: Lists persons, by email or distinct ID.
+    fields:
+      - {name: project_id, label: Project ID, required: true, description: Project settings › Project ID.}
+      - {name: search, label: Search}
+      - {name: distinct_id, label: Distinct ID}
+      - {name: limit, label: Limit, type: number, default: 100}
+    request: {method: GET, path: "projects/{{fields.project_id}}/persons/", query: {search: "{{fields.search}}", distinct_id: "{{fields.distinct_id}}", limit: "{{fields.limit}}"}}
+    output: {path: results}
+  - name: Get Person
+    resource: Person
+    description: Reads a person.
+    fields:
+      - {name: project_id, label: Project ID, required: true, description: Project settings › Project ID.}
+      - {name: id, label: Person ID, required: true}
+    request: {method: GET, path: "projects/{{fields.project_id}}/persons/{{fields.id}}/"}
+  - name: Delete Person
+    resource: Person
+    description: Deletes a person, and their events if you want.
+    fields:
+      - {name: project_id, label: Project ID, required: true, description: Project settings › Project ID.}
+      - {name: id, label: Person ID, required: true}
+      - {name: delete_events, label: Delete events too, type: boolean}
+    request: {method: DELETE, path: "projects/{{fields.project_id}}/persons/{{fields.id}}/", query: {delete_events: "{{fields.delete_events}}"}}
+  - name: List Feature Flags
+    resource: Feature flag
+    description: Lists the feature flags of a project.
+    fields:
+      - {name: project_id, label: Project ID, required: true, description: Project settings › Project ID.}
+    request: {method: GET, path: "projects/{{fields.project_id}}/feature_flags/", query: {limit: 200}}
+    output: {path: results}
+  - name: Get Feature Flag
+    resource: Feature flag
+    description: Reads a feature flag.
+    fields:
+      - {name: project_id, label: Project ID, required: true, description: Project settings › Project ID.}
+      - {name: id, label: Flag ID, required: true}
+    request: {method: GET, path: "projects/{{fields.project_id}}/feature_flags/{{fields.id}}/"}
+  - name: Create Feature Flag
+    resource: Feature flag
+    description: Makes a feature flag rolled out to a percentage of users.
+    fields:
+      - {name: project_id, label: Project ID, required: true, description: Project settings › Project ID.}
+      - {name: key, label: Key, required: true}
+      - {name: name, label: Description}
+      - {name: rollout, label: Rollout percent, type: number, default: 100}
+      - {name: active, label: Active, type: boolean, default: true}
+    request: {method: POST, path: "projects/{{fields.project_id}}/feature_flags/", body: {key: "{{fields.key}}", name: "{{fields.name}}", active: "{{fields.active}}", filters: {groups: [{properties: [], rollout_percentage: "{{fields.rollout}}"}]}}}
+  - name: Update Feature Flag
+    resource: Feature flag
+    description: Turns a feature flag on or off, or changes its rollout.
+    fields:
+      - {name: project_id, label: Project ID, required: true, description: Project settings › Project ID.}
+      - {name: id, label: Flag ID, required: true}
+      - {name: active, label: Active, type: boolean}
+      - {name: rollout, label: Rollout percent, type: number}
+    request: {method: PATCH, path: "projects/{{fields.project_id}}/feature_flags/{{fields.id}}/", body: {active: "{{fields.active}}", filters: {_if: "{{fields.rollout}}", groups: [{properties: [], rollout_percentage: "{{fields.rollout}}"}]}}}
+  - name: Delete Feature Flag
+    resource: Feature flag
+    description: Deletes a feature flag.
+    fields:
+      - {name: project_id, label: Project ID, required: true, description: Project settings › Project ID.}
+      - {name: id, label: Flag ID, required: true}
+    request: {method: PATCH, path: "projects/{{fields.project_id}}/feature_flags/{{fields.id}}/", body: {deleted: true}}
+  - name: List Cohorts
+    resource: Cohort
+    description: Lists the cohorts of a project.
+    fields:
+      - {name: project_id, label: Project ID, required: true, description: Project settings › Project ID.}
+    request: {method: GET, path: "projects/{{fields.project_id}}/cohorts/"}
+    output: {path: results}
+  - name: List Insights
+    resource: Insight
+    description: Lists the saved insights of a project.
+    fields:
+      - {name: project_id, label: Project ID, required: true, description: Project settings › Project ID.}
+      - {name: search, label: Search}
+    request: {method: GET, path: "projects/{{fields.project_id}}/insights/", query: {search: "{{fields.search}}", limit: 100}}
+    output: {path: results}
+  - name: Create Annotation
+    resource: Annotation
+    description: Marks a moment on the project's charts, like a release.
+    fields:
+      - {name: project_id, label: Project ID, required: true, description: Project settings › Project ID.}
+      - {name: content, label: Text, required: true}
+      - {name: date_marker, label: When, type: datetime, required: true, default: "{{time.now}}"}
+    request: {method: POST, path: "projects/{{fields.project_id}}/annotations/", body: {content: "{{fields.content}}", date_marker: "{{fields.date_marker}}", scope: project}}
+  - name: List Projects
+    resource: Project
+    description: Lists the projects you can open.
+    request: {method: GET, path: projects/}
+    output: {path: results}
+
+i18n:
+  pt-BR:
+    description: "Capture eventos e identifique pessoas, rode consultas HogQL e gerencie pessoas, feature flags, coortes e anotações no PostHog."
+    actions:
+      Capture Event: {name: "Capturar evento", description: "Envia um evento de uma pessoa, com propriedades.", fields: {event: "Evento", distinct_id: "Distinct ID", properties: "Propriedades", timestamp: "Momento"}}
+      Identify Person: {name: "Identificar pessoa", description: "Define propriedades de uma pessoa.", fields: {distinct_id: "Distinct ID", set: "Propriedades"}}
+      Run Query: {name: "Rodar consulta", description: "Roda uma consulta HogQL, como SELECT event, count() FROM events GROUP BY event.", fields: {project_id: "ID do projeto", query: "HogQL"}}
+      List Persons: {name: "Listar pessoas", description: "Lista pessoas, por email ou distinct ID.", fields: {project_id: "ID do projeto", search: "Busca", distinct_id: "Distinct ID", limit: "Limite"}}
+      Get Person: {name: "Ler pessoa", description: "Lê uma pessoa.", fields: {project_id: "ID do projeto", id: "ID da pessoa"}}
+      Delete Person: {name: "Excluir pessoa", description: "Exclui uma pessoa, e os eventos dela se quiser.", fields: {project_id: "ID do projeto", id: "ID da pessoa", delete_events: "Excluir eventos também"}}
+      List Feature Flags: {name: "Listar feature flags", description: "Lista as feature flags de um projeto.", fields: {project_id: "ID do projeto"}}
+      Get Feature Flag: {name: "Ler feature flag", description: "Lê uma feature flag.", fields: {project_id: "ID do projeto", id: "ID da flag"}}
+      Create Feature Flag: {name: "Criar feature flag", description: "Cria uma feature flag liberada para uma porcentagem dos usuários.", fields: {project_id: "ID do projeto", key: "Chave", name: "Descrição", rollout: "Porcentagem liberada", active: "Ativa"}}
+      Update Feature Flag: {name: "Alterar feature flag", description: "Liga ou desliga uma feature flag, ou muda a porcentagem.", fields: {project_id: "ID do projeto", id: "ID da flag", active: "Ativa", rollout: "Porcentagem liberada"}}
+      Delete Feature Flag: {name: "Excluir feature flag", description: "Exclui uma feature flag.", fields: {project_id: "ID do projeto", id: "ID da flag"}}
+      List Cohorts: {name: "Listar coortes", description: "Lista as coortes de um projeto.", fields: {project_id: "ID do projeto"}}
+      List Insights: {name: "Listar insights", description: "Lista os insights salvos de um projeto.", fields: {project_id: "ID do projeto", search: "Busca"}}
+      Create Annotation: {name: "Criar anotação", description: "Marca um momento nos gráficos do projeto, como uma release.", fields: {project_id: "ID do projeto", content: "Texto", date_marker: "Quando"}}
+      List Projects: {name: "Listar projetos", description: "Lista os projetos que você pode abrir."}
