@@ -1,0 +1,208 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/heddlehq/Bobbin/main/priv/integration.schema.json
+#
+# Mastodon REST API of any server, with a bearer access token from Preferences ›
+# Development › New application. Triggers poll notifications and the home timeline.
+id: mastodon
+name: Mastodon
+version: 1.0.0
+homepage: https://docs.joinmastodon.org/api/
+description: Post, reply, boost, favourite and delete statuses, upload media, follow accounts, search, and react to mentions and new followers on Mastodon.
+icon: hero-chat-bubble-left-right
+logo: |-
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><rect width="24" height="24" rx="5" fill="#FFFFFF"/><svg x="3.00" y="3.00" width="18.00" height="18.00" viewBox="0 0 24 24"><path d="M23.268 5.313c-.35-2.578-2.617-4.61-5.304-5.004C17.51.242 15.792 0 11.813 0h-.03c-3.98 0-4.835.242-5.288.309C3.882.692 1.496 2.518.917 5.127.64 6.412.61 7.837.661 9.143c.074 1.874.088 3.745.26 5.611.118 1.24.325 2.47.62 3.68.55 2.237 2.777 4.098 4.96 4.857 2.336.792 4.849.923 7.256.38.265-.061.527-.132.786-.213.585-.184 1.27-.39 1.774-.753a.057.057 0 0 0 .023-.043v-1.809a.052.052 0 0 0-.02-.041.053.053 0 0 0-.046-.01 20.282 20.282 0 0 1-4.709.545c-2.73 0-3.463-1.284-3.674-1.818a5.593 5.593 0 0 1-.319-1.433.053.053 0 0 1 .066-.054c1.517.363 3.072.546 4.632.546.376 0 .75 0 1.125-.01 1.57-.044 3.224-.124 4.768-.422.038-.008.077-.015.11-.024 2.435-.464 4.753-1.92 4.989-5.604.008-.145.03-1.52.03-1.67.002-.512.167-3.63-.024-5.545zm-3.748 9.195h-2.561V8.29c0-1.309-.55-1.976-1.67-1.976-1.23 0-1.846.79-1.846 2.35v3.403h-2.546V8.663c0-1.56-.617-2.35-1.848-2.35-1.112 0-1.668.668-1.67 1.977v6.218H4.822V8.102c0-1.31.337-2.35 1.011-3.12.696-.77 1.608-1.164 2.74-1.164 1.311 0 2.302.5 2.962 1.498l.638 1.06.638-1.06c.66-.999 1.65-1.498 2.96-1.498 1.13 0 2.043.395 2.74 1.164.675.77 1.012 1.81 1.012 3.12z"/></svg></svg>
+category: social
+base_url: "https://{{credential.host}}/api/"
+credential:
+  label: Mastodon
+  fields:
+    - {name: host, label: Server, required: true, default: mastodon.social, description: "Your server, like mastodon.social."}
+    - {name: token, label: Access token, secret: true, required: true, description: "Preferences › Development › New application."}
+  auth:
+    type: bearer
+    token: "{{credential.token}}"
+errors:
+  message_path: error
+triggers:
+  - name: New Notification
+    description: Starts the flow on new notifications, like mentions, follows, boosts or favourites, checking every 5 minutes.
+    fields:
+      - {name: type, label: Type, type: select, options: [{label: Mention, value: mention}, {label: Follow, value: follow}, {label: Boost, value: reblog}, {label: Favourite, value: favourite}, {label: Follow request, value: follow_request}, {label: Poll ended, value: poll}]}
+    request: {method: GET, path: v1/notifications, query: {"types[]": "{{fields.type}}", limit: 40}}
+    poll: {every: 5, id: id}
+  - name: New Status in Home Timeline
+    description: Starts the flow on new statuses in your home timeline, checking every 5 minutes.
+    request: {method: GET, path: v1/timelines/home, query: {limit: 40}}
+    poll: {every: 5, id: id}
+  - name: New Status with Hashtag
+    description: Starts the flow on new public statuses with a hashtag, checking every 5 minutes.
+    fields:
+      - {name: hashtag, label: Hashtag, required: true, description: "Without the #."}
+    request: {method: GET, path: "v1/timelines/tag/{{fields.hashtag}}", query: {limit: 40}}
+    poll: {every: 5, id: id}
+actions:
+  - name: Post Status
+    resource: Status
+    description: Posts a status, with media, a content warning and visibility you pick.
+    fields:
+      - {name: status, label: Text, type: textarea, required: true, default: "{{result}}"}
+      - {name: visibility, label: Visibility, type: select, default: public, options: [{label: Public, value: public}, {label: Unlisted, value: unlisted}, {label: Followers only, value: private}, {label: Mentioned only, value: direct}]}
+      - {name: spoiler_text, label: Content warning}
+      - {name: media_ids, label: Media IDs, description: From Upload Media, with commas.}
+      - {name: in_reply_to_id, label: Reply to status ID}
+      - {name: language, label: Language, description: "ISO 639-1, like pt."}
+      - {name: sensitive, label: Sensitive media, type: boolean}
+      - {name: scheduled_at, label: Schedule for, type: datetime}
+    request:
+      method: POST
+      path: v1/statuses
+      body: {status: "{{fields.status}}", visibility: "{{fields.visibility}}", spoiler_text: "{{fields.spoiler_text}}", media_ids: {_each: "{{fields.media_ids}}", _value: "{{item}}"}, in_reply_to_id: "{{fields.in_reply_to_id}}", language: "{{fields.language}}", sensitive: "{{fields.sensitive}}", scheduled_at: "{{fields.scheduled_at}}"}
+  - name: Get Status
+    resource: Status
+    description: Reads a status.
+    fields:
+      - {name: id, label: Status ID, required: true}
+    request: {method: GET, path: "v1/statuses/{{fields.id}}"}
+  - name: Edit Status
+    resource: Status
+    description: Changes the text of one of your statuses.
+    fields:
+      - {name: id, label: Status ID, required: true}
+      - {name: status, label: Text, type: textarea, required: true}
+      - {name: spoiler_text, label: Content warning}
+    request: {method: PUT, path: "v1/statuses/{{fields.id}}", body: {status: "{{fields.status}}", spoiler_text: "{{fields.spoiler_text}}"}}
+  - name: Delete Status
+    resource: Status
+    description: Deletes one of your statuses.
+    fields:
+      - {name: id, label: Status ID, required: true}
+    request: {method: DELETE, path: "v1/statuses/{{fields.id}}"}
+  - name: Boost Status
+    resource: Status
+    description: Boosts a status.
+    fields:
+      - {name: id, label: Status ID, required: true}
+    request: {method: POST, path: "v1/statuses/{{fields.id}}/reblog"}
+  - name: Favourite Status
+    resource: Status
+    description: Favourites a status.
+    fields:
+      - {name: id, label: Status ID, required: true}
+    request: {method: POST, path: "v1/statuses/{{fields.id}}/favourite"}
+  - name: Bookmark Status
+    resource: Status
+    description: Bookmarks a status.
+    fields:
+      - {name: id, label: Status ID, required: true}
+    request: {method: POST, path: "v1/statuses/{{fields.id}}/bookmark"}
+  - name: Get Context
+    resource: Status
+    description: Reads the statuses before and replies after a status.
+    fields:
+      - {name: id, label: Status ID, required: true}
+    request: {method: GET, path: "v1/statuses/{{fields.id}}/context"}
+  - name: Upload Media
+    resource: Media
+    description: Uploads an image, video or audio to attach to a status; returns its ID.
+    fields:
+      - {name: file, label: File, type: file, required: true, default: "{{result}}"}
+      - {name: description, label: Alt text}
+    request: {method: POST, path: v2/media, body_type: multipart, body: {file: "{{fields.file}}", description: "{{fields.description}}"}}
+  - name: Get Home Timeline
+    resource: Timeline
+    description: Reads the latest statuses of the home timeline.
+    fields:
+      - {name: limit, label: Limit, type: number, default: 20}
+    request: {method: GET, path: v1/timelines/home, query: {limit: "{{fields.limit}}"}}
+  - name: Get Hashtag Timeline
+    resource: Timeline
+    description: Reads the latest public statuses with a hashtag.
+    fields:
+      - {name: hashtag, label: Hashtag, required: true, description: "Without the #."}
+      - {name: limit, label: Limit, type: number, default: 20}
+    request: {method: GET, path: "v1/timelines/tag/{{fields.hashtag}}", query: {limit: "{{fields.limit}}"}}
+  - name: Search
+    resource: Search
+    description: Searches accounts, hashtags and statuses.
+    fields:
+      - {name: q, label: Query, required: true}
+      - {name: type, label: Type, type: select, options: [{label: Accounts, value: accounts}, {label: Hashtags, value: hashtags}, {label: Statuses, value: statuses}]}
+      - {name: limit, label: Limit, type: number, default: 20}
+    request: {method: GET, path: v2/search, query: {q: "{{fields.q}}", type: "{{fields.type}}", limit: "{{fields.limit}}", resolve: "true"}}
+  - name: Get Account
+    resource: Account
+    description: Reads an account by ID.
+    fields:
+      - {name: id, label: Account ID, required: true}
+    request: {method: GET, path: "v1/accounts/{{fields.id}}"}
+  - name: Look Up Account
+    resource: Account
+    description: Finds an account by its handle, like user@server.
+    fields:
+      - {name: acct, label: Handle, required: true}
+    request: {method: GET, path: v1/accounts/lookup, query: {acct: "{{fields.acct}}"}}
+  - name: Get Account Statuses
+    resource: Account
+    description: Reads the latest statuses of an account.
+    fields:
+      - {name: id, label: Account ID, required: true}
+      - {name: limit, label: Limit, type: number, default: 20}
+      - {name: exclude_replies, label: Without replies, type: boolean}
+    request: {method: GET, path: "v1/accounts/{{fields.id}}/statuses", query: {limit: "{{fields.limit}}", exclude_replies: "{{fields.exclude_replies}}"}}
+  - name: Follow Account
+    resource: Account
+    description: Follows an account.
+    fields:
+      - {name: id, label: Account ID, required: true}
+    request: {method: POST, path: "v1/accounts/{{fields.id}}/follow"}
+  - name: Unfollow Account
+    resource: Account
+    description: Stops following an account.
+    fields:
+      - {name: id, label: Account ID, required: true}
+    request: {method: POST, path: "v1/accounts/{{fields.id}}/unfollow"}
+  - name: Get Followers
+    resource: Account
+    description: Lists the followers of an account.
+    fields:
+      - {name: id, label: Account ID, required: true}
+      - {name: limit, label: Limit, type: number, default: 40}
+    request: {method: GET, path: "v1/accounts/{{fields.id}}/followers", query: {limit: "{{fields.limit}}"}}
+  - name: Verify Credentials
+    resource: Account
+    description: Reads your own account.
+    request: {method: GET, path: v1/accounts/verify_credentials}
+  - name: List Notifications
+    resource: Notification
+    description: Lists your latest notifications.
+    fields:
+      - {name: limit, label: Limit, type: number, default: 40}
+    request: {method: GET, path: v1/notifications, query: {limit: "{{fields.limit}}"}}
+
+i18n:
+  pt-BR:
+    description: "Publique, responda, impulsione, favorite e exclua posts, envie mídia, siga contas, pesquise e reaja a menções e novos seguidores no Mastodon."
+    triggers:
+      New Notification: {name: "Nova notificação", description: "Inicia o fluxo com novas notificações, como menções, seguidores, impulsos ou favoritos, verificando a cada 5 minutos.", fields: {type: "Tipo"}}
+      New Status in Home Timeline: {name: "Novo post na timeline", description: "Inicia o fluxo com novos posts na sua timeline inicial, verificando a cada 5 minutos."}
+      New Status with Hashtag: {name: "Novo post com hashtag", description: "Inicia o fluxo com novos posts públicos com uma hashtag, verificando a cada 5 minutos.", fields: {hashtag: "Hashtag"}}
+    actions:
+      Post Status: {name: "Publicar post", description: "Publica um post, com mídia, aviso de conteúdo e a visibilidade que você escolher.", fields: {status: "Texto", visibility: "Visibilidade", spoiler_text: "Aviso de conteúdo", media_ids: "IDs de mídia", in_reply_to_id: "Responder ao post (ID)", language: "Idioma", sensitive: "Mídia sensível", scheduled_at: "Agendar para"}}
+      Get Status: {name: "Ler post", description: "Lê um post.", fields: {id: "ID do post"}}
+      Edit Status: {name: "Editar post", description: "Muda o texto de um post seu.", fields: {id: "ID do post", status: "Texto", spoiler_text: "Aviso de conteúdo"}}
+      Delete Status: {name: "Excluir post", description: "Exclui um post seu.", fields: {id: "ID do post"}}
+      Boost Status: {name: "Impulsionar post", description: "Impulsiona um post.", fields: {id: "ID do post"}}
+      Favourite Status: {name: "Favoritar post", description: "Favorita um post.", fields: {id: "ID do post"}}
+      Bookmark Status: {name: "Salvar post", description: "Salva um post nos favoritos de leitura.", fields: {id: "ID do post"}}
+      Get Context: {name: "Ler conversa", description: "Lê os posts antes e as respostas depois de um post.", fields: {id: "ID do post"}}
+      Upload Media: {name: "Enviar mídia", description: "Envia uma imagem, vídeo ou áudio para anexar a um post; devolve o ID.", fields: {file: "Arquivo", description: "Texto alternativo"}}
+      Get Home Timeline: {name: "Ler timeline", description: "Lê os últimos posts da timeline inicial.", fields: {limit: "Limite"}}
+      Get Hashtag Timeline: {name: "Ler hashtag", description: "Lê os últimos posts públicos com uma hashtag.", fields: {hashtag: "Hashtag", limit: "Limite"}}
+      Search: {name: "Pesquisar", description: "Pesquisa contas, hashtags e posts.", fields: {q: "Consulta", type: "Tipo", limit: "Limite"}}
+      Get Account: {name: "Ler conta", description: "Lê uma conta pelo ID.", fields: {id: "ID da conta"}}
+      Look Up Account: {name: "Buscar conta", description: "Encontra uma conta pelo endereço, como usuario@servidor.", fields: {acct: "Endereço"}}
+      Get Account Statuses: {name: "Ler posts da conta", description: "Lê os últimos posts de uma conta.", fields: {id: "ID da conta", limit: "Limite", exclude_replies: "Sem respostas"}}
+      Follow Account: {name: "Seguir conta", description: "Segue uma conta.", fields: {id: "ID da conta"}}
+      Unfollow Account: {name: "Deixar de seguir", description: "Deixa de seguir uma conta.", fields: {id: "ID da conta"}}
+      Get Followers: {name: "Ler seguidores", description: "Lista os seguidores de uma conta.", fields: {id: "ID da conta", limit: "Limite"}}
+      Verify Credentials: {name: "Ler minha conta", description: "Lê a sua própria conta."}
+      List Notifications: {name: "Listar notificações", description: "Lista suas últimas notificações.", fields: {limit: "Limite"}}

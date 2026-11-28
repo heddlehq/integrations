@@ -59,11 +59,11 @@ credential =
 
 plug = fn conn ->
   {:ok, body, conn} = Plug.Conn.read_body(conn)
-  token? = conn.method == "POST" and (conn.request_path =~ ~r{oauth.*token|token$|^/token/|/authorize$|token\.oauth2$} or (conn.request_path =~ ~r/token|login|auth/ and conn.host =~ ~r/sec|auth|login|oauth|identity/))
+  token? = conn.method == "POST" and (conn.request_path =~ ~r{oauth.*token|token$|^/token/|/authorize$|token\.oauth2$|createSession$} or (conn.request_path =~ ~r/token|login|auth/ and conn.host =~ ~r/sec|auth|login|oauth|identity/))
   unless token?,
     do: send(self(), {:req, conn.method, conn.request_path, conn.query_string, body})
   # Logins and client credentials get a token back, so the action after them runs.
-  reply = if conn.request_path =~ ~r/token|login|auth/, do: ~s({"access_token": "tok", "accessToken": "tok", "token": "tok", "expires_in": 3600, "expiresIn": 3600}), else: "{}"
+  reply = if conn.request_path =~ ~r/token|login|auth|[Ss]ession/, do: ~s({"access_token": "tok", "accessToken": "tok", "accessJwt": "tok", "token": "tok", "expires_in": 3600, "expiresIn": 3600}), else: "{}"
   conn |> Plug.Conn.put_resp_content_type("application/json") |> Plug.Conn.send_resp(200, reply)
 end
 

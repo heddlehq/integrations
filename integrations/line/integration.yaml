@@ -1,0 +1,132 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/heddlehq/Bobbin/main/priv/integration.schema.json
+#
+# LINE Messaging API with a bearer channel access token. The trigger takes the webhook
+# set in the LINE Developers console (one per channel) and checks x-line-signature,
+# the base64 HMAC-SHA256 of the body with the channel secret.
+id: line
+name: LINE Messaging
+version: 1.0.0
+homepage: https://developers.line.biz/en/reference/messaging-api/
+description: Push, reply, multicast and broadcast messages, read profiles and set the webhook of a LINE Official Account, and react to the messages it gets.
+icon: hero-chat-bubble-oval-left
+logo: |-
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><rect width="24" height="24" rx="5" fill="#FFFFFF"/><svg x="3.00" y="3.00" width="18.00" height="18.00" viewBox="0 0 24 24"><path d="M19.365 9.863c.349 0 .63.285.63.631 0 .345-.281.63-.63.63H17.61v1.125h1.755c.349 0 .63.283.63.63 0 .344-.281.629-.63.629h-2.386c-.345 0-.627-.285-.627-.629V8.108c0-.345.282-.63.63-.63h2.386c.346 0 .627.285.627.63 0 .349-.281.63-.63.63H17.61v1.125h1.755zm-3.855 3.016c0 .27-.174.51-.432.596-.064.021-.133.031-.199.031-.211 0-.391-.09-.51-.25l-2.443-3.317v2.94c0 .344-.279.629-.631.629-.346 0-.626-.285-.626-.629V8.108c0-.27.173-.51.43-.595.06-.023.136-.033.194-.033.195 0 .375.104.495.254l2.462 3.33V8.108c0-.345.282-.63.63-.63.345 0 .63.285.63.63v4.771zm-5.741 0c0 .344-.282.629-.631.629-.345 0-.627-.285-.627-.629V8.108c0-.345.282-.63.63-.63.346 0 .628.285.628.63v4.771zm-2.466.629H4.917c-.345 0-.63-.285-.63-.629V8.108c0-.345.285-.63.63-.63.348 0 .63.285.63.63v4.141h1.756c.348 0 .629.283.629.63 0 .344-.282.629-.629.629M24 10.314C24 4.943 18.615.572 12 .572S0 4.943 0 10.314c0 4.811 4.27 8.842 10.035 9.608.391.082.923.258 1.058.59.12.301.079.766.038 1.08l-.164 1.02c-.045.301-.24 1.186 1.049.645 1.291-.539 6.916-4.078 9.436-6.975C23.176 14.393 24 12.458 24 10.314"/></svg></svg>
+category: messaging
+base_url: https://api.line.me/v2/bot/
+credential:
+  label: LINE channel
+  fields:
+    - {name: token, label: Channel access token, secret: true, required: true, description: LINE Developers › your channel › Messaging API.}
+    - {name: channel_secret, label: Channel secret, secret: true, required: true, description: "Basic settings, to check webhook calls."}
+  auth:
+    type: bearer
+    token: "{{credential.token}}"
+errors:
+  message_path: message
+triggers:
+  - name: Event
+    description: Starts the flow when the account gets a message, a follow, an unfollow or a postback. Sets the channel's one webhook.
+    webhook:
+      register:
+        request: {method: PUT, path: channel/webhook/endpoint, body: {endpoint: "{{webhook.url}}"}}
+      signature:
+        header: x-line-signature
+        secret: "{{credential.channel_secret}}"
+        encoding: base64
+      output: {path: events}
+actions:
+  - name: Push Message
+    resource: Message
+    description: Sends a text to a user, group or room.
+    fields:
+      - {name: to, label: To, required: true, description: A user, group or room ID.}
+      - {name: text, label: Text, type: textarea, required: true, default: "{{result}}"}
+      - {name: notification_disabled, label: Send silently, type: boolean}
+    request: {method: POST, path: message/push, body: {to: "{{fields.to}}", messages: [{type: text, text: "{{fields.text}}"}], notificationDisabled: "{{fields.notification_disabled}}"}}
+  - name: Reply Message
+    resource: Message
+    description: Replies to an event with its reply token, free of charge, within a minute.
+    fields:
+      - {name: reply_token, label: Reply token, required: true}
+      - {name: text, label: Text, type: textarea, required: true}
+    request: {method: POST, path: message/reply, body: {replyToken: "{{fields.reply_token}}", messages: [{type: text, text: "{{fields.text}}"}]}}
+  - name: Push Image
+    resource: Message
+    description: Sends an image by its HTTPS URL.
+    fields:
+      - {name: to, label: To, required: true}
+      - {name: url, label: Image URL, required: true}
+      - {name: preview_url, label: Preview URL, description: Empty to use the image.}
+    request: {method: POST, path: message/push, body: {to: "{{fields.to}}", messages: [{type: image, originalContentUrl: "{{fields.url}}", previewImageUrl: "{{fields.preview_url}}"}]}}
+  - name: Push Messages
+    resource: Message
+    description: Sends up to five messages of any type, as LINE JSON.
+    fields:
+      - {name: to, label: To, required: true}
+      - {name: messages, label: Messages, type: json, required: true, default: '[{"type": "text", "text": "Hi"}]'}
+    request: {method: POST, path: message/push, body: {to: "{{fields.to}}", messages: "{{fields.messages}}"}}
+  - name: Multicast Message
+    resource: Message
+    description: Sends a text to several users at once.
+    fields:
+      - {name: to, label: To, required: true, description: User IDs with commas, up to 500.}
+      - {name: text, label: Text, type: textarea, required: true}
+    request: {method: POST, path: message/multicast, body: {to: {_each: "{{fields.to}}", _value: "{{item}}"}, messages: [{type: text, text: "{{fields.text}}"}]}}
+  - name: Broadcast Message
+    resource: Message
+    description: Sends a text to every friend of the account.
+    fields:
+      - {name: text, label: Text, type: textarea, required: true}
+    request: {method: POST, path: message/broadcast, body: {messages: [{type: text, text: "{{fields.text}}"}]}}
+  - name: Get Message Content
+    resource: Message
+    description: Downloads the image, video, audio or file a user sent.
+    fields:
+      - {name: message_id, label: Message ID, required: true}
+    request: {base_url: "https://api-data.line.me/v2/bot/", method: GET, path: "message/{{fields.message_id}}/content"}
+    output: {file: true}
+  - name: Get Quota
+    resource: Message
+    description: Reads how many messages the account may send this month, and how many it sent.
+    request: {method: GET, path: message/quota/consumption}
+  - name: Get Profile
+    resource: User
+    description: Reads the name, picture and status of a user who added the account.
+    fields:
+      - {name: user_id, label: User ID, required: true}
+    request: {method: GET, path: "profile/{{fields.user_id}}"}
+  - name: Get Group Summary
+    resource: Group
+    description: Reads the name and picture of a group.
+    fields:
+      - {name: group_id, label: Group ID, required: true}
+    request: {method: GET, path: "group/{{fields.group_id}}/summary"}
+  - name: Leave Group
+    resource: Group
+    description: Makes the account leave a group.
+    fields:
+      - {name: group_id, label: Group ID, required: true}
+    request: {method: POST, path: "group/{{fields.group_id}}/leave"}
+  - name: Get Bot Info
+    resource: Account
+    description: Reads the name, ID and picture of the account.
+    request: {method: GET, path: info}
+
+i18n:
+  pt-BR:
+    description: "Envie, responda, faça multicast e broadcast de mensagens, leia perfis e configure o webhook de uma conta oficial do LINE, e reaja às mensagens que ela recebe."
+    triggers:
+      Event: {name: "Evento", description: "Inicia o fluxo quando a conta recebe uma mensagem, um follow, um unfollow ou um postback. Ocupa o único webhook do canal."}
+    actions:
+      Push Message: {name: "Enviar mensagem", description: "Envia um texto para um usuário, grupo ou sala.", fields: {to: "Para", text: "Texto", notification_disabled: "Enviar sem notificar"}}
+      Reply Message: {name: "Responder mensagem", description: "Responde a um evento com o reply token, sem custo, em até um minuto.", fields: {reply_token: "Reply token", text: "Texto"}}
+      Push Image: {name: "Enviar imagem", description: "Envia uma imagem pela URL HTTPS.", fields: {to: "Para", url: "URL da imagem", preview_url: "URL da prévia"}}
+      Push Messages: {name: "Enviar mensagens", description: "Envia até cinco mensagens de qualquer tipo, em JSON do LINE.", fields: {to: "Para", messages: "Mensagens"}}
+      Multicast Message: {name: "Enviar para vários", description: "Envia um texto para vários usuários de uma vez.", fields: {to: "Para", text: "Texto"}}
+      Broadcast Message: {name: "Enviar para todos", description: "Envia um texto para todos os amigos da conta.", fields: {text: "Texto"}}
+      Get Message Content: {name: "Baixar conteúdo da mensagem", description: "Baixa a imagem, vídeo, áudio ou arquivo que um usuário enviou.", fields: {message_id: "ID da mensagem"}}
+      Get Quota: {name: "Ler cota", description: "Lê quantas mensagens a conta pode enviar no mês e quantas enviou."}
+      Get Profile: {name: "Ler perfil", description: "Lê o nome, a foto e o status de um usuário que adicionou a conta.", fields: {user_id: "ID do usuário"}}
+      Get Group Summary: {name: "Ler grupo", description: "Lê o nome e a foto de um grupo.", fields: {group_id: "ID do grupo"}}
+      Leave Group: {name: "Sair do grupo", description: "Faz a conta sair de um grupo.", fields: {group_id: "ID do grupo"}}
+      Get Bot Info: {name: "Ler conta", description: "Lê o nome, o ID e a foto da conta."}
