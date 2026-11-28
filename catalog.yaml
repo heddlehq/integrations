@@ -459,7 +459,7 @@ integrations:
   - {id: campaign_monitor, name: Campaign Monitor, category: marketing, phase: 3, origin: extra, auth: basic, kind: manifest, status: draft}
   - {id: constant_contact, name: Constant Contact, category: marketing, phase: 3, origin: extra, auth: oauth2, kind: manifest, status: planned}
   - {id: customer_io, name: Customer.io, category: marketing, phase: 3, origin: n8n, auth: bearer, n8n: CustomerIo, kind: manifest, status: planned}
-  - {id: drip, name: Drip, category: marketing, phase: 3, origin: extra, auth: basic, kind: manifest, status: planned}
+  - {id: drip, name: Drip, category: marketing, phase: 3, origin: extra, auth: basic, kind: manifest, status: draft}
   - {id: egoi, name: E-goi, category: marketing, phase: 3, origin: n8n, auth: header, n8n: Egoi, kind: manifest, status: planned}
   - {id: emelia, name: Emelia, category: marketing, phase: 3, origin: n8n, auth: header, n8n: Emelia, kind: manifest, status: planned}
   - {id: getresponse, name: GetResponse, category: marketing, phase: 3, origin: n8n, auth: header, n8n: GetResponse, kind: manifest, status: planned}
@@ -506,7 +506,7 @@ integrations:
   - {id: line, name: LINE Messaging, category: messaging, phase: 3, origin: n8n, auth: bearer, n8n: Line, kind: manifest, status: draft}
   - {id: mocean, name: Mocean, category: messaging, phase: 3, origin: n8n, auth: query, n8n: Mocean, kind: manifest, status: planned}
   - {id: msg91, name: MSG91, category: messaging, phase: 3, origin: n8n, auth: header, n8n: Msg91, kind: manifest, status: planned}
-  - {id: onesignal, name: OneSignal, category: messaging, phase: 3, origin: extra, auth: header, kind: manifest, status: planned}
+  - {id: onesignal, name: OneSignal, category: messaging, phase: 3, origin: extra, auth: header, kind: manifest, status: draft}
   - {id: plivo, name: Plivo, category: messaging, phase: 3, origin: extra, auth: basic, kind: manifest, status: planned}
   - {id: pushbullet, name: Pushbullet, category: messaging, phase: 3, origin: n8n, auth: header, n8n: Pushbullet, kind: manifest, status: draft}
   - {id: pushcut, name: Pushcut, category: messaging, phase: 3, origin: n8n, auth: header, n8n: Pushcut, kind: manifest, status: planned}
@@ -515,7 +515,7 @@ integrations:
   - {id: rabbitmq, name: RabbitMQ, category: messaging, phase: 3, origin: n8n, auth: basic, n8n: RabbitMQ, kind: manifest, status: draft}
   - {id: seven, name: seven (sms77), category: messaging, phase: 3, origin: n8n, auth: header, n8n: Sms77, kind: manifest, status: planned}
   - {id: sinch, name: Sinch, category: messaging, phase: 3, origin: extra, auth: bearer, kind: manifest, status: planned}
-  - {id: telnyx, name: Telnyx, category: messaging, phase: 3, origin: extra, auth: bearer, kind: manifest, status: planned}
+  - {id: telnyx, name: Telnyx, category: messaging, phase: 3, origin: extra, auth: bearer, kind: manifest, status: draft}
   - {id: vonage, name: Vonage, category: messaging, phase: 3, origin: n8n, auth: basic, n8n: Vonage, kind: manifest, status: draft}
   - {id: better_stack, name: Better Stack, category: monitoring, phase: 3, origin: extra, auth: bearer, kind: manifest, status: draft}
   - {id: datadog, name: Datadog, category: monitoring, phase: 3, origin: extra, auth: header, kind: manifest, status: draft}
@@ -531,7 +531,7 @@ integrations:
   - {id: uptimerobot, name: UptimeRobot, category: monitoring, phase: 3, origin: n8n, auth: body, n8n: UptimeRobot, kind: manifest, status: planned}
   - {id: adyen, name: Adyen, category: payments, phase: 3, origin: extra, auth: header, kind: manifest, status: draft}
   - {id: braintree, name: Braintree, category: payments, phase: 3, origin: extra, auth: basic, kind: package, lib: {name: braintree, version: 0.17.0, released: 2026-07-08}, status: planned}
-  - {id: chargebee, name: Chargebee, category: payments, phase: 3, origin: n8n, auth: basic, n8n: Chargebee, host: true, kind: package, lib: {name: chargebeex, version: 0.10.3, released: 2026-11-05}, status: planned}
+  - {id: chargebee, name: Chargebee, category: payments, phase: 3, origin: n8n, auth: basic, n8n: Chargebee, host: true, kind: manifest, status: draft}
   - {id: gocardless, name: GoCardless, category: payments, phase: 3, origin: extra, auth: bearer, kind: manifest, status: planned}
   - {id: lemon_squeezy, name: Lemon Squeezy, category: payments, phase: 3, origin: extra, auth: bearer, kind: manifest, status: draft}
   - {id: mollie, name: Mollie, category: payments, phase: 3, origin: extra, auth: bearer, kind: manifest, status: planned}
@@ -554,14 +554,14 @@ integrations:
   - {id: basecamp, name: Basecamp, category: project, phase: 3, origin: extra, auth: oauth2, kind: manifest, status: draft}
   - {id: canny, name: Canny, category: project, phase: 3, origin: extra, auth: body, kind: manifest, status: planned}
   - {id: microsoft_planner, name: Microsoft Planner, category: project, phase: 3, origin: extra, auth: oauth2, kind: manifest, status: planned}
-  - {id: productboard, name: Productboard, category: project, phase: 3, origin: extra, auth: bearer, kind: manifest, status: planned}
+  - {id: productboard, name: Productboard, category: project, phase: 3, origin: extra, auth: bearer, kind: manifest, status: draft}
   - {id: shortcut, name: Shortcut, category: project, phase: 3, origin: extra, auth: header, kind: manifest, status: draft}
   - {id: smartsheet, name: Smartsheet, category: project, phase: 3, origin: extra, auth: bearer, kind: manifest, status: planned}
   - {id: taiga, name: Taiga, category: project, phase: 3, origin: n8n, auth: login, n8n: Taiga, host: true, kind: manifest, status: planned}
   - {id: teamwork, name: Teamwork.com, category: project, phase: 3, origin: extra, auth: basic, host: true, kind: manifest, status: planned}
   - {id: wekan, name: Wekan, category: project, phase: 3, origin: n8n, auth: login, n8n: Wekan, host: true, kind: manifest, status: planned}
   - {id: wrike, name: Wrike, category: project, phase: 3, origin: extra, auth: oauth2, kind: manifest, status: planned}
-  - {id: youtrack, name: YouTrack, category: project, phase: 3, origin: extra, auth: bearer, host: true, kind: manifest, status: planned}
+  - {id: youtrack, name: YouTrack, category: project, phase: 3, origin: extra, auth: bearer, host: true, kind: manifest, status: draft}
   - {id: zoho_projects, name: Zoho Projects, category: project, phase: 3, origin: extra, auth: oauth2, host: true, kind: manifest, status: planned}
   - {id: gong, name: Gong, category: sales, phase: 3, origin: n8n, auth: basic, n8n: Gong, kind: manifest, status: planned}
   - {id: outreach, name: Outreach, category: sales, phase: 3, origin: extra, auth: oauth2, kind: manifest, status: planned}

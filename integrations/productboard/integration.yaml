@@ -1,0 +1,100 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/heddlehq/Bobbin/main/priv/integration.schema.json
+#
+# Productboard API v1 with an access token: notes, features, components
+# and products.
+id: productboard
+name: Productboard
+version: 1.0.0
+homepage: https://developer.productboard.com/reference
+description: Create notes from customer feedback, list, read, create and update features, and list components and products on Productboard.
+icon: hero-light-bulb
+logo: |-
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><rect width="24" height="24" rx="5" fill="#FFFFFF"/><svg x="3.00" y="6.09" width="18.00" height="11.81" viewBox="0 0 256 168"><g> <polygon fill="#FF2638" points="85.326959 83.9967251 170.653918 167.99345 0 167.99345"></polygon> <polygon fill="#FFC600" points="0 0 85.326959 83.9967251 170.653918 0"></polygon> <polygon fill="#0079F2" points="85.3406727 83.9967251 170.667632 167.99345 255.994591 83.9967251 170.667632 0"></polygon> </g></svg></svg>
+category: project
+base_url: https://api.productboard.com/
+headers:
+  X-Version: "1"
+credential:
+  label: Productboard
+  fields:
+    - {name: token, label: Access token, secret: true, required: true}
+  auth:
+    type: bearer
+    token: "{{credential.token}}"
+  test: {method: GET, path: products}
+errors:
+  message_path: errors.0.detail
+actions:
+  - name: Create Note
+    resource: Note
+    description: Adds a piece of feedback as a note.
+    fields:
+      - {name: title, label: Title, required: true}
+      - {name: content, label: Content, type: textarea, required: true}
+      - {name: customer_email, label: Customer email}
+      - {name: tags, label: Tags, type: json}
+      - {name: source_url, label: Source URL}
+    request: {method: POST, path: notes, body: {title: "{{fields.title}}", content: "{{fields.content}}", customer_email: "{{fields.customer_email}}", tags: "{{fields.tags}}", display_url: "{{fields.source_url}}"}}
+    output: {path: data}
+  - name: List Notes
+    resource: Note
+    description: Lists notes, newest first.
+    fields:
+      - {name: term, label: Search}
+      - {name: limit, label: Limit, type: number, default: 50}
+    request: {method: GET, path: notes, query: {term: "{{fields.term}}", pageLimit: "{{fields.limit}}"}}
+    output: {path: data}
+  - name: List Features
+    resource: Feature
+    description: Lists features.
+    request: {method: GET, path: features}
+    output: {path: data}
+  - name: Get Feature
+    resource: Feature
+    description: Reads a feature.
+    fields:
+      - {name: id, label: Feature ID, required: true}
+    request: {method: GET, path: "features/{{fields.id}}"}
+    output: {path: data}
+  - name: Create Feature
+    resource: Feature
+    description: Creates a feature under a component.
+    fields:
+      - {name: name, label: Name, required: true}
+      - {name: description, label: Description, type: textarea}
+      - {name: parent_id, label: Component ID, required: true}
+    request: {method: POST, path: features, body: {data: {name: "{{fields.name}}", description: "{{fields.description}}", type: feature, parent: {component: {id: "{{fields.parent_id}}"}}}}}
+    output: {path: data}
+  - name: Update Feature
+    resource: Feature
+    description: Changes the name, description or status of a feature.
+    fields:
+      - {name: id, label: Feature ID, required: true}
+      - {name: name, label: Name}
+      - {name: description, label: Description, type: textarea}
+      - {name: status_name, label: Status name}
+    request: {method: PATCH, path: "features/{{fields.id}}", body: {data: {name: "{{fields.name}}", description: "{{fields.description}}", status: {name: "{{fields.status_name}}"}}}}
+    output: {path: data}
+  - name: List Components
+    resource: Component
+    description: Lists components.
+    request: {method: GET, path: components}
+    output: {path: data}
+  - name: List Products
+    resource: Product
+    description: Lists products.
+    request: {method: GET, path: products}
+    output: {path: data}
+
+i18n:
+  pt-BR:
+    description: "Crie notas a partir de feedback de clientes, liste, leia, crie e atualize features e liste componentes e produtos no Productboard."
+    actions:
+      Create Note: {name: "Criar nota", description: "Adiciona um feedback como nota.", fields: {title: "Título", content: "Conteúdo", customer_email: "Email do cliente", tags: "Tags", source_url: "URL de origem"}}
+      List Notes: {name: "Listar notas", description: "Lista notas, das mais novas para as mais antigas.", fields: {term: "Busca", limit: "Limite"}}
+      List Features: {name: "Listar features", description: "Lista features."}
+      Get Feature: {name: "Ler feature", description: "Lê uma feature.", fields: {id: "ID da feature"}}
+      Create Feature: {name: "Criar feature", description: "Cria uma feature dentro de um componente.", fields: {name: "Nome", description: "Descrição", parent_id: "ID do componente"}}
+      Update Feature: {name: "Atualizar feature", description: "Muda o nome, a descrição ou o status de uma feature.", fields: {id: "ID da feature", name: "Nome", description: "Descrição", status_name: "Nome do status"}}
+      List Components: {name: "Listar componentes", description: "Lista componentes."}
+      List Products: {name: "Listar produtos", description: "Lista produtos."}
