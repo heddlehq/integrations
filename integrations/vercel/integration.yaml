@@ -1,0 +1,173 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/heddlehq/Bobbin/main/priv/integration.schema.json
+#
+# Vercel REST API with a bearer access token; a team's ID goes in teamId on every call
+# when the token is for a team. The trigger registers an account webhook, whose secret
+# signs each call in x-vercel-signature (HMAC-SHA1 of the body, hex).
+id: vercel
+name: Vercel
+version: 1.0.0
+homepage: https://vercel.com/docs/rest-api
+description: Redeploy, read, cancel and delete deployments, manage environment variables and domains of projects, and react to deployment events on Vercel.
+icon: hero-rocket-launch
+logo: |-
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><rect width="24" height="24" rx="5" fill="#FFFFFF"/><svg x="3.00" y="3.00" width="18.00" height="18.00" viewBox="0 0 24 24"><path d="m12 1.608 12 20.784H0Z"/></svg></svg>
+category: devops
+base_url: https://api.vercel.com/
+credential:
+  label: Vercel
+  fields:
+    - {name: token, label: Access token, secret: true, required: true, description: Account Settings › Tokens.}
+    - {name: team_id, label: Team ID, description: "Team Settings › General, when the token is for a team."}
+  auth:
+    type: bearer
+    token: "{{credential.token}}"
+errors:
+  message_path: error.message
+triggers:
+  - name: Deployment Event
+    description: Starts the flow when a deployment is created, succeeds, fails, is canceled or promoted, by the events you pick.
+    fields:
+      - {name: events, label: Events, default: "deployment.succeeded,deployment.error", description: "With commas: deployment.created, deployment.succeeded, deployment.ready, deployment.error, deployment.canceled, deployment.promoted, project.created, project.removed."}
+      - {name: project_id, label: Project ID, description: Empty for all.}
+    webhook:
+      register:
+        request: {method: POST, path: v1/webhooks, query: {teamId: "{{credential.team_id}}"}, body: {url: "{{webhook.url}}", events: {_each: "{{fields.events}}", _value: "{{item}}"}, projectIds: {_each: "{{fields.project_id}}", _value: "{{item}}"}}}
+        id_path: id
+        secret_path: secret
+      unregister:
+        request: {method: DELETE, path: "v1/webhooks/{{webhook.id}}", query: {teamId: "{{credential.team_id}}"}}
+      signature:
+        header: x-vercel-signature
+        secret: "{{webhook.secret}}"
+        algorithm: sha1
+actions:
+  - name: List Projects
+    resource: Project
+    description: Lists the projects.
+    fields:
+      - {name: search, label: Search}
+    request: {method: GET, path: v9/projects, query: {teamId: "{{credential.team_id}}", search: "{{fields.search}}"}}
+    output: {path: projects}
+  - name: Get Project
+    resource: Project
+    description: Reads a project.
+    fields:
+      - {name: project, label: Project, required: true, description: Its ID or name.}
+    request: {method: GET, path: "v9/projects/{{fields.project}}", query: {teamId: "{{credential.team_id}}"}}
+  - name: List Deployments
+    resource: Deployment
+    description: Lists deployments, newest first, by project, state and target.
+    fields:
+      - {name: project_id, label: Project ID}
+      - {name: state, label: State, type: select, options: [{label: Ready, value: READY}, {label: Building, value: BUILDING}, {label: Error, value: ERROR}, {label: Canceled, value: CANCELED}, {label: Queued, value: QUEUED}]}
+      - {name: target, label: Target, type: select, options: [{label: Production, value: production}, {label: Preview, value: preview}]}
+      - {name: limit, label: Limit, type: number, default: 20}
+    request: {method: GET, path: v6/deployments, query: {teamId: "{{credential.team_id}}", projectId: "{{fields.project_id}}", state: "{{fields.state}}", target: "{{fields.target}}", limit: "{{fields.limit}}"}}
+    output: {path: deployments}
+  - name: Get Deployment
+    resource: Deployment
+    description: Reads a deployment by its ID or URL.
+    fields:
+      - {name: id, label: Deployment ID or URL, required: true}
+    request: {method: GET, path: "v13/deployments/{{fields.id}}", query: {teamId: "{{credential.team_id}}"}}
+  - name: Redeploy
+    resource: Deployment
+    description: Deploys again what an earlier deployment deployed, to preview or production.
+    fields:
+      - {name: deployment_id, label: Deployment ID, required: true}
+      - {name: name, label: Project name, required: true}
+      - {name: target, label: Target, type: select, options: [{label: Production, value: production}, {label: Preview, value: preview}]}
+    request: {method: POST, path: v13/deployments, query: {teamId: "{{credential.team_id}}"}, body: {deploymentId: "{{fields.deployment_id}}", name: "{{fields.name}}", target: "{{fields.target}}"}}
+  - name: Cancel Deployment
+    resource: Deployment
+    description: Cancels a deployment that is still building.
+    fields:
+      - {name: id, label: Deployment ID, required: true}
+    request: {method: PATCH, path: "v12/deployments/{{fields.id}}/cancel", query: {teamId: "{{credential.team_id}}"}}
+  - name: Delete Deployment
+    resource: Deployment
+    description: Deletes a deployment.
+    fields:
+      - {name: id, label: Deployment ID, required: true}
+    request: {method: DELETE, path: "v13/deployments/{{fields.id}}", query: {teamId: "{{credential.team_id}}"}}
+  - name: Promote Deployment
+    resource: Deployment
+    description: Makes a deployment the production one of its project.
+    fields:
+      - {name: project, label: Project ID, required: true}
+      - {name: id, label: Deployment ID, required: true}
+    request: {method: POST, path: "v10/projects/{{fields.project}}/promote/{{fields.id}}", query: {teamId: "{{credential.team_id}}"}}
+  - name: List Environment Variables
+    resource: Environment variable
+    description: Lists the environment variables of a project.
+    fields:
+      - {name: project, label: Project, required: true, description: Its ID or name.}
+      - {name: decrypt, label: With values, type: boolean}
+    request: {method: GET, path: "v10/projects/{{fields.project}}/env", query: {teamId: "{{credential.team_id}}", decrypt: "{{fields.decrypt}}"}}
+    output: {path: envs}
+  - name: Create Environment Variable
+    resource: Environment variable
+    description: Adds an environment variable to a project, or replaces it.
+    fields:
+      - {name: project, label: Project, required: true}
+      - {name: key, label: Name, required: true}
+      - {name: value, label: Value, required: true, secret: true}
+      - {name: target, label: Environments, required: true, default: "production,preview,development", description: With commas.}
+      - {name: type, label: Type, type: select, default: encrypted, options: [{label: Encrypted, value: encrypted}, {label: Sensitive, value: sensitive}, {label: Plain, value: plain}]}
+    request: {method: POST, path: "v10/projects/{{fields.project}}/env", query: {teamId: "{{credential.team_id}}", upsert: "true"}, body: {key: "{{fields.key}}", value: "{{fields.value}}", target: {_each: "{{fields.target}}", _value: "{{item}}"}, type: "{{fields.type}}"}}
+  - name: Delete Environment Variable
+    resource: Environment variable
+    description: Removes an environment variable from a project.
+    fields:
+      - {name: project, label: Project, required: true}
+      - {name: env_id, label: Variable ID, required: true}
+    request: {method: DELETE, path: "v9/projects/{{fields.project}}/env/{{fields.env_id}}", query: {teamId: "{{credential.team_id}}"}}
+  - name: List Domains
+    resource: Domain
+    description: Lists the domains of a project.
+    fields:
+      - {name: project, label: Project, required: true}
+    request: {method: GET, path: "v9/projects/{{fields.project}}/domains", query: {teamId: "{{credential.team_id}}"}}
+    output: {path: domains}
+  - name: Add Domain
+    resource: Domain
+    description: Adds a domain to a project.
+    fields:
+      - {name: project, label: Project, required: true}
+      - {name: name, label: Domain, required: true}
+      - {name: redirect, label: Redirect to}
+    request: {method: POST, path: "v10/projects/{{fields.project}}/domains", query: {teamId: "{{credential.team_id}}"}, body: {name: "{{fields.name}}", redirect: "{{fields.redirect}}"}}
+  - name: Remove Domain
+    resource: Domain
+    description: Removes a domain from a project.
+    fields:
+      - {name: project, label: Project, required: true}
+      - {name: name, label: Domain, required: true}
+    request: {method: DELETE, path: "v9/projects/{{fields.project}}/domains/{{fields.name}}", query: {teamId: "{{credential.team_id}}"}}
+  - name: Get User
+    resource: Account
+    description: Reads the user of the token.
+    request: {method: GET, path: v2/user}
+    output: {path: user}
+
+i18n:
+  pt-BR:
+    description: "Refaça, leia, cancele e exclua deployments, gerencie variáveis de ambiente e domínios dos projetos e reaja a eventos de deployment na Vercel."
+    triggers:
+      Deployment Event: {name: "Evento de deployment", description: "Inicia o fluxo quando um deployment é criado, dá certo, falha, é cancelado ou promovido, pelos eventos que você escolher.", fields: {events: "Eventos", project_id: "ID do projeto"}}
+    actions:
+      List Projects: {name: "Listar projetos", description: "Lista os projetos.", fields: {search: "Busca"}}
+      Get Project: {name: "Ler projeto", description: "Lê um projeto.", fields: {project: "Projeto"}}
+      List Deployments: {name: "Listar deployments", description: "Lista os deployments, dos mais novos aos mais antigos, por projeto, estado e destino.", fields: {project_id: "ID do projeto", state: "Estado", target: "Destino", limit: "Limite"}}
+      Get Deployment: {name: "Ler deployment", description: "Lê um deployment pelo ID ou URL.", fields: {id: "ID ou URL do deployment"}}
+      Redeploy: {name: "Refazer deployment", description: "Faz de novo o deploy do que um deployment anterior publicou, em preview ou produção.", fields: {deployment_id: "ID do deployment", name: "Nome do projeto", target: "Destino"}}
+      Cancel Deployment: {name: "Cancelar deployment", description: "Cancela um deployment que ainda está em build.", fields: {id: "ID do deployment"}}
+      Delete Deployment: {name: "Excluir deployment", description: "Exclui um deployment.", fields: {id: "ID do deployment"}}
+      Promote Deployment: {name: "Promover deployment", description: "Torna um deployment o de produção do projeto.", fields: {project: "ID do projeto", id: "ID do deployment"}}
+      List Environment Variables: {name: "Listar variáveis de ambiente", description: "Lista as variáveis de ambiente de um projeto.", fields: {project: "Projeto", decrypt: "Com valores"}}
+      Create Environment Variable: {name: "Criar variável de ambiente", description: "Adiciona uma variável de ambiente a um projeto, ou a substitui.", fields: {project: "Projeto", key: "Nome", value: "Valor", target: "Ambientes", type: "Tipo"}}
+      Delete Environment Variable: {name: "Excluir variável de ambiente", description: "Remove uma variável de ambiente de um projeto.", fields: {project: "Projeto", env_id: "ID da variável"}}
+      List Domains: {name: "Listar domínios", description: "Lista os domínios de um projeto.", fields: {project: "Projeto"}}
+      Add Domain: {name: "Adicionar domínio", description: "Adiciona um domínio a um projeto.", fields: {project: "Projeto", name: "Domínio", redirect: "Redirecionar para"}}
+      Remove Domain: {name: "Remover domínio", description: "Remove um domínio de um projeto.", fields: {project: "Projeto", name: "Domínio"}}
+      Get User: {name: "Ler usuário", description: "Lê o usuário do token."}

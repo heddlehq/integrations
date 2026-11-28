@@ -1,0 +1,152 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/heddlehq/Bobbin/main/priv/integration.schema.json
+#
+# Netlify API v1 with a bearer personal access token. The trigger adds an outgoing URL
+# hook on a site for a deploy or form event and removes it after.
+id: netlify
+name: Netlify
+version: 1.0.0
+homepage: https://open-api.netlify.com
+description: Trigger builds, read, cancel and roll back deploys, read form submissions and react to deploys and form submissions on Netlify.
+icon: hero-globe-alt
+logo: |-
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><rect width="24" height="24" rx="5" fill="#FFFFFF"/><svg x="3.00" y="3.00" width="18.00" height="18.00" viewBox="0 0 24 24"><path d="m9.793 12.405 10.299 3.13c.347.106.561.053.775-.161l2.943-2.916a.616.616 0 0 0 0-.91l-2.943-2.915c-.214-.214-.428-.268-.776-.161l-10.298 3.13c-.428.133-.428.668 0 .802m-1.846 1.391L7.92 19.36c0 .562.107.855.374 1.123l3.29 3.316c.268.268.589.268.83 0l2.835-2.835c.268-.267.268-.562 0-.83l-6.607-6.606c-.294-.295-.695-.134-.695.267m0-3.585c-.027.402.401.562.696.268l6.607-6.607c.267-.268.267-.589 0-.83L12.415.18c-.24-.24-.562-.24-.83 0l-3.29 3.317c-.267.267-.374.481-.374.83zm-4.092 5.03c-.268.268-.562.268-.83 0L.19 12.405c-.267-.24-.267-.562 0-.83L3.025 8.74c.268-.267.562-.267.83 0l2.835 2.835c.267.268.267.589 0 .83z"/></svg></svg>
+category: devops
+base_url: https://api.netlify.com/api/v1/
+credential:
+  label: Netlify
+  fields:
+    - {name: token, label: Personal access token, secret: true, required: true, description: User settings › Applications › Personal access tokens.}
+  auth:
+    type: bearer
+    token: "{{credential.token}}"
+errors:
+  message_path: message
+triggers:
+  - name: Site Event
+    description: Starts the flow when a deploy starts, succeeds, fails or is locked, or a form gets a submission, on a site.
+    fields:
+      - {name: site_id, label: Site, type: select, required: true, options_from: {request: {method: GET, path: sites}, label: name, value: id}}
+      - {name: event, label: Event, type: select, required: true, default: deploy_created, options: [{label: Deploy succeeded, value: deploy_created}, {label: Deploy started, value: deploy_building}, {label: Deploy failed, value: deploy_failed}, {label: Deploy locked, value: deploy_locked}, {label: Deploy unlocked, value: deploy_unlocked}, {label: Form submission, value: submission_created}]}
+    webhook:
+      register:
+        request: {method: POST, path: hooks, query: {site_id: "{{fields.site_id}}"}, body: {type: url, event: "{{fields.event}}", data: {url: "{{webhook.url}}"}}}
+        id_path: id
+      unregister:
+        request: {method: DELETE, path: "hooks/{{webhook.id}}"}
+actions:
+  - name: List Sites
+    resource: Site
+    description: Lists the sites of the account.
+    fields:
+      - {name: name, label: Name contains}
+    request: {method: GET, path: sites, query: {name: "{{fields.name}}"}}
+  - name: Get Site
+    resource: Site
+    description: Reads a site, with its URL and the published deploy.
+    fields:
+      - {name: site_id, label: Site, type: select, required: true, options_from: {request: {method: GET, path: sites}, label: name, value: id}}
+    request: {method: GET, path: "sites/{{fields.site_id}}"}
+  - name: Delete Site
+    resource: Site
+    description: Deletes a site.
+    fields:
+      - {name: site_id, label: Site, type: select, required: true, options_from: {request: {method: GET, path: sites}, label: name, value: id}}
+    request: {method: DELETE, path: "sites/{{fields.site_id}}"}
+  - name: Trigger Build
+    resource: Deploy
+    description: Starts a new build and deploy of a site from its repository.
+    fields:
+      - {name: site_id, label: Site, type: select, required: true, options_from: {request: {method: GET, path: sites}, label: name, value: id}}
+      - {name: clear_cache, label: Clear cache, type: boolean}
+      - {name: title, label: Title}
+    request: {method: POST, path: "sites/{{fields.site_id}}/builds", body: {clear_cache: "{{fields.clear_cache}}", title: "{{fields.title}}"}}
+  - name: List Deploys
+    resource: Deploy
+    description: Lists the deploys of a site, newest first.
+    fields:
+      - {name: site_id, label: Site, type: select, required: true, options_from: {request: {method: GET, path: sites}, label: name, value: id}}
+      - {name: state, label: State, type: select, options: [{label: Ready, value: ready}, {label: Building, value: building}, {label: Error, value: error}]}
+      - {name: per_page, label: Per page, type: number, default: 20}
+    request: {method: GET, path: "sites/{{fields.site_id}}/deploys", query: {state: "{{fields.state}}", per_page: "{{fields.per_page}}"}}
+  - name: Get Deploy
+    resource: Deploy
+    description: Reads a deploy, with its state and URL.
+    fields:
+      - {name: deploy_id, label: Deploy ID, required: true}
+    request: {method: GET, path: "deploys/{{fields.deploy_id}}"}
+  - name: Cancel Deploy
+    resource: Deploy
+    description: Cancels a deploy that is still building.
+    fields:
+      - {name: deploy_id, label: Deploy ID, required: true}
+    request: {method: POST, path: "deploys/{{fields.deploy_id}}/cancel"}
+  - name: Publish Deploy
+    resource: Deploy
+    description: Publishes an earlier deploy of a site again, rolling back to it.
+    fields:
+      - {name: site_id, label: Site, type: select, required: true, options_from: {request: {method: GET, path: sites}, label: name, value: id}}
+      - {name: deploy_id, label: Deploy ID, required: true}
+    request: {method: POST, path: "sites/{{fields.site_id}}/deploys/{{fields.deploy_id}}/restore"}
+  - name: Lock Deploy
+    resource: Deploy
+    description: Locks a deploy, so new deploys stop publishing on their own.
+    fields:
+      - {name: deploy_id, label: Deploy ID, required: true}
+    request: {method: POST, path: "deploys/{{fields.deploy_id}}/lock"}
+  - name: Unlock Deploy
+    resource: Deploy
+    description: Unlocks a deploy, so new deploys publish again.
+    fields:
+      - {name: deploy_id, label: Deploy ID, required: true}
+    request: {method: POST, path: "deploys/{{fields.deploy_id}}/unlock"}
+  - name: List Forms
+    resource: Form
+    description: Lists the forms of a site.
+    fields:
+      - {name: site_id, label: Site, type: select, required: true, options_from: {request: {method: GET, path: sites}, label: name, value: id}}
+    request: {method: GET, path: "sites/{{fields.site_id}}/forms"}
+  - name: List Form Submissions
+    resource: Form
+    description: Lists the submissions of a form, newest first.
+    fields:
+      - {name: form_id, label: Form ID, required: true}
+      - {name: per_page, label: Per page, type: number, default: 20}
+    request: {method: GET, path: "forms/{{fields.form_id}}/submissions", query: {per_page: "{{fields.per_page}}"}}
+  - name: Delete Submission
+    resource: Form
+    description: Deletes a form submission.
+    fields:
+      - {name: submission_id, label: Submission ID, required: true}
+    request: {method: DELETE, path: "submissions/{{fields.submission_id}}"}
+  - name: List Build Hooks
+    resource: Site
+    description: Lists the build hooks of a site.
+    fields:
+      - {name: site_id, label: Site, type: select, required: true, options_from: {request: {method: GET, path: sites}, label: name, value: id}}
+    request: {method: GET, path: "sites/{{fields.site_id}}/build_hooks"}
+  - name: Get User
+    resource: Account
+    description: Reads the user of the token.
+    request: {method: GET, path: user}
+
+i18n:
+  pt-BR:
+    description: "Dispare builds, leia, cancele e reverta deploys, leia envios de formulários e reaja a deploys e envios de formulário no Netlify."
+    triggers:
+      Site Event: {name: "Evento do site", description: "Inicia o fluxo quando um deploy começa, dá certo, falha ou é travado, ou um formulário recebe um envio, num site.", fields: {site_id: "Site", event: "Evento"}}
+    actions:
+      List Sites: {name: "Listar sites", description: "Lista os sites da conta.", fields: {name: "Nome contém"}}
+      Get Site: {name: "Ler site", description: "Lê um site, com a URL e o deploy publicado.", fields: {site_id: "Site"}}
+      Delete Site: {name: "Excluir site", description: "Exclui um site.", fields: {site_id: "Site"}}
+      Trigger Build: {name: "Disparar build", description: "Começa um novo build e deploy de um site a partir do repositório.", fields: {site_id: "Site", clear_cache: "Limpar cache", title: "Título"}}
+      List Deploys: {name: "Listar deploys", description: "Lista os deploys de um site, dos mais novos aos mais antigos.", fields: {site_id: "Site", state: "Estado", per_page: "Por página"}}
+      Get Deploy: {name: "Ler deploy", description: "Lê um deploy, com o estado e a URL.", fields: {deploy_id: "ID do deploy"}}
+      Cancel Deploy: {name: "Cancelar deploy", description: "Cancela um deploy que ainda está em build.", fields: {deploy_id: "ID do deploy"}}
+      Publish Deploy: {name: "Publicar deploy", description: "Publica de novo um deploy anterior de um site, voltando para ele.", fields: {site_id: "Site", deploy_id: "ID do deploy"}}
+      Lock Deploy: {name: "Travar deploy", description: "Trava um deploy, para que novos deploys não publiquem sozinhos.", fields: {deploy_id: "ID do deploy"}}
+      Unlock Deploy: {name: "Destravar deploy", description: "Destrava um deploy, para que novos deploys voltem a publicar.", fields: {deploy_id: "ID do deploy"}}
+      List Forms: {name: "Listar formulários", description: "Lista os formulários de um site.", fields: {site_id: "Site"}}
+      List Form Submissions: {name: "Listar envios", description: "Lista os envios de um formulário, dos mais novos aos mais antigos.", fields: {form_id: "ID do formulário", per_page: "Por página"}}
+      Delete Submission: {name: "Excluir envio", description: "Exclui um envio de formulário.", fields: {submission_id: "ID do envio"}}
+      List Build Hooks: {name: "Listar build hooks", description: "Lista os build hooks de um site.", fields: {site_id: "Site"}}
+      Get User: {name: "Ler usuário", description: "Lê o usuário do token."}
