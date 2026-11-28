@@ -1,0 +1,156 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/heddlehq/Bobbin/main/priv/integration.schema.json
+#
+# Gumroad API v2 with a bearer access token; writes go as form fields. The trigger
+# subscribes a resource (sale, refund, cancellation…) to the flow's URL.
+id: gumroad
+name: Gumroad
+version: 1.0.0
+homepage: https://gumroad.com/api
+description: Read sales and products, refund sales, verify and toggle license keys, and react to sales, refunds and cancellations on Gumroad.
+icon: hero-shopping-bag
+logo: |-
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><rect width="24" height="24" rx="5" fill="#FF90E8"/><svg x="3.00" y="3.00" width="18.00" height="18.00" viewBox="0 0 24 24"><path d="M12 0A12 12 0 0 0 0 12a12 12 0 0 0 12 12 12 12 0 0 0 12-12A12 12 0 0 0 12 0Zm-.007 5.12c4.48 0 5.995 3.025 6.064 4.744h-3.239c-.069-.962-.897-2.406-2.896-2.406-2.136 0-3.514 1.857-3.514 4.126 0 2.27 1.378 4.125 3.514 4.125 1.93 0 2.758-1.512 3.103-3.025h-3.103v-1.238h6.509v6.327h-2.855v-3.989c-.207 1.444-1.102 4.264-4.617 4.264-3.516 0-5.584-2.82-5.584-6.326 0-3.645 2.276-6.602 6.618-6.602z"/></svg></svg>
+category: ecommerce
+base_url: https://api.gumroad.com/v2/
+credential:
+  label: Gumroad
+  fields:
+    - {name: token, label: Access token, secret: true, required: true, description: Settings › Advanced › Applications › Generate access token.}
+  auth:
+    type: bearer
+    token: "{{credential.token}}"
+errors:
+  message_path: message
+triggers:
+  - name: Resource Event
+    description: Starts the flow on a sale, refund, dispute, cancellation or ended subscription.
+    fields:
+      - {name: resource, label: Event, type: select, required: true, default: sale, options: [{label: Sale, value: sale}, {label: Refund, value: refund}, {label: Dispute, value: dispute}, {label: Dispute won, value: dispute_won}, {label: Cancellation, value: cancellation}, {label: Subscription updated, value: subscription_updated}, {label: Subscription ended, value: subscription_ended}, {label: Subscription restarted, value: subscription_restarted}]}
+    webhook:
+      register:
+        request: {method: PUT, path: resource_subscriptions, body_type: form, body: {resource_name: "{{fields.resource}}", post_url: "{{webhook.url}}"}}
+        id_path: resource_subscription.id
+      unregister:
+        request: {method: DELETE, path: "resource_subscriptions/{{webhook.id}}"}
+actions:
+  - name: List Sales
+    resource: Sale
+    description: Lists sales, newest first, by product, email or date.
+    fields:
+      - {name: product_id, label: Product ID}
+      - {name: email, label: Email}
+      - {name: after, label: After, description: "YYYY-MM-DD"}
+      - {name: before, label: Before, description: "YYYY-MM-DD"}
+    request: {method: GET, path: sales, query: {product_id: "{{fields.product_id}}", email: "{{fields.email}}", after: "{{fields.after}}", before: "{{fields.before}}"}}
+    output: {path: sales}
+  - name: Get Sale
+    resource: Sale
+    description: Reads a sale.
+    fields:
+      - {name: id, label: Sale ID, required: true}
+    request: {method: GET, path: "sales/{{fields.id}}"}
+    output: {path: sale}
+  - name: Refund Sale
+    resource: Sale
+    description: Refunds a sale, in full or an amount in cents.
+    fields:
+      - {name: id, label: Sale ID, required: true}
+      - {name: amount_cents, label: Amount, type: number, description: In cents. Empty for all.}
+    request: {method: PUT, path: "sales/{{fields.id}}/refund", body_type: form, body: {amount_cents: "{{fields.amount_cents}}"}}
+    output: {path: sale}
+  - name: Mark Sale as Shipped
+    resource: Sale
+    description: Marks a physical sale as shipped, with a tracking link.
+    fields:
+      - {name: id, label: Sale ID, required: true}
+      - {name: tracking_url, label: Tracking URL}
+    request: {method: PUT, path: "sales/{{fields.id}}/mark_as_shipped", body_type: form, body: {tracking_url: "{{fields.tracking_url}}"}}
+    output: {path: sale}
+  - name: List Products
+    resource: Product
+    description: Lists your products.
+    request: {method: GET, path: products}
+    output: {path: products}
+  - name: Get Product
+    resource: Product
+    description: Reads a product.
+    fields:
+      - {name: id, label: Product ID, required: true}
+    request: {method: GET, path: "products/{{fields.id}}"}
+    output: {path: product}
+  - name: Enable Product
+    resource: Product
+    description: Publishes a product.
+    fields:
+      - {name: id, label: Product ID, required: true}
+    request: {method: PUT, path: "products/{{fields.id}}/enable"}
+    output: {path: product}
+  - name: Disable Product
+    resource: Product
+    description: Unpublishes a product.
+    fields:
+      - {name: id, label: Product ID, required: true}
+    request: {method: PUT, path: "products/{{fields.id}}/disable"}
+    output: {path: product}
+  - name: Delete Product
+    resource: Product
+    description: Deletes a product.
+    fields:
+      - {name: id, label: Product ID, required: true}
+    request: {method: DELETE, path: "products/{{fields.id}}"}
+  - name: List Subscribers
+    resource: Product
+    description: Lists the active subscribers of a product.
+    fields:
+      - {name: id, label: Product ID, required: true}
+      - {name: email, label: Email}
+    request: {method: GET, path: "products/{{fields.id}}/subscribers", query: {email: "{{fields.email}}"}}
+    output: {path: subscribers}
+  - name: Verify License
+    resource: License
+    description: Checks a license key of a product and returns its purchase; counts a use unless you say not to.
+    fields:
+      - {name: product_id, label: Product ID, required: true}
+      - {name: license_key, label: License key, required: true}
+      - {name: increment_uses_count, label: Count a use, type: select, default: "true", options: [{label: "Yes", value: "true"}, {label: "No", value: "false"}]}
+    request: {method: POST, path: licenses/verify, body_type: form, body: {product_id: "{{fields.product_id}}", license_key: "{{fields.license_key}}", increment_uses_count: "{{fields.increment_uses_count}}"}}
+  - name: Enable License
+    resource: License
+    description: Enables a license key.
+    fields:
+      - {name: product_id, label: Product ID, required: true}
+      - {name: license_key, label: License key, required: true}
+    request: {method: PUT, path: licenses/enable, body_type: form, body: {product_id: "{{fields.product_id}}", license_key: "{{fields.license_key}}"}}
+  - name: Disable License
+    resource: License
+    description: Disables a license key.
+    fields:
+      - {name: product_id, label: Product ID, required: true}
+      - {name: license_key, label: License key, required: true}
+    request: {method: PUT, path: licenses/disable, body_type: form, body: {product_id: "{{fields.product_id}}", license_key: "{{fields.license_key}}"}}
+  - name: Get User
+    resource: Account
+    description: Reads the user of the token.
+    request: {method: GET, path: user}
+    output: {path: user}
+
+i18n:
+  pt-BR:
+    description: "Leia vendas e produtos, reembolse vendas, verifique e ative ou desative chaves de licença, e reaja a vendas, reembolsos e cancelamentos no Gumroad."
+    triggers:
+      Resource Event: {name: "Evento", description: "Inicia o fluxo com uma venda, reembolso, disputa, cancelamento ou assinatura encerrada.", fields: {resource: "Evento"}}
+    actions:
+      List Sales: {name: "Listar vendas", description: "Lista as vendas, das mais novas às mais antigas, por produto, email ou data.", fields: {product_id: "ID do produto", email: "Email", after: "Depois de", before: "Antes de"}}
+      Get Sale: {name: "Ler venda", description: "Lê uma venda.", fields: {id: "ID da venda"}}
+      Refund Sale: {name: "Reembolsar venda", description: "Reembolsa uma venda, por inteiro ou um valor em centavos.", fields: {id: "ID da venda", amount_cents: "Valor"}}
+      Mark Sale as Shipped: {name: "Marcar como enviada", description: "Marca uma venda física como enviada, com link de rastreio.", fields: {id: "ID da venda", tracking_url: "URL de rastreio"}}
+      List Products: {name: "Listar produtos", description: "Lista seus produtos."}
+      Get Product: {name: "Ler produto", description: "Lê um produto.", fields: {id: "ID do produto"}}
+      Enable Product: {name: "Publicar produto", description: "Publica um produto.", fields: {id: "ID do produto"}}
+      Disable Product: {name: "Despublicar produto", description: "Tira um produto do ar.", fields: {id: "ID do produto"}}
+      Delete Product: {name: "Excluir produto", description: "Exclui um produto.", fields: {id: "ID do produto"}}
+      List Subscribers: {name: "Listar assinantes", description: "Lista os assinantes ativos de um produto.", fields: {id: "ID do produto", email: "Email"}}
+      Verify License: {name: "Verificar licença", description: "Verifica uma chave de licença de um produto e devolve a compra; conta um uso, a menos que você diga que não.", fields: {product_id: "ID do produto", license_key: "Chave de licença", increment_uses_count: "Contar um uso"}}
+      Enable License: {name: "Ativar licença", description: "Ativa uma chave de licença.", fields: {product_id: "ID do produto", license_key: "Chave de licença"}}
+      Disable License: {name: "Desativar licença", description: "Desativa uma chave de licença.", fields: {product_id: "ID do produto", license_key: "Chave de licença"}}
+      Get User: {name: "Ler usuário", description: "Lê o usuário do token."}

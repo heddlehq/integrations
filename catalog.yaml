@@ -374,7 +374,7 @@ integrations:
   - {id: ecwid, name: Ecwid, category: ecommerce, phase: 3, origin: extra, auth: bearer, kind: manifest, status: planned}
   - {id: etsy, name: Etsy, category: ecommerce, phase: 3, origin: extra, auth: oauth2, kind: manifest, status: planned}
   - {id: google_merchant_center, name: Google Merchant Center, category: ecommerce, phase: 3, origin: extra, auth: oauth2, kind: package, lib: {name: google_api_content, version: 0.73.0, released: 2025-04-15}, status: planned}
-  - {id: gumroad, name: Gumroad, category: ecommerce, phase: 3, origin: n8n, auth: bearer, n8n: Gumroad, kind: manifest, status: planned}
+  - {id: gumroad, name: Gumroad, category: ecommerce, phase: 3, origin: n8n, auth: bearer, n8n: Gumroad, kind: manifest, status: draft}
   - {id: magento, name: Magento (Adobe Commerce), category: ecommerce, phase: 3, origin: n8n, auth: bearer, n8n: Magento, host: true, kind: manifest, status: planned}
   - {id: prestashop, name: PrestaShop, category: ecommerce, phase: 3, origin: extra, auth: basic, host: true, kind: manifest, status: planned}
   - {id: printful, name: Printful, category: ecommerce, phase: 3, origin: extra, auth: bearer, kind: manifest, status: planned}
@@ -533,9 +533,9 @@ integrations:
   - {id: braintree, name: Braintree, category: payments, phase: 3, origin: extra, auth: basic, kind: package, lib: {name: braintree, version: 0.17.0, released: 2026-07-08}, status: planned}
   - {id: chargebee, name: Chargebee, category: payments, phase: 3, origin: n8n, auth: basic, n8n: Chargebee, host: true, kind: package, lib: {name: chargebeex, version: 0.10.3, released: 2026-11-05}, status: planned}
   - {id: gocardless, name: GoCardless, category: payments, phase: 3, origin: extra, auth: bearer, kind: manifest, status: planned}
-  - {id: lemon_squeezy, name: Lemon Squeezy, category: payments, phase: 3, origin: extra, auth: bearer, kind: manifest, status: planned}
+  - {id: lemon_squeezy, name: Lemon Squeezy, category: payments, phase: 3, origin: extra, auth: bearer, kind: manifest, status: draft}
   - {id: mollie, name: Mollie, category: payments, phase: 3, origin: extra, auth: bearer, kind: manifest, status: planned}
-  - {id: paddle, name: Paddle, category: payments, phase: 3, origin: n8n, auth: bearer, n8n: Paddle, kind: manifest, status: planned}
+  - {id: paddle, name: Paddle, category: payments, phase: 3, origin: n8n, auth: bearer, n8n: Paddle, kind: manifest, status: draft}
   - {id: razorpay, name: Razorpay, category: payments, phase: 3, origin: extra, auth: basic, kind: manifest, status: planned}
   - {id: recurly, name: Recurly, category: payments, phase: 3, origin: extra, auth: basic, kind: manifest, status: planned}
   - {id: square, name: Square, category: payments, phase: 3, origin: extra, auth: bearer, kind: manifest, status: planned}

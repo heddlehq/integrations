@@ -1,0 +1,210 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/heddlehq/Bobbin/main/priv/integration.schema.json
+#
+# Lemon Squeezy API (JSON:API) with a bearer API key. The trigger makes a store webhook
+# with a secret of its own and checks X-Signature, the HMAC-SHA256 of the body.
+id: lemon_squeezy
+name: Lemon Squeezy
+version: 1.0.0
+homepage: https://docs.lemonsqueezy.com/api
+description: Read orders, subscriptions, customers and products, make checkouts and discounts, manage license keys and react to store events on Lemon Squeezy.
+icon: hero-shopping-bag
+logo: |-
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><rect width="24" height="24" rx="5" fill="#1C1917"/><svg x="3.00" y="3.00" width="18.00" height="18.00" viewBox="0 0 24 24"><path d="m7.4916 10.835 2.3748-6.5114a3.1497 3.1497 0 0 0-.065-2.3418C9.0315.183 6.9427-.398 5.2928.265 3.643.929 2.71 2.4348 3.512 4.3046l2.8197 6.5615c.219.509.97.489 1.16-.03m1.6798 1.0969 6.5334-2.7758c2.1699-.9219 2.7218-3.6907 1.022-5.2905l-.068-.063c-1.6669-1.5469-4.4217-1.002-5.3706 1.0359L8.3566 11.135c-.234.503.295 1.0199.8159.7979m.373.87 6.6454-2.5119c2.2078-.8349 4.6206.745 4.5886 3.0398l-.002.09c-.048 2.2358-2.3938 3.7376-4.5536 2.9467l-6.6724-2.4418a.595.595 0 0 1-.006-1.1229m-.386 1.9269 6.4375 2.9767a3.2997 3.2997 0 0 1 1.6658 1.6989c.769 1.7998-.283 3.6396-1.9328 4.3016-1.6499.662-3.4097.235-4.2097-1.6359l-2.8027-6.5694c-.217-.509.328-1.009.8419-.772"/></svg></svg>
+category: payments
+base_url: https://api.lemonsqueezy.com/v1/
+headers:
+  Accept: application/vnd.api+json
+  Content-Type: application/vnd.api+json
+credential:
+  label: Lemon Squeezy
+  fields:
+    - {name: api_key, label: API key, secret: true, required: true, description: Settings › API.}
+  auth:
+    type: bearer
+    token: "{{credential.api_key}}"
+errors:
+  message_path: errors.0.detail
+triggers:
+  - name: Store Event
+    description: Starts the flow on store events, like a new order, a new subscription or a payment.
+    fields:
+      - {name: store_id, label: Store, type: select, required: true, options_from: {request: {method: GET, path: stores}, path: data, label: attributes.name, value: id}}
+      - {name: events, label: Events, required: true, default: "order_created,subscription_created,subscription_cancelled", description: "With commas, like order_created,order_refunded,subscription_payment_success,license_key_created."}
+    webhook:
+      register:
+        request: {method: POST, path: webhooks, body: {data: {type: webhooks, attributes: {url: "{{webhook.url}}", events: {_each: "{{fields.events}}", _value: "{{item}}"}, secret: "{{webhook.secret}}"}, relationships: {store: {data: {type: stores, id: "{{fields.store_id}}"}}}}}}
+        id_path: data.id
+      unregister:
+        request: {method: DELETE, path: "webhooks/{{webhook.id}}"}
+      signature:
+        header: X-Signature
+        secret: "{{webhook.secret}}"
+actions:
+  - name: List Orders
+    resource: Order
+    description: Lists the orders of a store, by email if you want.
+    fields:
+      - {name: store_id, label: Store ID}
+      - {name: email, label: Email}
+    request: {method: GET, path: orders, query: {"filter[store_id]": "{{fields.store_id}}", "filter[user_email]": "{{fields.email}}"}}
+    output: {path: data}
+  - name: Get Order
+    resource: Order
+    description: Reads an order.
+    fields:
+      - {name: id, label: Order ID, required: true}
+    request: {method: GET, path: "orders/{{fields.id}}"}
+    output: {path: data}
+  - name: Refund Order
+    resource: Order
+    description: Refunds an order, in full or an amount in cents.
+    fields:
+      - {name: id, label: Order ID, required: true}
+      - {name: amount, label: Amount, type: number, description: In cents. Empty for all.}
+    request: {method: POST, path: "orders/{{fields.id}}/refund", body: {data: {type: orders, id: "{{fields.id}}", attributes: {amount: "{{fields.amount}}"}}}}
+    output: {path: data}
+  - name: List Subscriptions
+    resource: Subscription
+    description: Lists subscriptions, by store, status or email.
+    fields:
+      - {name: store_id, label: Store ID}
+      - {name: status, label: Status, type: select, options: [{label: Active, value: active}, {label: On trial, value: on_trial}, {label: Past due, value: past_due}, {label: Paused, value: paused}, {label: Cancelled, value: cancelled}, {label: Expired, value: expired}]}
+      - {name: email, label: Email}
+    request: {method: GET, path: subscriptions, query: {"filter[store_id]": "{{fields.store_id}}", "filter[status]": "{{fields.status}}", "filter[user_email]": "{{fields.email}}"}}
+    output: {path: data}
+  - name: Get Subscription
+    resource: Subscription
+    description: Reads a subscription.
+    fields:
+      - {name: id, label: Subscription ID, required: true}
+    request: {method: GET, path: "subscriptions/{{fields.id}}"}
+    output: {path: data}
+  - name: Update Subscription
+    resource: Subscription
+    description: Pauses, resumes or changes the plan of a subscription.
+    fields:
+      - {name: id, label: Subscription ID, required: true}
+      - {name: variant_id, label: New variant ID, type: number}
+      - {name: pause, label: Pause, type: select, options: [{label: Void payments, value: void}, {label: Free, value: free}]}
+      - {name: cancelled, label: Cancelled, type: boolean, description: False to resume a cancelled one.}
+    request: {method: PATCH, path: "subscriptions/{{fields.id}}", body: {data: {type: subscriptions, id: "{{fields.id}}", attributes: {variant_id: "{{fields.variant_id}}", pause: {_if: "{{fields.pause}}", mode: "{{fields.pause}}"}, cancelled: "{{fields.cancelled}}"}}}}
+    output: {path: data}
+  - name: Cancel Subscription
+    resource: Subscription
+    description: Cancels a subscription at the end of its period.
+    fields:
+      - {name: id, label: Subscription ID, required: true}
+    request: {method: DELETE, path: "subscriptions/{{fields.id}}"}
+    output: {path: data}
+  - name: List Customers
+    resource: Customer
+    description: Lists customers, by store or email.
+    fields:
+      - {name: store_id, label: Store ID}
+      - {name: email, label: Email}
+    request: {method: GET, path: customers, query: {"filter[store_id]": "{{fields.store_id}}", "filter[email]": "{{fields.email}}"}}
+    output: {path: data}
+  - name: Get Customer
+    resource: Customer
+    description: Reads a customer.
+    fields:
+      - {name: id, label: Customer ID, required: true}
+    request: {method: GET, path: "customers/{{fields.id}}"}
+    output: {path: data}
+  - name: List Products
+    resource: Product
+    description: Lists products, of a store if you want.
+    fields:
+      - {name: store_id, label: Store ID}
+    request: {method: GET, path: products, query: {"filter[store_id]": "{{fields.store_id}}"}}
+    output: {path: data}
+  - name: List Variants
+    resource: Product
+    description: Lists the variants of products, which is what checkouts sell.
+    fields:
+      - {name: product_id, label: Product ID}
+    request: {method: GET, path: variants, query: {"filter[product_id]": "{{fields.product_id}}"}}
+    output: {path: data}
+  - name: Create Checkout
+    resource: Checkout
+    description: Makes a checkout link for a variant, with the buyer's email and a custom price if you want.
+    fields:
+      - {name: store_id, label: Store ID, required: true}
+      - {name: variant_id, label: Variant ID, required: true}
+      - {name: email, label: Email}
+      - {name: name, label: Name}
+      - {name: custom_price, label: Custom price, type: number, description: In cents.}
+      - {name: discount_code, label: Discount code}
+      - {name: expires_at, label: Expires at, type: datetime}
+    request: {method: POST, path: checkouts, body: {data: {type: checkouts, attributes: {custom_price: "{{fields.custom_price}}", expires_at: "{{fields.expires_at}}", checkout_data: {email: "{{fields.email}}", name: "{{fields.name}}", discount_code: "{{fields.discount_code}}"}}, relationships: {store: {data: {type: stores, id: "{{fields.store_id}}"}}, variant: {data: {type: variants, id: "{{fields.variant_id}}"}}}}}}
+    output: {path: data}
+  - name: Create Discount
+    resource: Discount
+    description: Makes a discount code, a percentage or a fixed amount.
+    fields:
+      - {name: store_id, label: Store ID, required: true}
+      - {name: name, label: Name, required: true}
+      - {name: code, label: Code, required: true}
+      - {name: amount, label: Amount, type: number, required: true, description: Percent, or cents when fixed.}
+      - {name: amount_type, label: Type, type: select, required: true, default: percent, options: [{label: Percent, value: percent}, {label: Fixed, value: fixed}]}
+    request: {method: POST, path: discounts, body: {data: {type: discounts, attributes: {name: "{{fields.name}}", code: "{{fields.code}}", amount: "{{fields.amount}}", amount_type: "{{fields.amount_type}}"}, relationships: {store: {data: {type: stores, id: "{{fields.store_id}}"}}}}}}
+    output: {path: data}
+  - name: Delete Discount
+    resource: Discount
+    description: Deletes a discount.
+    fields:
+      - {name: id, label: Discount ID, required: true}
+    request: {method: DELETE, path: "discounts/{{fields.id}}"}
+  - name: List License Keys
+    resource: License key
+    description: Lists license keys, by order if you want.
+    fields:
+      - {name: order_id, label: Order ID}
+    request: {method: GET, path: license-keys, query: {"filter[order_id]": "{{fields.order_id}}"}}
+    output: {path: data}
+  - name: Update License Key
+    resource: License key
+    description: Disables or enables a license key, or changes its activation limit.
+    fields:
+      - {name: id, label: License key ID, required: true}
+      - {name: disabled, label: Disabled, type: boolean}
+      - {name: activation_limit, label: Activation limit, type: number}
+    request: {method: PATCH, path: "license-keys/{{fields.id}}", body: {data: {type: license-keys, id: "{{fields.id}}", attributes: {disabled: "{{fields.disabled}}", activation_limit: "{{fields.activation_limit}}"}}}}
+    output: {path: data}
+  - name: Validate License Key
+    resource: License key
+    description: Checks whether a license key is valid.
+    fields:
+      - {name: license_key, label: License key, required: true}
+      - {name: instance_id, label: Instance ID}
+    request: {method: POST, path: licenses/validate, headers: {Content-Type: application/x-www-form-urlencoded}, body_type: form, body: {license_key: "{{fields.license_key}}", instance_id: "{{fields.instance_id}}"}}
+  - name: List Stores
+    resource: Store
+    description: Lists your stores.
+    request: {method: GET, path: stores}
+    output: {path: data}
+
+i18n:
+  pt-BR:
+    description: "Leia pedidos, assinaturas, clientes e produtos, crie checkouts e descontos, gerencie chaves de licença e reaja a eventos da loja no Lemon Squeezy."
+    triggers:
+      Store Event: {name: "Evento da loja", description: "Inicia o fluxo com eventos da loja, como um novo pedido, uma nova assinatura ou um pagamento.", fields: {store_id: "Loja", events: "Eventos"}}
+    actions:
+      List Orders: {name: "Listar pedidos", description: "Lista os pedidos de uma loja, por email se quiser.", fields: {store_id: "ID da loja", email: "Email"}}
+      Get Order: {name: "Ler pedido", description: "Lê um pedido.", fields: {id: "ID"}}
+      Refund Order: {name: "Reembolsar pedido", description: "Reembolsa um pedido, por inteiro ou um valor em centavos.", fields: {id: "ID", amount: "Valor"}}
+      List Subscriptions: {name: "Listar assinaturas", description: "Lista as assinaturas, por loja, status ou email.", fields: {store_id: "ID da loja", status: "Status", email: "Email"}}
+      Get Subscription: {name: "Ler assinatura", description: "Lê uma assinatura.", fields: {id: "ID"}}
+      Update Subscription: {name: "Alterar assinatura", description: "Pausa, retoma ou troca o plano de uma assinatura.", fields: {id: "ID", variant_id: "ID da variante", pause: "Pausar", cancelled: "Cancelada"}}
+      Cancel Subscription: {name: "Cancelar assinatura", description: "Cancela uma assinatura no fim do período.", fields: {id: "ID"}}
+      List Customers: {name: "Listar clientes", description: "Lista os clientes, por loja ou email.", fields: {store_id: "ID da loja", email: "Email"}}
+      Get Customer: {name: "Ler cliente", description: "Lê um cliente.", fields: {id: "ID"}}
+      List Products: {name: "Listar produtos", description: "Lista os produtos, de uma loja se quiser.", fields: {store_id: "ID da loja"}}
+      List Variants: {name: "Listar variantes", description: "Lista as variantes dos produtos, que é o que os checkouts vendem.", fields: {product_id: "ID do produto"}}
+      Create Checkout: {name: "Criar checkout", description: "Cria um link de checkout para uma variante, com o email do comprador e preço personalizado se quiser.", fields: {store_id: "ID da loja", variant_id: "ID da variante", email: "Email", name: "Nome", custom_price: "Preço personalizado", discount_code: "Código de desconto", expires_at: "Expira em"}}
+      Create Discount: {name: "Criar desconto", description: "Cria um código de desconto, percentual ou de valor fixo.", fields: {store_id: "ID da loja", name: "Nome", code: "Código", amount: "Valor", amount_type: "Tipo"}}
+      Delete Discount: {name: "Excluir desconto", description: "Exclui um desconto.", fields: {id: "ID"}}
+      List License Keys: {name: "Listar chaves de licença", description: "Lista as chaves de licença, de um pedido se quiser.", fields: {order_id: "ID do pedido"}}
+      Update License Key: {name: "Alterar chave de licença", description: "Desativa ou ativa uma chave de licença, ou muda o limite de ativações.", fields: {id: "ID", disabled: "Desativada", activation_limit: "Limite de ativações"}}
+      Validate License Key: {name: "Validar chave de licença", description: "Verifica se uma chave de licença é válida.", fields: {license_key: "Chave de licença", instance_id: "ID da instância"}}
+      List Stores: {name: "Listar lojas", description: "Lista suas lojas."}
