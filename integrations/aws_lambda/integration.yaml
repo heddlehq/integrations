@@ -1,0 +1,70 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/heddlehq/Bobbin/main/priv/integration.schema.json
+#
+# AWS Lambda REST API, signed with SigV4.
+id: aws_lambda
+name: AWS Lambda
+version: 1.0.0
+homepage: https://docs.aws.amazon.com/lambda/latest/api/welcome.html
+description: Invoke functions, synchronously or not, and list, read and update the configuration of functions in AWS Lambda.
+icon: hero-bolt
+logo: |-
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><rect width="24" height="24" rx="5" fill="#FFFFFF"/><svg x="3.00" y="3.00" width="18.00" height="18.00" viewBox="0 0 256 256"><title>AWS Lambda</title> <defs> <linearGradient x1="0%" y1="100%" x2="100%" y2="0%" id="linearGradient-1"> <stop stop-color="#C8511B" offset="0%"></stop> <stop stop-color="#FF9900" offset="100%"></stop> </linearGradient> </defs> <g> <rect fill="url(#linearGradient-1)" x="0" y="0" width="256" height="256"></rect> <path d="M89.6241126,211.2 L49.8903277,211.2 L93.8354832,119.3472 L113.74728,160.3392 L89.6241126,211.2 Z M96.7029357,110.5696 C96.1640858,109.4656 95.0414813,108.7648 93.8162384,108.7648 L93.8066163,108.7648 C92.5717514,108.768 91.4491466,109.4752 90.9199187,110.5856 L41.9134208,213.0208 C41.4387197,214.0128 41.5060758,215.1776 42.0962451,216.1088 C42.6799994,217.0368 43.7063805,217.6 44.8065331,217.6 L91.654423,217.6 C92.8957027,217.6 94.0215149,216.8864 94.5539501,215.7696 L120.203859,161.6896 C120.617619,160.8128 120.614412,159.7984 120.187822,158.928 L96.7029357,110.5696 Z M207.985117,211.2 L168.507928,211.2 L105.173789,78.624 C104.644561,77.5104 103.515541,76.8 102.277469,76.8 L76.447943,76.8 L76.4768099,44.8 L127.103066,44.8 L190.145328,177.3728 C190.674556,178.4864 191.803575,179.2 193.041647,179.2 L207.985117,179.2 L207.985117,211.2 Z M211.192558,172.8 L195.071958,172.8 L132.029696,40.2272 C131.500468,39.1136 130.371449,38.4 129.130169,38.4 L73.272576,38.4 C71.5052758,38.4 70.0683421,39.8304 70.0651344,41.5968 L70.0298528,79.9968 C70.0298528,80.848 70.3634266,81.6608 70.969633,82.2624 C71.5694246,82.864 72.3841146,83.2 73.2372941,83.2 L100.253573,83.2 L163.59092,215.776 C164.123355,216.8896 165.24596,217.6 166.484032,217.6 L211.192558,217.6 C212.966274,217.6 214.4,216.1664 214.4,214.4 L214.4,176 C214.4,174.2336 212.966274,172.8 211.192558,172.8 L211.192558,172.8 Z" fill="#FFFFFF"></path> </g></svg></svg>
+category: devops
+base_url: "https://lambda.{{credential.region}}.amazonaws.com/2015-03-31/"
+credential:
+  label: AWS
+  fields:
+    - {name: access_key_id, label: Access key ID, required: true}
+    - {name: secret_access_key, label: Secret access key, secret: true, required: true}
+    - {name: region, label: Region, required: true, default: us-east-1}
+  auth:
+    type: aws_sigv4
+    access_key_id: "{{credential.access_key_id}}"
+    secret_access_key: "{{credential.secret_access_key}}"
+    region: "{{credential.region}}"
+    service: lambda
+  test: {method: GET, path: functions/, query: {MaxItems: 1}}
+errors:
+  message_path: Message
+actions:
+  - name: Invoke Function
+    resource: Function
+    description: Runs a function with a JSON payload and returns its answer.
+    fields:
+      - {name: function, label: Function name or ARN, required: true}
+      - {name: payload, label: Payload, type: json}
+      - {name: invocation_type, label: Invocation, type: select, default: RequestResponse, options: [{label: Wait for the answer, value: RequestResponse}, {label: Don't wait, value: Event}, {label: Dry run, value: DryRun}]}
+      - {name: qualifier, label: Version or alias}
+    request: {method: POST, path: "functions/{{fields.function}}/invocations", query: {Qualifier: "{{fields.qualifier}}"}, headers: {X-Amz-Invocation-Type: "{{fields.invocation_type}}"}, body: "{{fields.payload}}"}
+  - name: List Functions
+    resource: Function
+    description: Lists the functions of the region.
+    fields:
+      - {name: limit, label: Limit, type: number, default: 50}
+    request: {method: GET, path: functions/, query: {MaxItems: "{{fields.limit}}"}}
+    output: {path: Functions}
+  - name: Get Function
+    resource: Function
+    description: Reads a function's configuration and code location.
+    fields:
+      - {name: function, label: Function name or ARN, required: true}
+    request: {method: GET, path: "functions/{{fields.function}}"}
+  - name: Update Configuration
+    resource: Function
+    description: Changes the memory, timeout, description or environment of a function.
+    fields:
+      - {name: function, label: Function name or ARN, required: true}
+      - {name: memory, label: Memory (MB), type: number}
+      - {name: timeout, label: Timeout (s), type: number}
+      - {name: description, label: Description}
+      - {name: variables, label: Environment variables, type: json}
+    request: {method: PUT, path: "functions/{{fields.function}}/configuration", body: {MemorySize: "{{fields.memory}}", Timeout: "{{fields.timeout}}", Description: "{{fields.description}}", Environment: {_if: "{{fields.variables}}", Variables: "{{fields.variables}}"}}}
+
+i18n:
+  pt-BR:
+    description: "Invoque funções, esperando ou não a resposta, e liste, leia e atualize a configuração de funções no AWS Lambda."
+    actions:
+      Invoke Function: {name: "Invocar função", description: "Executa uma função com um payload JSON e devolve a resposta.", fields: {function: "Nome ou ARN da função", payload: "Payload", invocation_type: "Invocação", qualifier: "Versão ou alias"}}
+      List Functions: {name: "Listar funções", description: "Lista as funções da região.", fields: {limit: "Limite"}}
+      Get Function: {name: "Ler função", description: "Lê a configuração e o local do código de uma função.", fields: {function: "Nome ou ARN da função"}}
+      Update Configuration: {name: "Atualizar configuração", description: "Muda memória, tempo limite, descrição ou variáveis de ambiente de uma função.", fields: {function: "Nome ou ARN da função", memory: "Memória (MB)", timeout: "Tempo limite (s)", description: "Descrição", variables: "Variáveis de ambiente"}}
