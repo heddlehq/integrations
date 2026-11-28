@@ -1,0 +1,102 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/heddlehq/Bobbin/main/priv/integration.schema.json
+#
+# Squarespace Commerce APIs with an API key: orders, products, inventory
+# and profiles.
+id: squarespace
+name: Squarespace Commerce
+version: 1.0.0
+homepage: https://developers.squarespace.com/commerce-apis/overview
+description: List and read orders, mark them fulfilled, list products, adjust inventory, list customer profiles and start a flow on new orders in Squarespace.
+icon: hero-shopping-bag
+logo: |-
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><rect width="24" height="24" rx="5" fill="#FFFFFF"/><svg x="3.00" y="4.83" width="18.00" height="14.34" viewBox="0 0 256 204"><g> <path d="M162.931025,40.6692367 C158.108009,35.8462208 150.287249,35.8462208 145.466793,40.6692367 L66.8700656,119.268524 C57.2189139,128.911995 41.5825121,128.911995 31.9390403,119.268524 C22.2853286,109.622492 22.2853286,93.9835301 31.9390403,84.3323783 L109.022815,7.24860376 C99.3767831,-2.399988 83.7352613,-2.399988 74.0892296,7.24860376 L14.4671277,66.8681457 C-4.82237589,86.1627692 -4.82237589,117.438133 14.4671277,136.735316 C33.7617512,156.02994 65.0371148,156.02994 84.3317383,136.735316 L162.931025,58.1360293 C167.751481,53.3130134 167.751481,45.4922525 162.931025,40.6692367 L162.931025,40.6692367 Z M189.129934,14.4728876 C169.835311,-4.82429588 138.559947,-4.82429588 119.265324,14.4728876 L40.6685967,93.0670547 C35.8481408,97.8875106 35.8481408,105.713391 40.6685967,110.533847 C45.4916125,115.356863 53.3098135,115.356863 58.1328293,110.533847 L136.734676,31.9396803 C146.380708,22.2910885 162.01711,22.2910885 171.660582,31.9396803 C176.488718,36.7601362 184.306918,36.7601362 189.129934,31.9396803 C193.95295,27.1115444 193.95295,19.2959035 189.129934,14.4728876 L189.129934,14.4728876 Z M215.331403,93.0670547 C210.508387,88.2491588 202.685067,88.2491588 197.862051,93.0670547 L119.265324,171.663782 C109.619292,181.309813 93.9777701,181.309813 84.3317383,171.663782 C79.5112824,166.843326 71.6930815,166.843326 66.8700656,171.663782 C62.0393698,176.489358 62.0393698,184.310118 66.8700656,189.128014 C86.1570092,208.422638 117.440053,208.422638 136.734676,189.128014 L215.331403,110.533847 C220.151859,105.713391 220.151859,97.8875106 215.331403,93.0670547 L215.331403,93.0670547 Z M241.532872,66.8707056 C222.238249,47.5786421 190.957765,47.5786421 171.668262,66.8707056 L93.0664147,145.469993 C88.2433988,150.287889 88.2433988,158.113769 93.0664147,162.934225 C97.8919905,167.759801 105.712751,167.759801 110.533207,162.934225 L189.129934,84.3374983 C198.773406,74.6889066 214.417488,74.6889066 224.06096,84.3374983 C233.706991,93.9835301 233.706991,109.622492 224.06096,119.268524 L146.977185,196.354858 C156.623217,205.99833 172.257059,205.99833 181.91077,196.354858 L241.532872,136.735316 C260.822376,117.438133 260.822376,86.1627692 241.532872,66.8707056 L241.532872,66.8707056 Z" fill="#1A1918"></path> </g></svg></svg>
+category: ecommerce
+base_url: https://api.squarespace.com/
+headers:
+  User-Agent: Heddle
+credential:
+  label: Squarespace
+  fields:
+    - {name: api_key, label: API key, secret: true, required: true, description: Settings › Developer API keys.}
+  auth:
+    type: bearer
+    token: "{{credential.api_key}}"
+  test: {method: GET, path: 1.0/authorization/website}
+errors:
+  message_path: message
+triggers:
+  - name: New Order
+    description: Starts the flow with new orders, checking every 5 minutes.
+    request: {method: GET, path: 1.0/commerce/orders, query: {modifiedAfter: "{{time.day_ago}}", modifiedBefore: "{{time.now}}"}}
+    output: {path: result}
+    poll: {every: 5, id: id}
+actions:
+  - name: List Orders
+    resource: Order
+    description: Lists orders, optionally by fulfillment status.
+    fields:
+      - {name: status, label: Fulfillment status, type: select, options: [PENDING, FULFILLED, CANCELED]}
+    request: {method: GET, path: 1.0/commerce/orders, query: {fulfillmentStatus: "{{fields.status}}"}}
+    output: {path: result}
+  - name: Get Order
+    resource: Order
+    description: Reads an order.
+    fields:
+      - {name: id, label: Order ID, required: true}
+    request: {method: GET, path: "1.0/commerce/orders/{{fields.id}}"}
+  - name: Fulfill Order
+    resource: Order
+    description: Marks an order fulfilled, with optional tracking.
+    fields:
+      - {name: id, label: Order ID, required: true}
+      - {name: send_notification, label: Email the customer, type: boolean, default: true}
+      - {name: carrier, label: Carrier}
+      - {name: tracking_number, label: Tracking number}
+      - {name: tracking_url, label: Tracking URL}
+    request: {method: POST, path: "1.0/commerce/orders/{{fields.id}}/fulfillments", body: {shouldSendNotification: "{{fields.send_notification}}", shipments: [{shipDate: "{{time.now}}", carrierName: "{{fields.carrier}}", trackingNumber: "{{fields.tracking_number}}", trackingUrl: "{{fields.tracking_url}}", service: Standard}]}}
+  - name: List Products
+    resource: Product
+    description: Lists products.
+    request: {method: GET, path: 1.1/commerce/products}
+    output: {path: products}
+  - name: Get Inventory
+    resource: Inventory
+    description: Lists the stock of every variant.
+    request: {method: GET, path: 1.0/commerce/inventory}
+    output: {path: inventory}
+  - name: Add Stock
+    resource: Inventory
+    description: Adds units to the stock of a variant.
+    fields:
+      - {name: variant_id, label: Variant ID, required: true}
+      - {name: quantity, label: Quantity, type: number, required: true}
+    request: {method: POST, path: 1.0/commerce/inventory/adjustments, headers: {Idempotency-Key: "{{fields.variant_id}}-{{time.now}}"}, body: {incrementOperations: [{variantId: "{{fields.variant_id}}", quantity: "{{fields.quantity}}"}]}}
+  - name: Remove Stock
+    resource: Inventory
+    description: Removes units from the stock of a variant.
+    fields:
+      - {name: variant_id, label: Variant ID, required: true}
+      - {name: quantity, label: Quantity, type: number, required: true}
+    request: {method: POST, path: 1.0/commerce/inventory/adjustments, headers: {Idempotency-Key: "{{fields.variant_id}}-{{time.now}}"}, body: {decrementOperations: [{variantId: "{{fields.variant_id}}", quantity: "{{fields.quantity}}"}]}}
+  - name: List Profiles
+    resource: Profile
+    description: Lists customer, subscriber and donor profiles.
+    fields:
+      - {name: filter, label: Filter, description: "Like isCustomer,true or email,ana@acme.com."}
+    request: {method: GET, path: 1.0/profiles, query: {filter: "{{fields.filter}}"}}
+    output: {path: profiles}
+
+i18n:
+  pt-BR:
+    description: "Liste e leia pedidos, marque como enviados, liste produtos, ajuste estoque, liste perfis de clientes e inicie um fluxo com novos pedidos no Squarespace."
+    triggers:
+      New Order: {name: "Novo pedido", description: "Inicia o fluxo com novos pedidos, verificando a cada 5 minutos."}
+    actions:
+      List Orders: {name: "Listar pedidos", description: "Lista pedidos, opcionalmente pelo status de envio.", fields: {status: "Status de envio"}}
+      Get Order: {name: "Ler pedido", description: "Lê um pedido.", fields: {id: "ID do pedido"}}
+      Fulfill Order: {name: "Enviar pedido", description: "Marca um pedido como enviado, com rastreio opcional.", fields: {id: "ID do pedido", send_notification: "Avisar o cliente por email", carrier: "Transportadora", tracking_number: "Código de rastreio", tracking_url: "URL de rastreio"}}
+      List Products: {name: "Listar produtos", description: "Lista produtos."}
+      Get Inventory: {name: "Ver estoque", description: "Lista o estoque de cada variante."}
+      Add Stock: {name: "Adicionar estoque", description: "Adiciona unidades ao estoque de uma variante.", fields: {variant_id: "ID da variante", quantity: "Quantidade"}}
+      Remove Stock: {name: "Remover estoque", description: "Remove unidades do estoque de uma variante.", fields: {variant_id: "ID da variante", quantity: "Quantidade"}}
+      List Profiles: {name: "Listar perfis", description: "Lista perfis de clientes, assinantes e doadores.", fields: {filter: "Filtro"}}

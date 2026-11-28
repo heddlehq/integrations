@@ -198,10 +198,10 @@ integrations:
   - {id: hugging_face, name: Hugging Face Inference, category: ai, phase: 3, origin: ai, auth: bearer, kind: manifest, status: draft}
   - {id: humantic_ai, name: Humantic AI, category: ai, phase: 3, origin: n8n, auth: query, n8n: HumanticAI, kind: manifest, status: planned}
   - {id: jina_ai, name: Jina AI, category: ai, phase: 3, origin: n8n, auth: bearer, n8n: JinaAI, kind: manifest, status: draft}
-  - {id: langfuse, name: Langfuse, category: ai, phase: 3, origin: ai, auth: basic, host: true, kind: package, lib: {name: langfuse, version: 0.2.0, released: 2026-03-31}, status: planned}
+  - {id: langfuse, name: Langfuse, category: ai, phase: 3, origin: ai, auth: basic, host: true, kind: manifest, status: draft}
   - {id: lingvanex, name: Lingvanex, category: ai, phase: 3, origin: n8n, auth: bearer, n8n: LingvaNex, kind: manifest, status: planned}
   - {id: mem0, name: Mem0, category: ai, phase: 3, origin: ai, auth: header, kind: manifest, status: draft}
-  - {id: milvus, name: Milvus / Zilliz, category: ai, phase: 3, origin: n8n, auth: bearer, n8n: "@n8n/nodes-langchain/vector_store", host: true, kind: manifest, status: planned}
+  - {id: milvus, name: Milvus / Zilliz, category: ai, phase: 3, origin: n8n, auth: bearer, n8n: "@n8n/nodes-langchain/vector_store", host: true, kind: manifest, status: draft}
   - {id: mindee, name: Mindee, category: ai, phase: 3, origin: n8n, auth: header, n8n: Mindee, kind: manifest, status: planned}
   - {id: mistral_ocr, name: Mistral Document AI, category: ai, phase: 3, origin: n8n, auth: bearer, n8n: MistralAI, kind: manifest, status: planned}
   - {id: perplexity, name: Perplexity, category: ai, phase: 3, origin: n8n, auth: bearer, n8n: Perplexity, kind: manifest, status: draft}
@@ -230,7 +230,7 @@ integrations:
   - {id: umami, name: Umami, category: analytics, phase: 3, origin: extra, auth: login, host: true, kind: manifest, status: draft}
   - {id: mercury, name: Mercury, category: banking, phase: 3, origin: extra, auth: bearer, kind: manifest, status: planned}
   - {id: revolut_business, name: Revolut Business, category: banking, phase: 3, origin: extra, auth: oauth2, kind: manifest, status: planned}
-  - {id: cockpit, name: Cockpit CMS, category: cms, phase: 3, origin: n8n, auth: header, n8n: Cockpit, host: true, kind: manifest, status: planned}
+  - {id: cockpit, name: Cockpit CMS, category: cms, phase: 3, origin: n8n, auth: header, n8n: Cockpit, host: true, kind: manifest, status: draft}
   - {id: contentful, name: Contentful, category: cms, phase: 3, origin: n8n, auth: bearer, n8n: Contentful, kind: manifest, status: draft}
   - {id: directus, name: Directus, category: cms, phase: 3, origin: extra, auth: bearer, host: true, kind: manifest, status: draft}
   - {id: ghost, name: Ghost, category: cms, phase: 3, origin: n8n, auth: jwt, n8n: Ghost, host: true, kind: manifest, status: draft}
@@ -302,7 +302,7 @@ integrations:
   - {id: algolia, name: Algolia, category: database, phase: 3, origin: extra, auth: header, kind: manifest, status: draft}
   - {id: appwrite, name: Appwrite, category: database, phase: 3, origin: extra, auth: header, host: true, kind: manifest, status: draft}
   - {id: azure_cosmos_db, name: Azure Cosmos DB, category: database, phase: 3, origin: n8n, auth: header, n8n: Microsoft/AzureCosmosDb, host: true, kind: manifest, status: planned}
-  - {id: bubble, name: Bubble, category: database, phase: 3, origin: n8n, auth: bearer, n8n: Bubble, host: true, kind: manifest, status: planned}
+  - {id: bubble, name: Bubble, category: database, phase: 3, origin: n8n, auth: bearer, n8n: Bubble, host: true, kind: manifest, status: draft}
   - {id: cassandra, name: Apache Cassandra, category: database, phase: 3, origin: extra, auth: basic, kind: package, lib: {name: xandra, version: 0.20.0, released: 2026-08-11}, status: official}
   - {id: clickhouse, name: ClickHouse, category: database, phase: 3, origin: extra, auth: basic, host: true, kind: manifest, status: draft}
   - {id: cockroachdb, name: CockroachDB, category: database, phase: 3, origin: extra, auth: basic, via: sql, status: planned}
@@ -379,7 +379,7 @@ integrations:
   - {id: prestashop, name: PrestaShop, category: ecommerce, phase: 3, origin: extra, auth: basic, host: true, kind: manifest, status: draft}
   - {id: printful, name: Printful, category: ecommerce, phase: 3, origin: extra, auth: bearer, kind: manifest, status: planned}
   - {id: printify, name: Printify, category: ecommerce, phase: 3, origin: extra, auth: bearer, kind: manifest, status: planned}
-  - {id: squarespace, name: Squarespace Commerce, category: ecommerce, phase: 3, origin: extra, auth: bearer, kind: manifest, status: planned}
+  - {id: squarespace, name: Squarespace Commerce, category: ecommerce, phase: 3, origin: extra, auth: bearer, kind: manifest, status: draft}
   - {id: aws_ses, name: AWS SES, category: email, phase: 3, origin: n8n, auth: aws, n8n: Aws/SES, kind: package, lib: {name: swoosh, version: 1.30.0, released: 2026-11-18}, status: planned}
   - {id: loops, name: Loops, category: email, phase: 3, origin: extra, auth: bearer, kind: package, lib: {name: swoosh, version: 1.30.0, released: 2026-11-18}, status: planned}
   - {id: mailersend, name: MailerSend, category: email, phase: 3, origin: extra, auth: bearer, kind: package, lib: {name: swoosh, version: 1.30.0, released: 2026-11-18}, status: planned}
