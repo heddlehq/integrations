@@ -1,0 +1,93 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/heddlehq/Bobbin/main/priv/integration.schema.json
+#
+# HiBob API v1 with a service user (basic auth): people, time off and
+# named lists.
+id: hibob
+name: HiBob
+version: 1.0.0
+homepage: https://apidocs.hibob.com
+description: Search, read, create and update employees, request time off, see who is out and read named lists in HiBob.
+icon: hero-user-group
+logo: |-
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><rect width="24" height="24" rx="5" fill="#FFFFFF"/><svg x="3.00" y="3.00" width="18.00" height="18.00" viewBox="0 0 24 24" fill="#E42C51"><title>Hi Bob</title><path d="M12.527 17.538c-2.077 0-3.767-1.705-3.767-3.8 0-2.096 1.69-3.8 3.767-3.8s3.767 1.704 3.767 3.8c0 2.095-1.69 3.8-3.766 3.8m0-6.408c-1.426 0-2.586 1.17-2.586 2.607 0 1.439 1.159 2.609 2.585 2.609s2.585-1.17 2.585-2.609c0-1.437-1.16-2.606-2.585-2.606M1.707 10.4V7.082a.858.858 0 0 0-.853-.86.856.856 0 0 0-.854.86v6.632c.002 2.244 1.81 4.065 4.03 4.065 2.221 0 4.029-1.823 4.029-4.065 0-2.24-1.808-4.063-4.029-4.063a3.98 3.98 0 0 0-2.323.748zm2.323 5.658a2.335 2.335 0 0 1-2.323-2.343 2.335 2.335 0 0 1 2.323-2.342 2.335 2.335 0 0 1 2.323 2.342 2.335 2.335 0 0 1-2.323 2.343m16.465-5.854a3.49 3.491 0 0 0-2.848 1.484V6.704a.33.33 0 0 0-.327-.331.33.33 0 0 0-.328.331v7.036c.002 1.949 1.572 3.533 3.504 3.533 1.931 0 3.504-1.586 3.504-3.536 0-1.949-1.573-3.534-3.505-3.534m0 6.408c-1.57 0-2.847-1.289-2.847-2.873s1.278-2.872 2.847-2.872c1.57 0 2.848 1.288 2.848 2.872 0 1.585-1.277 2.873-2.848 2.873"/></svg></svg>
+category: hr
+base_url: https://api.hibob.com/v1/
+credential:
+  label: HiBob
+  fields:
+    - {name: service_user_id, label: Service user ID, required: true, description: Settings › Integrations › Service users.}
+    - {name: token, label: Token, secret: true, required: true}
+  auth:
+    type: basic
+    username: "{{credential.service_user_id}}"
+    password: "{{credential.token}}"
+  test: {method: GET, path: company/named-lists}
+errors:
+  message_path: error
+actions:
+  - name: Search People
+    resource: Employee
+    description: Lists employees, with optional fields and filters.
+    fields:
+      - {name: fields, label: Fields, type: json, description: "A list of field paths, like [\"root.email\", \"work.department\"]."}
+      - {name: filters, label: Filters, type: json}
+      - {name: show_inactive, label: Include inactive, type: boolean, default: false}
+    request: {method: POST, path: people/search, body: {fields: "{{fields.fields}}", filters: "{{fields.filters}}", showInactive: "{{fields.show_inactive}}"}}
+    output: {path: employees}
+  - name: Get Employee
+    resource: Employee
+    description: Reads an employee by ID or email.
+    fields:
+      - {name: id, label: ID or email, required: true}
+    request: {method: POST, path: "people/{{fields.id}}", body: {humanReadable: REPLACE}}
+  - name: Create Employee
+    resource: Employee
+    description: Creates an employee.
+    fields:
+      - {name: first_name, label: First name, required: true}
+      - {name: surname, label: Last name, required: true}
+      - {name: email, label: Email, required: true}
+      - {name: start_date, label: Start date, required: true, description: "YYYY-MM-DD."}
+      - {name: site, label: Site, required: true}
+    request: {method: POST, path: people, body: {firstName: "{{fields.first_name}}", surname: "{{fields.surname}}", email: "{{fields.email}}", work: {startDate: "{{fields.start_date}}", site: "{{fields.site}}"}}}
+  - name: Update Employee
+    resource: Employee
+    description: Changes fields of an employee.
+    fields:
+      - {name: id, label: Employee ID, required: true}
+      - {name: data, label: Fields, type: json, required: true, description: "Like {work: {title: Engineer}}."}
+    request: {method: PUT, path: "people/{{fields.id}}", body: "{{fields.data}}"}
+  - name: Request Time Off
+    resource: Time Off
+    description: Submits a time off request for an employee.
+    fields:
+      - {name: id, label: Employee ID, required: true}
+      - {name: policy_type, label: Policy type, required: true, default: Holiday}
+      - {name: start_date, label: Start date, required: true}
+      - {name: end_date, label: End date, required: true}
+      - {name: description, label: Description}
+    request: {method: POST, path: "timeoff/employees/{{fields.id}}/requests", body: {policyType: "{{fields.policy_type}}", requestRangeType: days, startDate: "{{fields.start_date}}", endDate: "{{fields.end_date}}", startDatePortion: all_day, endDatePortion: all_day, description: "{{fields.description}}"}}
+  - name: Who Is Out
+    resource: Time Off
+    description: Lists who is out between two dates.
+    fields:
+      - {name: from, label: From, required: true, description: "YYYY-MM-DD."}
+      - {name: to, label: To, required: true}
+    request: {method: GET, path: timeoff/whosout, query: {from: "{{fields.from}}", to: "{{fields.to}}"}}
+    output: {path: outs}
+  - name: Get Named Lists
+    resource: Company
+    description: Reads the company named lists, like departments and sites.
+    request: {method: GET, path: company/named-lists}
+
+i18n:
+  pt-BR:
+    description: "Busque, leia, crie e atualize funcionários, peça folgas, veja quem está fora e leia listas da empresa no HiBob."
+    actions:
+      Search People: {name: "Buscar pessoas", description: "Lista funcionários, com campos e filtros opcionais.", fields: {fields: "Campos", filters: "Filtros", show_inactive: "Incluir inativos"}}
+      Get Employee: {name: "Ler funcionário", description: "Lê um funcionário por ID ou email.", fields: {id: "ID ou email"}}
+      Create Employee: {name: "Criar funcionário", description: "Cria um funcionário.", fields: {first_name: "Nome", surname: "Sobrenome", email: "Email", start_date: "Data de início", site: "Unidade"}}
+      Update Employee: {name: "Atualizar funcionário", description: "Muda campos de um funcionário.", fields: {id: "ID do funcionário", data: "Campos"}}
+      Request Time Off: {name: "Pedir folga", description: "Envia um pedido de folga de um funcionário.", fields: {id: "ID do funcionário", policy_type: "Tipo de política", start_date: "Data de início", end_date: "Data de fim", description: "Descrição"}}
+      Who Is Out: {name: "Quem está fora", description: "Lista quem está fora entre duas datas.", fields: {from: "De", to: "Até"}}
+      Get Named Lists: {name: "Ler listas", description: "Lê as listas da empresa, como departamentos e unidades."}

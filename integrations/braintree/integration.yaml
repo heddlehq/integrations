@@ -1,0 +1,100 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/heddlehq/Bobbin/main/priv/integration.schema.json
+#
+# Braintree GraphQL API with the public and private keys (basic auth):
+# charges, refunds, customers and transaction search.
+id: braintree
+name: Braintree
+version: 1.0.0
+homepage: https://graphql.braintreepayments.com
+description: Charge a vaulted payment method, capture, refund and void transactions, create customers, search transactions and run any GraphQL query on Braintree.
+icon: hero-credit-card
+logo: |-
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><rect width="24" height="24" rx="5" fill="#FFFFFF"/><svg x="3.00" y="3.00" width="18.00" height="18.00" viewBox="0 0 24 24" fill="#000000"><title>Braintree</title><path d="M8.276 20.482h4.717c3.641 0 5.462-1.2 5.462-3.517 0-2.275-1.945-3.517-5.752-3.517H8.276Zm0-16.965v6.538h4.138c3.103 0 4.717-1.159 4.717-3.269 0-2.152-1.655-3.269-4.759-3.269zM1.696 24v-3.518H4.47V3.517H1.697V0h11.089c5.09 0 8.193 2.358 8.193 6.455 0 2.69-1.572 4.345-3.558 5.131 2.855.787 4.882 2.814 4.882 5.586 0 4.386-3.393 6.828-8.938 6.828H1.697"/></svg></svg>
+category: payments
+base_url: "https://{{credential.environment}}/graphql"
+headers:
+  Braintree-Version: "2024-08-01"
+credential:
+  label: Braintree
+  fields:
+    - {name: environment, label: Environment, type: select, required: true, default: payments.braintree-api.com, options: [{label: Production, value: payments.braintree-api.com}, {label: Sandbox, value: payments.sandbox.braintree-api.com}]}
+    - {name: public_key, label: Public key, required: true}
+    - {name: private_key, label: Private key, secret: true, required: true}
+  auth:
+    type: basic
+    username: "{{credential.public_key}}"
+    password: "{{credential.private_key}}"
+  test: {method: POST, path: "", body: {query: "{ ping }"}}
+errors:
+  message_path: errors.0.message
+actions:
+  - name: Charge Payment Method
+    resource: Transaction
+    description: Charges a vaulted payment method or a nonce.
+    fields:
+      - {name: payment_method_id, label: Payment method ID or nonce, required: true}
+      - {name: amount, label: Amount, required: true, description: "Like 10.00."}
+      - {name: order_id, label: Order ID}
+    request: {method: POST, path: "", body: {query: "mutation($input: ChargePaymentMethodInput!) { chargePaymentMethod(input: $input) { transaction { id legacyId status amount { value currencyCode } } } }", variables: {input: {paymentMethodId: "{{fields.payment_method_id}}", transaction: {amount: "{{fields.amount}}", orderId: "{{fields.order_id}}"}}}}}
+    output: {path: data.chargePaymentMethod.transaction}
+  - name: Capture Transaction
+    resource: Transaction
+    description: Captures an authorized transaction.
+    fields:
+      - {name: id, label: Transaction ID, required: true}
+      - {name: amount, label: Amount}
+    request: {method: POST, path: "", body: {query: "mutation($input: CaptureTransactionInput!) { captureTransaction(input: $input) { transaction { id status } } }", variables: {input: {transactionId: "{{fields.id}}", transaction: {amount: "{{fields.amount}}"}}}}}
+    output: {path: data.captureTransaction.transaction}
+  - name: Refund Transaction
+    resource: Transaction
+    description: Refunds a settled transaction, in full or in part.
+    fields:
+      - {name: id, label: Transaction ID, required: true}
+      - {name: amount, label: Amount}
+    request: {method: POST, path: "", body: {query: "mutation($input: RefundTransactionInput!) { refundTransaction(input: $input) { refund { id status amount { value } } } }", variables: {input: {transactionId: "{{fields.id}}", refund: {amount: "{{fields.amount}}"}}}}}
+    output: {path: data.refundTransaction.refund}
+  - name: Void Transaction
+    resource: Transaction
+    description: Cancels an authorized or submitted transaction.
+    fields:
+      - {name: id, label: Transaction ID, required: true}
+    request: {method: POST, path: "", body: {query: "mutation($input: ReverseTransactionInput!) { reverseTransaction(input: $input) { reversal { ... on Transaction { id status } } } }", variables: {input: {transactionId: "{{fields.id}}"}}}}
+    output: {path: data.reverseTransaction.reversal}
+  - name: Search Transactions
+    resource: Transaction
+    description: Finds transactions created after a date, optionally by status.
+    fields:
+      - {name: created_after, label: Created after, type: datetime, required: true}
+      - {name: status, label: Status, type: select, options: [AUTHORIZED, SUBMITTED_FOR_SETTLEMENT, SETTLED, VOIDED, FAILED, PROCESSOR_DECLINED]}
+      - {name: first, label: Limit, type: number, default: 50}
+    request: {method: POST, path: "", body: {query: "query($input: TransactionSearchInput!, $first: Int) { search { transactions(input: $input, first: $first) { edges { node { id legacyId status createdAt amount { value currencyCode } orderId } } } } }", variables: {first: "{{fields.first}}", input: {createdAt: {greaterThanOrEqualTo: "{{fields.created_after}}"}, status: {is: "{{fields.status}}"}}}}}
+    output: {path: data.search.transactions.edges}
+  - name: Create Customer
+    resource: Customer
+    description: Creates a customer in the vault.
+    fields:
+      - {name: first_name, label: First name}
+      - {name: last_name, label: Last name}
+      - {name: email, label: Email}
+      - {name: company, label: Company}
+    request: {method: POST, path: "", body: {query: "mutation($input: CreateCustomerInput!) { createCustomer(input: $input) { customer { id legacyId email } } }", variables: {input: {customer: {firstName: "{{fields.first_name}}", lastName: "{{fields.last_name}}", email: "{{fields.email}}", company: "{{fields.company}}"}}}}}
+    output: {path: data.createCustomer.customer}
+  - name: GraphQL Query
+    resource: GraphQL
+    description: Runs any query or mutation of the Braintree GraphQL API.
+    fields:
+      - {name: query, label: Query, type: textarea, required: true}
+      - {name: variables, label: Variables, type: json}
+    request: {method: POST, path: "", body: {query: "{{fields.query}}", variables: "{{fields.variables}}"}}
+
+i18n:
+  pt-BR:
+    description: "Cobre um meio de pagamento salvo, capture, estorne e cancele transações, crie clientes, busque transações e rode qualquer consulta GraphQL no Braintree."
+    actions:
+      Charge Payment Method: {name: "Cobrar meio de pagamento", description: "Cobra um meio de pagamento salvo ou um nonce.", fields: {payment_method_id: "ID do meio de pagamento ou nonce", amount: "Valor", order_id: "ID do pedido"}}
+      Capture Transaction: {name: "Capturar transação", description: "Captura uma transação autorizada.", fields: {id: "ID da transação", amount: "Valor"}}
+      Refund Transaction: {name: "Estornar transação", description: "Estorna uma transação liquidada, total ou parcial.", fields: {id: "ID da transação", amount: "Valor"}}
+      Void Transaction: {name: "Cancelar transação", description: "Cancela uma transação autorizada ou enviada.", fields: {id: "ID da transação"}}
+      Search Transactions: {name: "Buscar transações", description: "Acha transações criadas depois de uma data, opcionalmente por status.", fields: {created_after: "Criadas depois de", status: "Status", first: "Limite"}}
+      Create Customer: {name: "Criar cliente", description: "Cria um cliente no cofre.", fields: {first_name: "Nome", last_name: "Sobrenome", email: "Email", company: "Empresa"}}
+      GraphQL Query: {name: "Consulta GraphQL", description: "Roda qualquer consulta ou mutação da API GraphQL do Braintree.", fields: {query: "Consulta", variables: "Variáveis"}}
