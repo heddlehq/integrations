@@ -1,0 +1,94 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/heddlehq/Bobbin/main/priv/integration.schema.json
+#
+# fal.ai with a "Key" Authorization header: run image, video and audio models right away
+# or through the queue, then check status and read results.
+id: fal
+name: fal.ai
+version: 1.0.0
+homepage: https://docs.fal.ai
+description: Generate images, video and audio with fal.ai models, right away or through the queue, and read the results.
+icon: hero-photo
+logo: |-
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><rect width="24" height="24" rx="5" fill="#FFFFFF"/><svg x="3.00" y="3.00" width="18.00" height="18.00" viewBox="0 0 24 24"><title>Fal</title><path clip-rule="evenodd" d="M15.477 0c.415 0 .749.338.788.752a7.775 7.775 0 006.985 6.984c.413.04.752.373.752.788v6.952c0 .415-.338.748-.752.788a7.775 7.775 0 00-6.985 6.984c-.04.414-.373.752-.788.752H8.525c-.416 0-.749-.338-.789-.752a7.775 7.775 0 00-6.984-6.984c-.414-.04-.752-.373-.752-.788V8.524c0-.415.338-.748.752-.788A7.775 7.775 0 007.736.752C7.776.338 8.11 0 8.526 0h6.95zM4.819 11.98a7.226 7.226 0 007.223 7.23 7.226 7.226 0 007.223-7.23c0-3.994-3.234-7.23-7.223-7.23a7.227 7.227 0 00-7.223 7.23z" fill="#EC0648" fill-rule="evenodd"></path></svg></svg>
+category: ai
+base_url: https://queue.fal.run/
+credential:
+  label: fal.ai
+  fields:
+    - {name: api_key, label: API key, secret: true, required: true, description: Dashboard › Keys.}
+  auth:
+    type: header
+    name: Authorization
+    value: "Key {{credential.api_key}}"
+errors:
+  message_path: detail
+actions:
+  - name: Generate Image
+    resource: Image
+    description: Makes images from a prompt with a FLUX model and waits for them.
+    fields:
+      - {name: prompt, label: Prompt, type: textarea, required: true, default: "{{result}}"}
+      - {name: model, label: Model, type: select, required: true, default: fal-ai/flux/schnell, options: [{label: FLUX schnell, value: fal-ai/flux/schnell}, {label: FLUX dev, value: fal-ai/flux/dev}, {label: FLUX Pro 1.1, value: fal-ai/flux-pro/v1.1}, {label: Recraft V3, value: fal-ai/recraft-v3}, {label: Imagen 4, value: fal-ai/imagen4/preview}]}
+      - {name: image_size, label: Size, type: select, options: [{label: Square, value: square_hd}, {label: Portrait 4:3, value: portrait_4_3}, {label: Portrait 16:9, value: portrait_16_9}, {label: Landscape 4:3, value: landscape_4_3}, {label: Landscape 16:9, value: landscape_16_9}]}
+      - {name: num_images, label: Images, type: number, default: 1}
+      - {name: seed, label: Seed, type: number}
+    request:
+      method: POST
+      base_url: https://fal.run/
+      path: "{{fields.model | path}}"
+      body: {prompt: "{{fields.prompt}}", image_size: "{{fields.image_size}}", num_images: "{{fields.num_images}}", seed: "{{fields.seed}}"}
+  - name: Run Model
+    resource: Model
+    description: Runs any model with the input you give and waits for the result.
+    fields:
+      - {name: model, label: Model, required: true, description: "Its ID, like fal-ai/flux/dev."}
+      - {name: input, label: Input, type: json, required: true}
+    request:
+      method: POST
+      base_url: https://fal.run/
+      path: "{{fields.model | path}}"
+      body: "{{fields.input}}"
+  - name: Submit to Queue
+    resource: Queue
+    description: Queues a run of any model, for long jobs like video, and returns the request ID.
+    fields:
+      - {name: model, label: Model, required: true, description: "Its ID, like fal-ai/kling-video/v2/master/text-to-video."}
+      - {name: input, label: Input, type: json, required: true}
+      - {name: webhook, label: Webhook URL, description: Called when the run is done.}
+    request:
+      method: POST
+      path: "{{fields.model | path}}"
+      query: {fal_webhook: "{{fields.webhook}}"}
+      body: "{{fields.input}}"
+  - name: Get Status
+    resource: Queue
+    description: Reads the status of a queued run, with its logs.
+    fields:
+      - {name: app, label: App, required: true, description: "The first two parts of the model ID, like fal-ai/kling-video."}
+      - {name: request_id, label: Request ID, required: true, default: "{{result.request_id}}"}
+    request: {method: GET, path: "{{fields.app | path}}/requests/{{fields.request_id}}/status", query: {logs: "1"}}
+  - name: Get Result
+    resource: Queue
+    description: Reads the result of a finished run.
+    fields:
+      - {name: app, label: App, required: true, description: "The first two parts of the model ID, like fal-ai/kling-video."}
+      - {name: request_id, label: Request ID, required: true, default: "{{result.request_id}}"}
+    request: {method: GET, path: "{{fields.app | path}}/requests/{{fields.request_id}}"}
+  - name: Cancel
+    resource: Queue
+    description: Cancels a queued run that has not started.
+    fields:
+      - {name: app, label: App, required: true}
+      - {name: request_id, label: Request ID, required: true}
+    request: {method: PUT, path: "{{fields.app | path}}/requests/{{fields.request_id}}/cancel"}
+
+i18n:
+  pt-BR:
+    description: "Gere imagens, vídeo e áudio com modelos da fal.ai, na hora ou pela fila, e leia os resultados."
+    actions:
+      Generate Image: {name: "Gerar imagem", description: "Cria imagens a partir de um prompt com um modelo FLUX e espera por elas.", fields: {prompt: "Prompt", model: "Modelo", image_size: "Tamanho", num_images: "Imagens", seed: "Seed"}}
+      Run Model: {name: "Rodar modelo", description: "Roda qualquer modelo com a entrada que você der e espera o resultado.", fields: {model: "Modelo", input: "Entrada"}}
+      Submit to Queue: {name: "Enviar para a fila", description: "Coloca na fila uma execução de qualquer modelo, para tarefas longas como vídeo, e devolve o ID.", fields: {model: "Modelo", input: "Entrada", webhook: "URL do webhook"}}
+      Get Status: {name: "Ler status", description: "Lê o status de uma execução na fila, com os logs.", fields: {app: "App", request_id: "ID da requisição"}}
+      Get Result: {name: "Ler resultado", description: "Lê o resultado de uma execução concluída.", fields: {app: "App", request_id: "ID da requisição"}}
+      Cancel: {name: "Cancelar", description: "Cancela uma execução na fila que ainda não começou.", fields: {app: "App", request_id: "ID da requisição"}}
