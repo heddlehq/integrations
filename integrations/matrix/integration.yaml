@@ -38,11 +38,21 @@ actions:
       - {name: room_id, label: Room ID, required: true}
       - {name: body, label: Message, type: textarea, required: true, default: "{{result}}"}
       - {name: msgtype, label: Type, type: select, default: m.text, options: [{label: Text, value: m.text}, {label: Notice, value: m.notice}, {label: Emote, value: m.emote}]}
-      - {name: html, label: HTML, type: textarea, description: A formatted version of the message.}
     request:
       method: PUT
       path: "rooms/{{fields.room_id}}/send/m.room.message/heddle{{time.now}}"
-      body: {msgtype: "{{fields.msgtype}}", body: "{{fields.body}}", format: {_if: "{{fields.html}}", _value: org.matrix.custom.html}, formatted_body: "{{fields.html}}"}
+      body: {msgtype: "{{fields.msgtype}}", body: "{{fields.body}}"}
+  - name: Send Formatted Message
+    resource: Message
+    description: Sends a message with HTML formatting, and plain text for clients without it.
+    fields:
+      - {name: room_id, label: Room ID, required: true}
+      - {name: html, label: HTML, type: textarea, required: true, default: "{{result}}"}
+      - {name: body, label: Plain text, type: textarea, required: true}
+    request:
+      method: PUT
+      path: "rooms/{{fields.room_id}}/send/m.room.message/heddle{{time.now}}"
+      body: {msgtype: m.text, body: "{{fields.body}}", format: org.matrix.custom.html, formatted_body: "{{fields.html}}"}
   - name: React
     resource: Message
     description: Reacts to a message with an emoji.
@@ -140,13 +150,15 @@ actions:
     description: Reads the user ID of the token.
     request: {method: GET, path: account/whoami}
 
+
 i18n:
   pt-BR:
     description: "Envie mensagens e reações, crie, entre e saia de salas, convide e remova usuários, envie mídia e reaja a novas mensagens no Matrix."
     triggers:
       New Message: {name: "Nova mensagem", description: "Inicia o fluxo com novas mensagens numa sala, verificando a cada 5 minutos.", fields: {room_id: "ID da sala"}}
     actions:
-      Send Message: {name: "Enviar mensagem", description: "Envia uma mensagem de texto para uma sala.", fields: {room_id: "ID da sala", body: "Mensagem", msgtype: "Tipo", html: "HTML"}}
+      Send Message: {name: "Enviar mensagem", description: "Envia uma mensagem de texto para uma sala.", fields: {room_id: "ID da sala", body: "Mensagem", msgtype: "Tipo"}}
+      Send Formatted Message: {name: "Enviar mensagem formatada", description: "Envia uma mensagem com formatação HTML, e texto puro para clientes sem suporte.", fields: {room_id: "ID da sala", html: "HTML", body: "Mensagem"}}
       React: {name: "Reagir", description: "Reage a uma mensagem com um emoji.", fields: {room_id: "ID da sala", event_id: "ID do evento", key: "Emoji"}}
       Delete Message: {name: "Apagar mensagem", description: "Apaga uma mensagem.", fields: {room_id: "ID da sala", event_id: "ID do evento", reason: "Motivo"}}
       Get Messages: {name: "Ler mensagens", description: "Lê as mensagens mais recentes de uma sala.", fields: {room_id: "ID da sala", limit: "Limite"}}

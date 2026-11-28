@@ -262,8 +262,8 @@ actions:
       - {name: desconto_pedido, label: Discount, type: number}
       - {name: referencia_pedido, label: Reference}
       - {name: obs_pedido, label: Notes, type: textarea}
-      - {name: estoque_pedido, label: Post stock, type: boolean}
-      - {name: contas_pedido, label: Post receivables, type: boolean}
+      - {name: estoque_pedido, label: Post stock, type: select, format: number, options: [{label: "Yes", value: "1"}, {label: "No", value: "0"}]}
+      - {name: contas_pedido, label: Post receivables, type: select, format: number, options: [{label: "Yes", value: "1"}, {label: "No", value: "0"}]}
     request:
       method: POST
       path: pedidos
@@ -277,8 +277,8 @@ actions:
         desconto_pedido: "{{fields.desconto_pedido}}"
         referencia_pedido: "{{fields.referencia_pedido}}"
         obs_pedido: "{{fields.obs_pedido}}"
-        estoque_pedido: {_if: "{{fields.estoque_pedido}}", _value: 1}
-        contas_pedido: {_if: "{{fields.contas_pedido}}", _value: 1}
+        estoque_pedido: "{{fields.estoque_pedido}}"
+        contas_pedido: "{{fields.contas_pedido}}"
     output: {path: data}
 
   - name: Add Order Product

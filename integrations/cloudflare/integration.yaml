@@ -77,11 +77,11 @@ actions:
     request: {method: DELETE, path: "zones/{{fields.zone_id}}/dns_records/{{fields.id}}"}
   - name: Purge Cache
     resource: Cache
-    description: Purges cached files by URL, or everything.
+    description: Purges cached files by URL.
     fields:
       - {name: zone_id, label: Zone ID, required: true}
-      - {name: files, label: URLs, description: "With commas. Empty purges everything."}
-    request: {method: POST, path: "zones/{{fields.zone_id}}/purge_cache", body: {files: {_each: "{{fields.files}}", _value: "{{item}}"}, purge_everything: {_if: "{{fields.files}}", _value: false}}}
+      - {name: files, label: URLs, required: true, description: With commas.}
+    request: {method: POST, path: "zones/{{fields.zone_id}}/purge_cache", body: {files: {_each: "{{fields.files}}", _value: "{{item}}"}}}
   - name: Purge Everything
     resource: Cache
     description: Purges every cached file of a zone.
@@ -139,6 +139,7 @@ actions:
       - {name: key, label: Key, required: true}
     request: {method: DELETE, path: "accounts/{{credential.account_id}}/storage/kv/namespaces/{{fields.namespace}}/values/{{fields.key}}"}
 
+
 i18n:
   pt-BR:
     description: "Gerencie zonas e registros DNS, limpe o cache, bloqueie ou libere IPs, publique projetos do Pages e leia e grave no Workers KV da Cloudflare."
@@ -149,7 +150,7 @@ i18n:
       Create DNS Record: {name: "Criar registro DNS", description: "Adiciona um registro DNS.", fields: {zone_id: "ID da zona", type: "Tipo", name: "Nome", content: "Conteúdo", ttl: "TTL", proxied: "Com proxy", priority: "Prioridade", comment: "Comentário"}}
       Update DNS Record: {name: "Atualizar registro DNS", description: "Muda um registro DNS.", fields: {zone_id: "ID da zona", id: "ID", content: "Conteúdo", name: "Nome", ttl: "TTL", proxied: "Com proxy", comment: "Comentário"}}
       Delete DNS Record: {name: "Excluir registro DNS", description: "Exclui um registro DNS.", fields: {zone_id: "ID da zona", id: "ID"}}
-      Purge Cache: {name: "Limpar cache", description: "Limpa arquivos do cache por URL, ou tudo.", fields: {zone_id: "ID da zona", files: "URLs"}}
+      Purge Cache: {name: "Limpar cache", description: "Limpa arquivos do cache por URL.", fields: {zone_id: "ID da zona", files: "URLs"}}
       Purge Everything: {name: "Limpar todo o cache", description: "Limpa todos os arquivos em cache de uma zona.", fields: {zone_id: "ID da zona"}}
       Block or Allow IP: {name: "Bloquear ou liberar IP", description: "Bloqueia, desafia ou libera um IP ou país numa zona.", fields: {zone_id: "ID da zona", mode: "Ação", target: "Alvo", value: "Valor", notes: "Notas"}}
       List Pages Projects: {name: "Listar projetos do Pages", description: "Lista seus projetos do Pages."}

@@ -39,7 +39,8 @@ actions:
     fields:
       - {name: audio_url, label: Audio URL, required: true, default: "{{result.upload_url}}"}
       - {name: speech_model, label: Model, type: select, options: [{label: Universal, value: universal}, {label: Slam-1, value: slam-1}, {label: Best, value: best}, {label: Nano, value: nano}]}
-      - {name: language_code, label: Language, description: "Like pt or en. Empty to detect it."}
+      - {name: language_code, label: Language, description: "Like pt or en."}
+      - {name: language_detection, label: Detect language, type: boolean, description: Instead of a language.}
       - {name: speaker_labels, label: Tell speakers apart, type: boolean}
       - {name: speakers_expected, label: Speakers, type: number}
       - {name: summarization, label: Summarize, type: boolean}
@@ -57,7 +58,7 @@ actions:
         audio_url: "{{fields.audio_url}}"
         speech_model: "{{fields.speech_model}}"
         language_code: "{{fields.language_code}}"
-        language_detection: {_if: "{{fields.language_code}}", _value: false}
+        language_detection: "{{fields.language_detection}}"
         speaker_labels: "{{fields.speaker_labels}}"
         speakers_expected: "{{fields.speakers_expected}}"
         summarization: "{{fields.summarization}}"
@@ -126,12 +127,13 @@ actions:
       path: lemur/v3/generate/task
       body: {transcript_ids: {_each: "{{fields.transcript_ids}}", _value: "{{item}}"}, prompt: "{{fields.prompt}}", final_model: "{{fields.final_model}}"}
 
+
 i18n:
   pt-BR:
     description: "Transcreva áudio e vídeo com falantes, resumos e tópicos, exporte legendas, busque palavras e pergunte sobre transcrições na AssemblyAI."
     actions:
       Upload File: {name: "Enviar arquivo", description: "Envia um arquivo de áudio ou vídeo e devolve uma URL para transcrever.", fields: {file: "Arquivo"}}
-      Transcribe: {name: "Transcrever", description: "Começa a transcrever um áudio por URL e devolve o ID.", fields: {audio_url: "URL do áudio", speech_model: "Modelo", language_code: "Idioma", speaker_labels: "Separar falantes", speakers_expected: "Falantes", summarization: "Resumir", auto_chapters: "Capítulos", entity_detection: "Detectar entidades", sentiment_analysis: "Sentimento", iab_categories: "Tópicos", redact_pii: "Ocultar dados pessoais", word_boost: "Palavras para ouvir certo", webhook_url: "URL do webhook"}}
+      Transcribe: {name: "Transcrever", description: "Começa a transcrever um áudio por URL e devolve o ID.", fields: {audio_url: "URL do áudio", speech_model: "Modelo", language_code: "Idioma", language_detection: "Detectar idioma", speaker_labels: "Separar falantes", speakers_expected: "Falantes", summarization: "Resumir", auto_chapters: "Capítulos", entity_detection: "Detectar entidades", sentiment_analysis: "Sentimento", iab_categories: "Tópicos", redact_pii: "Ocultar dados pessoais", word_boost: "Palavras para ouvir certo", webhook_url: "URL do webhook"}}
       Get Transcript: {name: "Ler transcrição", description: "Lê uma transcrição, com texto e status.", fields: {id: "ID"}}
       List Transcripts: {name: "Listar transcrições", description: "Lista suas transcrições.", fields: {status: "Status", limit: "Limite"}}
       Delete Transcript: {name: "Excluir transcrição", description: "Apaga os dados de uma transcrição.", fields: {id: "ID"}}
