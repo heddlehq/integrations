@@ -1,0 +1,78 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/heddlehq/Bobbin/main/priv/integration.schema.json
+#
+# Venafi TLS Protect Cloud API with an API key.
+id: venafi
+name: Venafi
+version: 1.0.0
+homepage: https://developer.venafi.com/tlsprotectcloud/reference
+description: Search and read certificates, download them, request new ones and list applications in Venafi TLS Protect Cloud.
+icon: hero-shield-check
+logo: |-
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><rect width="24" height="24" rx="5" fill="#FFFFFF"/><svg x="3.00" y="10.31" width="18.00" height="3.37" viewBox="0 0 135.18 25.34"><defs><style>.cls-1{fill:#f5a21f;}</style></defs><polygon class="cls-1" points="27.13 0.94 40.2 0.94 40.2 4.18 30.93 4.18 30.93 10.05 40.2 10.05 40.2 13.39 30.93 13.39 30.93 20.97 40.2 20.97 40.2 24.37 27.13 24.37 27.13 0.94"/><path class="cls-1" d="M48.21,0,63.09,14.34a30.87,30.87,0,0,1,2.56,2.86V.94h3.5V25.29L54,10.71a19.19,19.19,0,0,1-2.26-2.63V24.37H48.21Z"/><polygon class="cls-1" points="101.22 0.94 114.29 0.94 114.29 4.18 105.01 4.18 105.01 10.02 114.29 10.02 114.29 13.37 105.01 13.37 105.01 24.37 101.22 24.37 101.22 0.94"/><rect class="cls-1" x="122.55" y="0.94" width="3.8" height="23.43"/><path class="cls-1" d="M132.83.51a2.33,2.33,0,0,0-2.37,2.29,2.35,2.35,0,0,0,2.37,2.33,2.31,2.31,0,1,0,0-4.62m0,4.24A1.86,1.86,0,0,1,131,2.8,1.84,1.84,0,0,1,132.83.9a1.87,1.87,0,0,1,1.89,1.9,1.88,1.88,0,0,1-1.89,2"/><path class="cls-1" d="M133.9,2.24c0-.53-.31-.76-.93-.76h-1V4.14h.41V3h.44l0,0,.68,1.12H134L133.22,3a.7.7,0,0,0,.68-.74m-1.53.41V1.83h.54c.27,0,.56.06.56.39s-.29.43-.64.43Z"/><path class="cls-1" d="M20.94.88H13.17l2.49,3.22s-4.89,11.85-5.18,13h0C10.18,15.9,4,.94,4,.94H0l7,16.2h0l3.52,8.15h0l0,.06,3.29-7.78Z"/><path class="cls-1" d="M95.09,24.46H87.32l2.49-3.22s-4.89-11.84-5.18-13h0c-.26,1.22-6.47,16.18-6.47,16.18h-4l7-16.2h0L84.61.05h0l0-.06,3.29,7.78Z"/></svg></svg>
+category: security
+base_url: "https://{{credential.host}}/"
+credential:
+  label: Venafi
+  fields:
+    - {name: api_key, label: API key, secret: true, required: true}
+    - {name: host, label: Region, type: select, required: true, default: api.venafi.cloud, options: [{label: US, value: api.venafi.cloud}, {label: EU, value: api.venafi.eu}, {label: AU, value: api.au.venafi.cloud}]}
+  auth:
+    type: header
+    name: tppl-api-key
+    value: "{{credential.api_key}}"
+  test: {method: GET, path: v1/useraccounts}
+errors:
+  message_path: errors.0.message
+actions:
+  - name: Search Certificates
+    resource: Certificate
+    description: Finds certificates by an expression.
+    fields:
+      - {name: expression, label: Expression, type: json, description: "Like {operands: [{field: subjectCN, operator: FIND, value: example.com}]}."}
+      - {name: limit, label: Limit, type: number, default: 50}
+    request: {method: POST, path: outagedetection/v1/certificatesearch, body: {expression: "{{fields.expression}}", paging: {pageNumber: 0, pageSize: "{{fields.limit}}"}}}
+    output: {path: certificates}
+  - name: Get Certificate
+    resource: Certificate
+    description: Reads a certificate.
+    fields:
+      - {name: id, label: Certificate ID, required: true}
+    request: {method: GET, path: "outagedetection/v1/certificates/{{fields.id}}"}
+  - name: Download Certificate
+    resource: Certificate
+    description: Reads a certificate with its chain as PEM.
+    fields:
+      - {name: id, label: Certificate ID, required: true}
+      - {name: chain_order, label: Chain, type: select, default: EE_FIRST, options: [EE_FIRST, ROOT_FIRST, EE_ONLY]}
+    request: {method: GET, path: "outagedetection/v1/certificates/{{fields.id}}/contents", query: {format: PEM, chainOrder: "{{fields.chain_order}}"}}
+  - name: Request Certificate
+    resource: Certificate Request
+    description: Requests a certificate from a CSR.
+    fields:
+      - {name: csr, label: CSR, type: textarea, required: true}
+      - {name: application_id, label: Application ID, required: true}
+      - {name: template_id, label: Issuing template ID, required: true}
+      - {name: validity, label: Validity, default: P90D, description: "ISO 8601, like P90D."}
+    request: {method: POST, path: outagedetection/v1/certificaterequests, body: {certificateSigningRequest: "{{fields.csr}}", applicationId: "{{fields.application_id}}", certificateIssuingTemplateId: "{{fields.template_id}}", validityPeriod: "{{fields.validity}}"}}
+  - name: Get Certificate Request
+    resource: Certificate Request
+    description: Reads the status of a certificate request.
+    fields:
+      - {name: id, label: Request ID, required: true}
+    request: {method: GET, path: "outagedetection/v1/certificaterequests/{{fields.id}}"}
+  - name: List Applications
+    resource: Application
+    description: Lists applications.
+    request: {method: GET, path: outagedetection/v1/applications}
+    output: {path: applications}
+
+i18n:
+  pt-BR:
+    description: "Busque e leia certificados, baixe-os, solicite novos e liste aplicações no Venafi TLS Protect Cloud."
+    actions:
+      Search Certificates: {name: "Buscar certificados", description: "Encontra certificados por uma expressão.", fields: {expression: "Expressão", limit: "Limite"}}
+      Get Certificate: {name: "Ler certificado", description: "Lê um certificado.", fields: {id: "ID"}}
+      Download Certificate: {name: "Baixar certificado", description: "Lê um certificado com a cadeia em PEM.", fields: {id: "ID", chain_order: "Cadeia"}}
+      Request Certificate: {name: "Solicitar certificado", description: "Solicita um certificado a partir de um CSR.", fields: {csr: "CSR", application_id: "ID da aplicação", template_id: "ID do template de emissão", validity: "Validade"}}
+      Get Certificate Request: {name: "Ler solicitação", description: "Lê o status de uma solicitação de certificado.", fields: {id: "ID"}}
+      List Applications: {name: "Listar aplicações", description: "Lista as aplicações."}
