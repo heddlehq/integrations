@@ -1,0 +1,78 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/heddlehq/Bobbin/main/priv/integration.schema.json
+#
+# Mux Video API v1 with an access token ID and secret.
+id: mux
+name: Mux
+version: 1.0.0
+homepage: https://docs.mux.com/api-reference
+description: Create assets from a URL, read, list and delete assets, create direct uploads and live streams in Mux Video.
+icon: hero-film
+logo: |-
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><rect width="24" height="24" rx="5" fill="#FFFFFF"/><svg x="3.00" y="3.00" width="18.00" height="18.00" viewBox="0 0 16 16" fill="none"><path fill="#FA50B5" fill-rule="evenodd" d="M16 0H0v16h16V0Zm-4.56 2.439A1.5 1.5 0 0 1 14 3.499V12.5a1.5 1.5 0 0 1-3 0V7.12L9.06 9.06a1.5 1.5 0 0 1-2.12 0L5 7.12v5.38a1.5 1.5 0 0 1-3 0v-9a1.5 1.5 0 0 1 2.56-1.061L8 5.879l3.44-3.44Zm.316 10.061a.744.744 0 1 0 1.488 0 .744.744 0 0 0-1.488 0Z" clip-rule="evenodd"/></svg></svg>
+category: media
+base_url: https://api.mux.com/
+credential:
+  label: Mux
+  fields:
+    - {name: token_id, label: Access token ID, required: true, description: Settings › Access Tokens.}
+    - {name: token_secret, label: Secret key, secret: true, required: true}
+  auth: {type: basic, username: "{{credential.token_id}}", password: "{{credential.token_secret}}"}
+  test: {method: GET, path: video/v1/assets, query: {limit: 1}}
+errors:
+  message_path: error.messages
+actions:
+  - name: Create Asset
+    resource: Asset
+    description: Creates an asset from a video URL.
+    fields:
+      - {name: url, label: Video URL, required: true}
+      - {name: playback_policy, label: Playback, type: select, options: [public, signed], default: public}
+      - {name: passthrough, label: Passthrough, description: Your own reference.}
+    request: {method: POST, path: video/v1/assets, body: {inputs: [{url: "{{fields.url}}"}], playback_policy: ["{{fields.playback_policy}}"], passthrough: "{{fields.passthrough}}"}}
+    output: {path: data}
+  - name: Get Asset
+    resource: Asset
+    description: Reads an asset with its status and playback IDs.
+    fields:
+      - {name: id, label: Asset ID, required: true}
+    request: {method: GET, path: "video/v1/assets/{{fields.id}}"}
+    output: {path: data}
+  - name: List Assets
+    resource: Asset
+    description: Lists assets.
+    fields:
+      - {name: limit, label: Limit, type: number, default: 25}
+    request: {method: GET, path: video/v1/assets, query: {limit: "{{fields.limit}}"}}
+    output: {path: data}
+  - name: Delete Asset
+    resource: Asset
+    description: Deletes an asset.
+    fields:
+      - {name: id, label: Asset ID, required: true}
+    request: {method: DELETE, path: "video/v1/assets/{{fields.id}}"}
+  - name: Create Direct Upload
+    resource: Upload
+    description: Creates a URL a browser can upload a video to.
+    fields:
+      - {name: cors_origin, label: Allowed origin, default: "*"}
+      - {name: playback_policy, label: Playback, type: select, options: [public, signed], default: public}
+    request: {method: POST, path: video/v1/uploads, body: {cors_origin: "{{fields.cors_origin}}", new_asset_settings: {playback_policy: ["{{fields.playback_policy}}"]}}}
+    output: {path: data}
+  - name: Create Live Stream
+    resource: Live Stream
+    description: Creates a live stream with its stream key.
+    fields:
+      - {name: playback_policy, label: Playback, type: select, options: [public, signed], default: public}
+    request: {method: POST, path: video/v1/live-streams, body: {playback_policy: ["{{fields.playback_policy}}"], new_asset_settings: {playback_policy: ["{{fields.playback_policy}}"]}}}
+    output: {path: data}
+
+i18n:
+  pt-BR:
+    description: "Crie assets a partir de uma URL, leia, liste e exclua assets, e crie uploads diretos e transmissões ao vivo no Mux Video."
+    actions:
+      Create Asset: {name: "Criar asset", description: "Cria um asset a partir da URL de um vídeo.", fields: {url: "URL do vídeo", playback_policy: "Reprodução", passthrough: "Referência"}}
+      Get Asset: {name: "Ler asset", description: "Lê um asset com status e IDs de reprodução.", fields: {id: "ID do asset"}}
+      List Assets: {name: "Listar assets", description: "Lista os assets.", fields: {limit: "Limite"}}
+      Delete Asset: {name: "Excluir asset", description: "Exclui um asset.", fields: {id: "ID do asset"}}
+      Create Direct Upload: {name: "Criar upload direto", description: "Cria uma URL para o navegador enviar um vídeo.", fields: {cors_origin: "Origem permitida", playback_policy: "Reprodução"}}
+      Create Live Stream: {name: "Criar transmissão ao vivo", description: "Cria uma transmissão ao vivo com a chave de stream.", fields: {playback_policy: "Reprodução"}}

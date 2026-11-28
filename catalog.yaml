@@ -292,7 +292,7 @@ integrations:
   - {id: openweathermap, name: OpenWeatherMap, category: data, phase: 3, origin: n8n, auth: query, n8n: OpenWeatherMap, kind: manifest, status: draft}
   - {id: peekalink, name: Peekalink, category: data, phase: 3, origin: n8n, auth: header, n8n: Peekalink, kind: manifest, status: planned}
   - {id: people_data_labs, name: People Data Labs, category: data, phase: 3, origin: extra, auth: header, kind: manifest, status: planned}
-  - {id: phantombuster, name: PhantomBuster, category: data, phase: 3, origin: n8n, auth: header, n8n: Phantombuster, kind: manifest, status: planned}
+  - {id: phantombuster, name: PhantomBuster, category: data, phase: 3, origin: n8n, auth: header, n8n: Phantombuster, kind: manifest, status: draft}
   - {id: scrapingbee, name: ScrapingBee, category: data, phase: 3, origin: extra, auth: query, kind: manifest, status: planned}
   - {id: uplead, name: UpLead, category: data, phase: 3, origin: n8n, auth: header, n8n: Uplead, kind: manifest, status: planned}
   - {id: uproc, name: uProc, category: data, phase: 3, origin: n8n, auth: basic, n8n: UProc, kind: manifest, status: planned}
@@ -363,7 +363,7 @@ integrations:
   - {id: apitemplate_io, name: APITemplate.io, category: documents, phase: 3, origin: n8n, auth: header, n8n: ApiTemplateIo, kind: manifest, status: planned}
   - {id: bannerbear, name: Bannerbear, category: documents, phase: 3, origin: n8n, auth: bearer, n8n: Bannerbear, kind: manifest, status: planned}
   - {id: cloudconvert, name: CloudConvert, category: documents, phase: 3, origin: extra, auth: bearer, kind: manifest, status: planned}
-  - {id: convertapi, name: ConvertAPI, category: documents, phase: 3, origin: extra, auth: bearer, kind: manifest, status: planned}
+  - {id: convertapi, name: ConvertAPI, category: documents, phase: 3, origin: extra, auth: bearer, kind: manifest, status: draft}
   - {id: gotenberg, name: Gotenberg, category: documents, phase: 3, origin: extra, auth: none, host: true, kind: package, lib: {name: gotenberg_elixir, version: 0.1.1, released: 2026-11-02}, status: planned}
   - {id: pdf_co, name: PDF.co, category: documents, phase: 3, origin: extra, auth: header, kind: manifest, status: planned}
   - {id: pdfmonkey, name: PDFMonkey, category: documents, phase: 3, origin: extra, auth: bearer, kind: manifest, status: planned}
@@ -450,7 +450,7 @@ integrations:
   - {id: easypost, name: EasyPost, category: logistics, phase: 3, origin: extra, auth: basic, kind: manifest, status: draft}
   - {id: onfleet, name: Onfleet, category: logistics, phase: 3, origin: n8n, auth: basic, n8n: Onfleet, kind: manifest, status: draft}
   - {id: shippo, name: Shippo, category: logistics, phase: 3, origin: extra, auth: header, kind: manifest, status: planned}
-  - {id: shipstation, name: ShipStation, category: logistics, phase: 3, origin: extra, auth: basic, kind: manifest, status: planned}
+  - {id: shipstation, name: ShipStation, category: logistics, phase: 3, origin: extra, auth: basic, kind: manifest, status: draft}
   - {id: action_network, name: Action Network, category: marketing, phase: 3, origin: n8n, auth: header, n8n: ActionNetwork, kind: manifest, status: planned}
   - {id: autopilot, name: Ortto (Autopilot), category: marketing, phase: 3, origin: n8n, auth: header, n8n: Autopilot, kind: manifest, status: planned}
   - {id: aweber, name: AWeber, category: marketing, phase: 3, origin: extra, auth: oauth2, kind: manifest, status: planned}
@@ -486,7 +486,7 @@ integrations:
   - {id: zoho_campaigns, name: Zoho Campaigns, category: marketing, phase: 3, origin: extra, auth: oauth2, host: true, kind: manifest, status: planned}
   - {id: cloudinary, name: Cloudinary, category: media, phase: 3, origin: extra, auth: basic, kind: manifest, status: draft}
   - {id: loom, name: Loom, category: media, phase: 3, origin: extra, auth: oauth2, kind: manifest, status: planned}
-  - {id: mux, name: Mux, category: media, phase: 3, origin: extra, auth: basic, kind: manifest, status: planned}
+  - {id: mux, name: Mux, category: media, phase: 3, origin: extra, auth: basic, kind: manifest, status: draft}
   - {id: spotify, name: Spotify, category: media, phase: 3, origin: n8n, auth: oauth2, n8n: Spotify, kind: manifest, status: draft}
   - {id: twitch, name: Twitch, category: media, phase: 3, origin: extra, auth: oauth2_cc, kind: manifest, status: draft}
   - {id: vimeo, name: Vimeo, category: media, phase: 3, origin: extra, auth: bearer, kind: manifest, status: draft}
@@ -496,7 +496,7 @@ integrations:
   - {id: aws_sns, name: AWS SNS, category: messaging, phase: 3, origin: n8n, auth: aws, n8n: Aws, kind: manifest, status: draft}
   - {id: aws_sqs, name: AWS SQS, category: messaging, phase: 3, origin: n8n, auth: aws, n8n: Aws/SQS, kind: manifest, status: draft}
   - {id: bird, name: Bird (MessageBird), category: messaging, phase: 3, origin: n8n, auth: header, n8n: MessageBird, kind: manifest, status: planned}
-  - {id: clicksend, name: ClickSend, category: messaging, phase: 3, origin: extra, auth: basic, kind: manifest, status: planned}
+  - {id: clicksend, name: ClickSend, category: messaging, phase: 3, origin: extra, auth: basic, kind: manifest, status: draft}
   - {id: expo_push, name: Expo Push, category: messaging, phase: 3, origin: extra, auth: bearer, kind: manifest, status: draft}
   - {id: firebase_cloud_messaging, name: Firebase Cloud Messaging, category: messaging, phase: 3, origin: extra, auth: oauth2, kind: manifest, status: draft}
   - {id: google_pubsub, name: Google Cloud Pub/Sub, category: messaging, phase: 3, origin: extra, auth: oauth2, kind: manifest, status: draft}
@@ -507,7 +507,7 @@ integrations:
   - {id: mocean, name: Mocean, category: messaging, phase: 3, origin: n8n, auth: query, n8n: Mocean, kind: manifest, status: planned}
   - {id: msg91, name: MSG91, category: messaging, phase: 3, origin: n8n, auth: header, n8n: Msg91, kind: manifest, status: draft}
   - {id: onesignal, name: OneSignal, category: messaging, phase: 3, origin: extra, auth: header, kind: manifest, status: draft}
-  - {id: plivo, name: Plivo, category: messaging, phase: 3, origin: extra, auth: basic, kind: manifest, status: planned}
+  - {id: plivo, name: Plivo, category: messaging, phase: 3, origin: extra, auth: basic, kind: manifest, status: draft}
   - {id: pushbullet, name: Pushbullet, category: messaging, phase: 3, origin: n8n, auth: header, n8n: Pushbullet, kind: manifest, status: draft}
   - {id: pushcut, name: Pushcut, category: messaging, phase: 3, origin: n8n, auth: header, n8n: Pushcut, kind: manifest, status: planned}
   - {id: pusher, name: Pusher Channels, category: messaging, phase: 3, origin: extra, auth: hmac, kind: manifest, status: planned}
