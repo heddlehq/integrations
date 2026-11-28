@@ -1,0 +1,121 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/heddlehq/Bobbin/main/priv/integration.schema.json
+#
+# Plaid API: client ID and secret go in every request body.
+id: plaid
+name: Plaid
+version: 1.0.0
+homepage: https://plaid.com/docs/api/
+description: Create Link tokens, exchange public tokens, and read accounts, balances, transactions, identity and institutions in Plaid.
+icon: hero-building-library
+logo: |-
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><rect width="24" height="24" rx="5" fill="#FFFFFF"/><svg x="3.00" y="8.57" width="18.00" height="6.86" viewBox="0 0 126 48"><title>Plaid logo</title><defs><path id="a" d="M0 47.473h126V0H0z"/></defs><g fill="none" fill-rule="evenodd"><path d="M66.248 16.268c-1.057-.889-2.861-1.333-5.413-1.333h-5.756v17.788h4.304v-5.575h1.928c2.34 0 4.056-.515 5.148-1.546 1.23-1.155 1.849-2.693 1.849-4.613 0-1.991-.687-3.565-2.06-4.721m-5.044 6.855h-1.821V18.96h1.636c1.99 0 2.985.698 2.985 2.094 0 1.378-.934 2.068-2.8 2.068M75.673 14.934h-4.488v17.788h9.69v-4.026h-5.202zM89.668 14.934l-7.05 17.788h4.832l.924-2.586H94.5l.845 2.586h4.886l-7-17.788h-3.563zm-.053 11.601l1.849-6.08 1.82 6.08h-3.67z" fill="#111"/><mask id="b" fill="#fff"><use xlink:href="#a"/></mask><path fill="#111" mask="url(#b)" d="M102.473 32.722h4.489V14.934h-4.489zM124.39 18.268a7.376 7.376 0 0 0-2.14-2.053c-1.355-.854-3.204-1.28-5.545-1.28h-5.914v17.787h6.918c2.5 0 4.506-.817 6.02-2.453 1.514-1.635 2.27-3.805 2.27-6.508 0-2.15-.537-3.981-1.61-5.493m-7.182 10.427h-1.927v-9.734h1.954c1.373 0 2.428.43 3.168 1.287.74.857 1.11 2.073 1.11 3.647 0 3.2-1.435 4.8-4.305 4.8M18.637 0L4.09 3.81.081 18.439l5.014 5.148L0 28.65l3.773 14.693 14.484 4.047 5.096-5.064 5.014 5.147 14.547-3.81 4.008-14.63-5.013-5.146 5.095-5.063L43.231 4.13 28.745.083l-5.094 5.063L18.637 0zM9.71 6.624l7.663-2.008 3.351 3.44-4.887 4.856L9.71 6.624zm16.822 1.478l3.405-3.383 7.63 2.132-6.227 6.187-4.808-4.936zM4.672 17.238l2.111-7.705 6.125 6.288-4.886 4.856-3.35-3.44zm29.547-1.243l6.227-6.189 1.986 7.74-3.404 3.384-4.809-4.935zm-15.502-.127l4.887-4.856 4.807 4.936-4.886 4.856-4.808-4.936zm-7.814 7.765l4.886-4.856 4.81 4.936-4.888 4.856-4.808-4.936zm15.503.127l4.886-4.856L36.1 23.84l-4.887 4.856-4.807-4.936zM4.57 29.927l3.406-3.385 4.807 4.937-6.225 6.186-1.988-7.738zm14.021 1.598l4.887-4.856 4.808 4.936-4.886 4.856-4.809-4.936zm15.502.128l4.887-4.856 3.351 3.439-2.11 7.705-6.128-6.288zm-24.656 8.97l6.226-6.189 4.81 4.936-3.406 3.385-7.63-2.133zm16.843-1.206l4.886-4.856 6.126 6.289-7.662 2.007-3.35-3.44z"/></g></svg></svg>
+category: finance
+base_url: "https://{{credential.environment}}.plaid.com/"
+credential:
+  label: Plaid
+  fields:
+    - {name: client_id, label: Client ID, required: true}
+    - {name: secret, label: Secret, secret: true, required: true}
+    - {name: environment, label: Environment, type: select, required: true, default: sandbox, options: [{label: Sandbox, value: sandbox}, {label: Production, value: production}]}
+  auth: {type: none}
+  test: {method: POST, path: institutions/get, body: {client_id: "{{credential.client_id}}", secret: "{{credential.secret}}", count: 1, offset: 0, country_codes: [US]}}
+errors:
+  message_path: error_message
+actions:
+  - name: Create Link Token
+    resource: Link
+    description: Creates a token to open Plaid Link for a user.
+    fields:
+      - {name: user_id, label: Your user ID, required: true}
+      - {name: client_name, label: App name, required: true}
+      - {name: products, label: Products, type: multiselect, default: [transactions], options: [transactions, auth, identity, assets, investments, liabilities]}
+      - {name: country_codes, label: Countries, type: multiselect, default: [US], options: [US, CA, GB, IE, FR, ES, NL, DE]}
+      - {name: language, label: Language, default: en}
+      - {name: webhook, label: Webhook URL}
+    request: {method: POST, path: link/token/create, body: {client_id: "{{credential.client_id}}", secret: "{{credential.secret}}", user: {client_user_id: "{{fields.user_id}}"}, client_name: "{{fields.client_name}}", products: "{{fields.products}}", country_codes: "{{fields.country_codes}}", language: "{{fields.language}}", webhook: "{{fields.webhook}}"}}
+  - name: Exchange Public Token
+    resource: Item
+    description: Exchanges the public token from Link for an access token.
+    fields:
+      - {name: public_token, label: Public token, required: true}
+    request: {method: POST, path: item/public_token/exchange, body: {client_id: "{{credential.client_id}}", secret: "{{credential.secret}}", public_token: "{{fields.public_token}}"}}
+  - name: Get Item
+    resource: Item
+    description: Reads an Item and its status.
+    fields:
+      - {name: access_token, label: Access token, required: true}
+    request: {method: POST, path: item/get, body: {client_id: "{{credential.client_id}}", secret: "{{credential.secret}}", access_token: "{{fields.access_token}}"}}
+  - name: Remove Item
+    resource: Item
+    description: Removes an Item and revokes its access token.
+    fields:
+      - {name: access_token, label: Access token, required: true}
+    request: {method: POST, path: item/remove, body: {client_id: "{{credential.client_id}}", secret: "{{credential.secret}}", access_token: "{{fields.access_token}}"}}
+  - name: Get Accounts
+    resource: Account
+    description: Lists the accounts of an Item.
+    fields:
+      - {name: access_token, label: Access token, required: true}
+    request: {method: POST, path: accounts/get, body: {client_id: "{{credential.client_id}}", secret: "{{credential.secret}}", access_token: "{{fields.access_token}}"}}
+    output: {path: accounts}
+  - name: Get Balances
+    resource: Account
+    description: Reads real-time balances of the accounts of an Item.
+    fields:
+      - {name: access_token, label: Access token, required: true}
+    request: {method: POST, path: accounts/balance/get, body: {client_id: "{{credential.client_id}}", secret: "{{credential.secret}}", access_token: "{{fields.access_token}}"}}
+    output: {path: accounts}
+  - name: Get Transactions
+    resource: Transaction
+    description: Lists transactions between two dates.
+    fields:
+      - {name: access_token, label: Access token, required: true}
+      - {name: start_date, label: Start date, required: true, description: "YYYY-MM-DD."}
+      - {name: end_date, label: End date, required: true, description: "YYYY-MM-DD."}
+      - {name: count, label: Limit, type: number, default: 100}
+    request: {method: POST, path: transactions/get, body: {client_id: "{{credential.client_id}}", secret: "{{credential.secret}}", access_token: "{{fields.access_token}}", start_date: "{{fields.start_date}}", end_date: "{{fields.end_date}}", options: {count: "{{fields.count}}"}}}
+  - name: Sync Transactions
+    resource: Transaction
+    description: Gets transactions added, changed or removed since a cursor.
+    fields:
+      - {name: access_token, label: Access token, required: true}
+      - {name: cursor, label: Cursor, description: Empty for the first sync.}
+      - {name: count, label: Limit, type: number, default: 100}
+    request: {method: POST, path: transactions/sync, body: {client_id: "{{credential.client_id}}", secret: "{{credential.secret}}", access_token: "{{fields.access_token}}", cursor: "{{fields.cursor}}", count: "{{fields.count}}"}}
+  - name: Get Identity
+    resource: Identity
+    description: Reads the account owners' names, emails, phones and addresses.
+    fields:
+      - {name: access_token, label: Access token, required: true}
+    request: {method: POST, path: identity/get, body: {client_id: "{{credential.client_id}}", secret: "{{credential.secret}}", access_token: "{{fields.access_token}}"}}
+    output: {path: accounts}
+  - name: Get Auth
+    resource: Account
+    description: Reads account and routing numbers.
+    fields:
+      - {name: access_token, label: Access token, required: true}
+    request: {method: POST, path: auth/get, body: {client_id: "{{credential.client_id}}", secret: "{{credential.secret}}", access_token: "{{fields.access_token}}"}}
+  - name: Search Institutions
+    resource: Institution
+    description: Finds banks by name.
+    fields:
+      - {name: query, label: Name, required: true}
+      - {name: country_codes, label: Countries, type: multiselect, default: [US], options: [US, CA, GB, IE, FR, ES, NL, DE]}
+    request: {method: POST, path: institutions/search, body: {client_id: "{{credential.client_id}}", secret: "{{credential.secret}}", query: "{{fields.query}}", country_codes: "{{fields.country_codes}}"}}
+    output: {path: institutions}
+
+i18n:
+  pt-BR:
+    description: "Crie Link tokens, troque public tokens e leia contas, saldos, transações, identidade e instituições no Plaid."
+    actions:
+      Create Link Token: {name: "Criar Link token", description: "Cria um token para abrir o Plaid Link para um usuário.", fields: {user_id: "ID do usuário", client_name: "Nome do app", products: "Produtos", country_codes: "Países", language: "Idioma", webhook: "URL do webhook"}}
+      Exchange Public Token: {name: "Trocar public token", description: "Troca o public token do Link por um access token.", fields: {public_token: "Token público"}}
+      Get Item: {name: "Ler Item", description: "Lê um Item e o status dele.", fields: {access_token: "Token de acesso"}}
+      Remove Item: {name: "Remover Item", description: "Remove um Item e revoga o access token.", fields: {access_token: "Token de acesso"}}
+      Get Accounts: {name: "Ler contas", description: "Lista as contas de um Item.", fields: {access_token: "Token de acesso"}}
+      Get Balances: {name: "Ler saldos", description: "Lê os saldos em tempo real das contas de um Item.", fields: {access_token: "Token de acesso"}}
+      Get Transactions: {name: "Ler transações", description: "Lista transações entre duas datas.", fields: {access_token: "Token de acesso", start_date: "Data inicial", end_date: "Data final", count: "Limite"}}
+      Sync Transactions: {name: "Sincronizar transações", description: "Traz transações novas, alteradas ou removidas desde um cursor.", fields: {access_token: "Token de acesso", cursor: "Cursor", count: "Limite"}}
+      Get Identity: {name: "Ler identidade", description: "Lê nomes, e-mails, telefones e endereços dos titulares.", fields: {access_token: "Token de acesso"}}
+      Get Auth: {name: "Ler dados bancários", description: "Lê números de conta e de roteamento.", fields: {access_token: "Token de acesso"}}
+      Search Institutions: {name: "Buscar instituições", description: "Encontra bancos pelo nome.", fields: {query: "Nome", country_codes: "Países"}}

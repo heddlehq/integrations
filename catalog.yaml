@@ -327,7 +327,7 @@ integrations:
   - {id: questdb, name: QuestDB, category: database, phase: 3, origin: n8n, auth: basic, n8n: QuestDb, via: sql, status: planned}
   - {id: quickbase, name: Quickbase, category: database, phase: 3, origin: n8n, auth: header, n8n: QuickBase, kind: manifest, status: planned}
   - {id: redshift, name: Amazon Redshift, category: database, phase: 3, origin: extra, auth: basic, via: sql, status: planned}
-  - {id: seatable, name: SeaTable, category: database, phase: 3, origin: n8n, auth: bearer, n8n: SeaTable, host: true, kind: manifest, status: planned}
+  - {id: seatable, name: SeaTable, category: database, phase: 3, origin: n8n, auth: bearer, n8n: SeaTable, host: true, kind: manifest, status: draft}
   - {id: snowflake, name: Snowflake, category: database, phase: 3, origin: n8n, auth: jwt, n8n: Snowflake, kind: package, lib: {name: snowflex, version: 1.8.0, released: 2026-10-06}, status: planned}
   - {id: stackby, name: Stackby, category: database, phase: 3, origin: n8n, auth: header, n8n: Stackby, kind: manifest, status: planned}
   - {id: timescaledb, name: TimescaleDB, category: database, phase: 3, origin: n8n, auth: basic, n8n: TimescaleDb, via: sql, status: planned}
@@ -375,7 +375,7 @@ integrations:
   - {id: etsy, name: Etsy, category: ecommerce, phase: 3, origin: extra, auth: oauth2, kind: manifest, status: planned}
   - {id: google_merchant_center, name: Google Merchant Center, category: ecommerce, phase: 3, origin: extra, auth: oauth2, kind: package, lib: {name: google_api_content, version: 0.73.0, released: 2025-04-15}, status: planned}
   - {id: gumroad, name: Gumroad, category: ecommerce, phase: 3, origin: n8n, auth: bearer, n8n: Gumroad, kind: manifest, status: draft}
-  - {id: magento, name: Magento (Adobe Commerce), category: ecommerce, phase: 3, origin: n8n, auth: bearer, n8n: Magento, host: true, kind: manifest, status: planned}
+  - {id: magento, name: Magento (Adobe Commerce), category: ecommerce, phase: 3, origin: n8n, auth: bearer, n8n: Magento, host: true, kind: manifest, status: draft}
   - {id: prestashop, name: PrestaShop, category: ecommerce, phase: 3, origin: extra, auth: basic, host: true, kind: manifest, status: draft}
   - {id: printful, name: Printful, category: ecommerce, phase: 3, origin: extra, auth: bearer, kind: manifest, status: planned}
   - {id: printify, name: Printify, category: ecommerce, phase: 3, origin: extra, auth: bearer, kind: manifest, status: planned}
@@ -415,10 +415,10 @@ integrations:
   - {id: coingecko, name: CoinGecko, category: finance, phase: 3, origin: n8n, auth: header, n8n: CoinGecko, kind: manifest, status: planned}
   - {id: coinmarketcap, name: CoinMarketCap, category: finance, phase: 3, origin: extra, auth: header, kind: manifest, status: draft}
   - {id: marketstack, name: marketstack, category: finance, phase: 3, origin: n8n, auth: query, n8n: Marketstack, kind: manifest, status: planned}
-  - {id: plaid, name: Plaid, category: finance, phase: 3, origin: extra, auth: body, kind: manifest, status: planned}
-  - {id: ramp, name: Ramp, category: finance, phase: 3, origin: extra, auth: oauth2_cc, kind: package, lib: {name: ramp, version: 1.0.0, released: 2026-08-07}, status: planned}
+  - {id: plaid, name: Plaid, category: finance, phase: 3, origin: extra, auth: body, kind: manifest, status: draft}
+  - {id: ramp, name: Ramp, category: finance, phase: 3, origin: extra, auth: oauth2_cc, kind: manifest, status: draft}
   - {id: wise, name: Wise, category: finance, phase: 3, origin: n8n, auth: bearer, n8n: Wise, kind: manifest, status: draft}
-  - {id: fillout, name: Fillout, category: forms, phase: 3, origin: extra, auth: bearer, kind: manifest, status: planned}
+  - {id: fillout, name: Fillout, category: forms, phase: 3, origin: extra, auth: bearer, kind: manifest, status: draft}
   - {id: form_io, name: Form.io, category: forms, phase: 3, origin: n8n, auth: login, n8n: FormIo, host: true, kind: manifest, status: planned}
   - {id: formstack, name: Formstack, category: forms, phase: 3, origin: n8n, auth: oauth2, n8n: Formstack, kind: manifest, status: draft}
   - {id: jotform, name: Jotform, category: forms, phase: 3, origin: n8n, auth: header, n8n: JotForm, kind: manifest, status: draft}
@@ -604,7 +604,7 @@ integrations:
   - {id: help_scout, name: Help Scout, category: support, phase: 3, origin: n8n, auth: oauth2, n8n: HelpScout, kind: manifest, status: draft}
   - {id: jira_service_management, name: Jira Service Management, category: support, phase: 3, origin: extra, auth: basic, host: true, kind: manifest, status: planned}
   - {id: livechat, name: LiveChat, category: support, phase: 3, origin: extra, auth: bearer, kind: manifest, status: draft}
-  - {id: servicenow, name: ServiceNow, category: support, phase: 3, origin: n8n, auth: oauth2, n8n: ServiceNow, host: true, kind: manifest, status: planned}
+  - {id: servicenow, name: ServiceNow, category: support, phase: 3, origin: n8n, auth: oauth2, n8n: ServiceNow, host: true, kind: manifest, status: draft}
   - {id: syncromsp, name: SyncroMSP, category: support, phase: 3, origin: n8n, auth: query, n8n: SyncroMSP, host: true, kind: manifest, status: planned}
   - {id: tawk, name: tawk.to, category: support, phase: 3, origin: extra, auth: basic, kind: manifest, status: planned}
   - {id: zammad, name: Zammad, category: support, phase: 3, origin: n8n, auth: header, n8n: Zammad, host: true, kind: manifest, status: draft}

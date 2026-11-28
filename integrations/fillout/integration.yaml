@@ -1,0 +1,82 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/heddlehq/Bobbin/main/priv/integration.schema.json
+#
+# Fillout REST API with an API key.
+id: fillout
+name: Fillout
+version: 1.0.0
+homepage: https://www.fillout.com/help/fillout-rest-api
+description: List forms, read a form's questions, list and read submissions in Fillout, and start flows with new submissions.
+icon: hero-clipboard-document-list
+logo: |-
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><rect width="24" height="24" rx="5" fill="#FFFFFF"/><svg x="3.00" y="9.66" width="18.00" height="4.68" viewBox="0 0 100 26" fill="none"><path d="M54.6676 5.42578C60.6601 5.42578 63.6897 8.65511 63.6897 15.1138C63.6897 18.1766 62.7575 21.1063 61.2594 22.8042C59.7612 24.5021 57.3309 25.401 54.3013 25.401C51.3716 25.401 49.2077 24.602 47.8094 23.0373C46.2447 21.3061 45.3125 18.3764 45.3125 15.0805C45.3125 8.6884 48.4752 5.42578 54.6676 5.42578ZM54.601 11.3185C52.2372 11.3185 51.0054 12.8499 51.0054 15.7463C51.0054 18.8758 52.2705 20.6402 54.5011 20.6402C56.7317 20.6402 58.0301 18.7759 58.0301 15.5798C58.0301 12.75 56.8981 11.3185 54.601 11.3185Z" fill="#FFC738"/> <path d="M83.5841 6.0918V24.7353H77.5916V22.7711C77.5916 22.1386 77.6249 21.9721 77.7913 20.7736H77.5916C77.0256 22.4049 76.6261 23.104 75.8604 23.8364C74.8283 24.8685 73.3968 25.4012 71.7988 25.4012C69.8345 25.4012 68.1033 24.6022 67.1379 23.2372C66.6052 22.4715 66.1724 21.1731 66.0392 19.7415C66.0059 19.1756 65.9727 18.0436 65.9727 15.1805V6.0918H72.2316V15.0141C72.2316 18.0103 72.2649 18.2767 72.6311 18.9092C73.0306 19.5418 73.7297 19.908 74.5953 19.908C75.7605 19.908 76.6927 19.2421 77.0589 18.1768C77.2919 17.4444 77.3252 17.1115 77.3252 15.0141V6.0918H83.5841Z" fill="#FFC738"/> <path d="M36.7227 24.7748V0H42.9164V24.7748H36.7227Z" fill="#FFC738"/> <path d="M27.2852 24.7748V0H33.6263V24.7748H27.2852Z" fill="#FFC738"/> <path d="M0 2.6543H15.0419V8.21143H5.87728V11.8711H15.0419V17.0289H5.87728V24.7747H0V2.6543Z" fill="#FFC738"/> <path d="M17.9258 24.7366L17.9258 6.29492C19.0577 6.72772 19.7901 6.86088 20.9554 6.86088C22.0873 6.86088 22.9862 6.69443 24.1847 6.29492L24.1847 24.7366H17.9258Z" fill="#FFC738"/> <path d="M20.9861 5.20898C18.5801 5.20898 17.3637 4.36697 17.3637 2.68293C17.3637 1.88431 17.7379 1.12042 18.3395 0.677711C18.941 0.235 19.9167 0.000624307 21.1331 0.000624414C22.3094 0.000624516 23.1783 0.208959 23.7397 0.616947C24.3679 1.06834 24.7422 1.83223 24.7422 2.69161C24.7422 4.35829 23.4723 5.20898 20.9861 5.20898Z" fill="#FFC738"/> <path fill-rule="evenodd" clip-rule="evenodd" d="M90.1411 2.60742C90.141 7.33465 88.4789 8.18736 85.3828 8.18736V11.8539H88.479C88.3458 13.8182 88.3125 15.0167 88.3125 16.9143C88.3125 20.2768 88.6121 21.9747 89.4111 23.2398C90.31 24.6381 92.0745 25.4038 94.4049 25.4038C96.802 25.4038 98.3667 24.7712 99.998 23.1399V18.812C98.9992 20.0771 97.9339 20.643 96.6355 20.643C95.8365 20.643 95.1374 20.3101 94.8045 19.7774C94.4382 19.2115 94.3051 18.3459 94.3051 16.8145C94.3051 14.6838 94.2052 11.8539 94.2052 11.8539H99.998V6.07939H94.2052V2.60742H90.1411Z" fill="#FFC738"/></svg></svg>
+category: forms
+base_url: https://api.fillout.com/v1/api/
+credential:
+  label: Fillout
+  fields:
+    - {name: api_key, label: API key, secret: true, required: true, description: Settings › Developer.}
+  auth:
+    type: bearer
+    token: "{{credential.api_key}}"
+  test: {method: GET, path: forms}
+errors:
+  message_path: message
+triggers:
+  - name: New Submission
+    description: Starts the flow with new submissions of a form.
+    fields:
+      - {name: form_id, label: Form ID, required: true}
+    webhook:
+      register:
+        request: {method: POST, path: webhook/create, body: {formId: "{{fields.form_id}}", url: "{{webhook.url}}"}}
+        id_path: id
+      unregister:
+        request: {method: POST, path: webhook/delete, body: {webhookId: "{{webhook.id}}"}}
+actions:
+  - name: List Forms
+    resource: Form
+    description: Lists the forms of the account.
+    request: {method: GET, path: forms}
+  - name: Get Form
+    resource: Form
+    description: Reads a form with its questions.
+    fields:
+      - {name: form_id, label: Form ID, required: true}
+    request: {method: GET, path: "forms/{{fields.form_id}}"}
+  - name: List Submissions
+    resource: Submission
+    description: Lists submissions of a form, optionally after a date.
+    fields:
+      - {name: form_id, label: Form ID, required: true}
+      - {name: after, label: After, type: datetime}
+      - {name: status, label: Status, type: select, default: finished, options: [finished, in_progress]}
+      - {name: limit, label: Limit, type: number, default: 50}
+    request: {method: GET, path: "forms/{{fields.form_id}}/submissions", query: {afterDate: "{{fields.after}}", status: "{{fields.status}}", limit: "{{fields.limit}}", sort: desc}}
+    output: {path: responses}
+  - name: Get Submission
+    resource: Submission
+    description: Reads a submission.
+    fields:
+      - {name: form_id, label: Form ID, required: true}
+      - {name: id, label: Submission ID, required: true}
+    request: {method: GET, path: "forms/{{fields.form_id}}/submissions/{{fields.id}}"}
+    output: {path: submission}
+  - name: Delete Submission
+    resource: Submission
+    description: Deletes a submission.
+    fields:
+      - {name: form_id, label: Form ID, required: true}
+      - {name: id, label: Submission ID, required: true}
+    request: {method: DELETE, path: "forms/{{fields.form_id}}/submissions/{{fields.id}}"}
+
+i18n:
+  pt-BR:
+    description: "Liste formulários, leia as perguntas de um formulário, liste e leia respostas no Fillout, e inicie fluxos com novas respostas."
+    triggers:
+      New Submission: {name: "Nova resposta", description: "Inicia o fluxo com novas respostas de um formulário.", fields: {form_id: "ID do formulário"}}
+    actions:
+      List Forms: {name: "Listar formulários", description: "Lista os formulários da conta."}
+      Get Form: {name: "Ler formulário", description: "Lê um formulário com as perguntas.", fields: {form_id: "ID do formulário"}}
+      List Submissions: {name: "Listar respostas", description: "Lista respostas de um formulário, opcionalmente depois de uma data.", fields: {form_id: "ID do formulário", after: "Depois de", status: "Status", limit: "Limite"}}
+      Get Submission: {name: "Ler resposta", description: "Lê uma resposta.", fields: {form_id: "ID do formulário", id: "ID"}}
+      Delete Submission: {name: "Excluir resposta", description: "Exclui uma resposta.", fields: {form_id: "ID do formulário", id: "ID"}}
