@@ -1,0 +1,120 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/heddlehq/Bobbin/main/priv/integration.schema.json
+#
+# Umami, self-hosted, with the token from logging in to /api/auth/login. Dates are Unix
+# time in milliseconds. Events are sent to /api/send like the tracker does.
+id: umami
+name: Umami
+version: 1.0.0
+homepage: https://umami.is/docs/api
+description: Read visitors, pageviews and metrics of websites, list events and sessions, and send events to a self-hosted Umami.
+icon: hero-chart-pie
+logo: |-
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><rect width="24" height="24" rx="5" fill="#FFFFFF"/><svg x="3.00" y="3.00" width="18.00" height="18.00" viewBox="0 0 24 24"><path d="M2.203 8.611H.857a.845.845 0 0 0-.841.841v.858a13.31 13.31 0 0 0-.016.6c0 6.627 5.373 12 12 12 6.527 0 11.837-5.212 11.996-11.701 0-.025.004-.05.004-.075V9.452a.845.845 0 0 0-.841-.841h-1.346c-1.159-4.329-5.112-7.521-9.805-7.521-4.692 0-8.645 3.192-9.805 7.521Zm18.444 0H3.37c1.127-3.702 4.57-6.399 8.638-6.399 4.069 0 7.512 2.697 8.639 6.399Z"/></svg></svg>
+category: analytics
+base_url: "https://{{credential.host}}/api/"
+credential:
+  label: Umami
+  fields:
+    - {name: host, label: Host, required: true, description: "Your Umami, like umami.example.com."}
+    - {name: username, label: Username, required: true}
+    - {name: password, label: Password, secret: true, required: true}
+  auth:
+    type: login
+    request:
+      method: POST
+      path: auth/login
+      body: {username: "{{credential.username}}", password: "{{credential.password}}"}
+    token_path: token
+    expires_in: 3600
+    apply: {type: bearer, token: "{{auth.token}}"}
+errors:
+  message_path: message
+actions:
+  - name: List Websites
+    resource: Website
+    description: Lists your websites.
+    request: {method: GET, path: websites}
+    output: {path: data}
+  - name: Get Website
+    resource: Website
+    description: Reads a website.
+    fields:
+      - {name: website_id, label: Website, type: select, required: true, options_from: {request: {method: GET, path: websites}, path: data, label: name, value: id}}
+    request: {method: GET, path: "websites/{{fields.website_id}}"}
+  - name: Get Stats
+    resource: Stats
+    description: Reads pageviews, visitors, visits, bounces and time on site between two moments.
+    fields:
+      - {name: website_id, label: Website, type: select, required: true, options_from: {request: {method: GET, path: websites}, path: data, label: name, value: id}}
+      - {name: start_at, label: From, type: number, required: true, description: Unix time in milliseconds.}
+      - {name: end_at, label: To, type: number, required: true, description: Unix time in milliseconds.}
+    request: {method: GET, path: "websites/{{fields.website_id}}/stats", query: {startAt: "{{fields.start_at}}", endAt: "{{fields.end_at}}"}}
+  - name: Get Pageviews
+    resource: Stats
+    description: Reads pageviews and sessions over time.
+    fields:
+      - {name: website_id, label: Website, type: select, required: true, options_from: {request: {method: GET, path: websites}, path: data, label: name, value: id}}
+      - {name: start_at, label: From, type: number, required: true, description: Unix time in milliseconds.}
+      - {name: end_at, label: To, type: number, required: true, description: Unix time in milliseconds.}
+      - {name: unit, label: Unit, type: select, default: day, options: [{label: Hour, value: hour}, {label: Day, value: day}, {label: Month, value: month}, {label: Year, value: year}]}
+      - {name: timezone, label: Timezone, default: America/Sao_Paulo}
+    request: {method: GET, path: "websites/{{fields.website_id}}/pageviews", query: {startAt: "{{fields.start_at}}", endAt: "{{fields.end_at}}", unit: "{{fields.unit}}", timezone: "{{fields.timezone}}"}}
+  - name: Get Metrics
+    resource: Stats
+    description: Reads the top pages, referrers, browsers, systems, devices, countries or events.
+    fields:
+      - {name: website_id, label: Website, type: select, required: true, options_from: {request: {method: GET, path: websites}, path: data, label: name, value: id}}
+      - {name: start_at, label: From, type: number, required: true, description: Unix time in milliseconds.}
+      - {name: end_at, label: To, type: number, required: true, description: Unix time in milliseconds.}
+      - {name: type, label: By, type: select, required: true, default: url, options: [{label: Page, value: url}, {label: Referrer, value: referrer}, {label: Browser, value: browser}, {label: OS, value: os}, {label: Device, value: device}, {label: Country, value: country}, {label: Event, value: event}]}
+      - {name: limit, label: Limit, type: number, default: 10}
+    request: {method: GET, path: "websites/{{fields.website_id}}/metrics", query: {startAt: "{{fields.start_at}}", endAt: "{{fields.end_at}}", type: "{{fields.type}}", limit: "{{fields.limit}}"}}
+  - name: Get Active Visitors
+    resource: Stats
+    description: Reads how many people are on the website now.
+    fields:
+      - {name: website_id, label: Website, type: select, required: true, options_from: {request: {method: GET, path: websites}, path: data, label: name, value: id}}
+    request: {method: GET, path: "websites/{{fields.website_id}}/active"}
+  - name: List Events
+    resource: Event
+    description: Lists the events of a website between two moments.
+    fields:
+      - {name: website_id, label: Website, type: select, required: true, options_from: {request: {method: GET, path: websites}, path: data, label: name, value: id}}
+      - {name: start_at, label: From, type: number, required: true, description: Unix time in milliseconds.}
+      - {name: end_at, label: To, type: number, required: true, description: Unix time in milliseconds.}
+      - {name: search, label: Search}
+    request: {method: GET, path: "websites/{{fields.website_id}}/events", query: {startAt: "{{fields.start_at}}", endAt: "{{fields.end_at}}", search: "{{fields.search}}"}}
+    output: {path: data}
+  - name: List Sessions
+    resource: Event
+    description: Lists the sessions of a website between two moments.
+    fields:
+      - {name: website_id, label: Website, type: select, required: true, options_from: {request: {method: GET, path: websites}, path: data, label: name, value: id}}
+      - {name: start_at, label: From, type: number, required: true, description: Unix time in milliseconds.}
+      - {name: end_at, label: To, type: number, required: true, description: Unix time in milliseconds.}
+    request: {method: GET, path: "websites/{{fields.website_id}}/sessions", query: {startAt: "{{fields.start_at}}", endAt: "{{fields.end_at}}"}}
+    output: {path: data}
+  - name: Send Event
+    resource: Event
+    description: Records an event on a website, as the tracker would.
+    fields:
+      - {name: website_id, label: Website ID, required: true}
+      - {name: name, label: Event, required: true}
+      - {name: hostname, label: Hostname, required: true, description: "Like example.com."}
+      - {name: url, label: Page, default: /}
+      - {name: data, label: Data, type: json}
+    request: {method: POST, path: send, headers: {User-Agent: "Mozilla/5.0 (Heddle)"}, body: {type: event, payload: {website: "{{fields.website_id}}", hostname: "{{fields.hostname}}", url: "{{fields.url}}", name: "{{fields.name}}", data: "{{fields.data}}"}}}
+
+i18n:
+  pt-BR:
+    description: "Leia visitantes, pageviews e métricas de sites, liste eventos e sessões e envie eventos para um Umami auto-hospedado."
+    actions:
+      List Websites: {name: "Listar sites", description: "Lista seus sites."}
+      Get Website: {name: "Ler site", description: "Lê um site.", fields: {website_id: "Site"}}
+      Get Stats: {name: "Ler estatísticas", description: "Lê pageviews, visitantes, visitas, rejeições e tempo no site entre dois momentos.", fields: {website_id: "Site", start_at: "De", end_at: "Até"}}
+      Get Pageviews: {name: "Ler pageviews", description: "Lê pageviews e sessões ao longo do tempo.", fields: {website_id: "Site", start_at: "De", end_at: "Até", unit: "Unidade", timezone: "Fuso horário"}}
+      Get Metrics: {name: "Ler métricas", description: "Lê as principais páginas, referências, navegadores, sistemas, dispositivos, países ou eventos.", fields: {website_id: "Site", start_at: "De", end_at: "Até", type: "Por", limit: "Limite"}}
+      Get Active Visitors: {name: "Ler visitantes ativos", description: "Lê quantas pessoas estão no site agora.", fields: {website_id: "Site"}}
+      List Events: {name: "Listar eventos", description: "Lista os eventos de um site entre dois momentos.", fields: {website_id: "Site", start_at: "De", end_at: "Até", search: "Busca"}}
+      List Sessions: {name: "Listar sessões", description: "Lista as sessões de um site entre dois momentos.", fields: {website_id: "Site", start_at: "De", end_at: "Até"}}
+      Send Event: {name: "Enviar evento", description: "Registra um evento num site, como o rastreador faria.", fields: {website_id: "ID do site", name: "Evento", hostname: "Hostname", url: "Página", data: "Dados"}}

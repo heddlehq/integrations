@@ -1,0 +1,110 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/heddlehq/Bobbin/main/priv/integration.schema.json
+#
+# Mixpanel. Events and profiles go to the ingestion API with the project token; queries
+# and exports use a service account over HTTP Basic, with the project ID. EU projects
+# use the EU hosts.
+id: mixpanel
+name: Mixpanel
+version: 1.0.0
+homepage: https://developer.mixpanel.com/reference
+description: Track events, set and change user profiles, and query segmentation, funnels, retention, insights and raw events on Mixpanel.
+icon: hero-chart-bar-square
+logo: |-
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><rect width="24" height="24" rx="5" fill="#FFFFFF"/><svg x="3.00" y="3.00" width="18.00" height="18.00" viewBox="0 0 24 24"><path d="M6.967 9.996h3.053c-.763-.477-1.048-1.145-1.431-2.384L7.443 3.366C6.919 1.458 6.49.551 4.39.551H.004v1.145h.621c1.286 0 1.431.477 1.814 1.908L3.44 7.326c.524 1.814 1.337 2.67 3.53 2.67h-.003Zm7.06 0h3.053c2.194 0 2.956-.86 3.484-2.67l1.001-3.722c.382-1.431.57-1.908 1.814-1.908H24V.551h-4.34c-2.146 0-2.576.86-3.053 2.815l-1.145 4.246c-.384 1.286-.673 1.907-1.435 2.384Zm-4.007 4.008h4.007V9.996H10.02v4.008ZM0 23.449h4.39c2.1 0 2.529-.907 3.053-2.815l1.146-4.246c.383-1.239.668-1.907 1.431-2.384H6.967c-2.194 0-3.007.86-3.531 2.67l-1.001 3.722c-.383 1.431-.524 1.907-1.814 1.907H0v1.146Zm19.65 0h4.343v-1.146h-.622c-1.239 0-1.431-.476-1.814-1.907l-1.001-3.722c-.524-1.814-1.286-2.67-3.483-2.67h-3.046c.762.477 1.041 1.098 1.424 2.384l1.145 4.246c.477 1.955.907 2.815 3.054 2.815Z"/></svg></svg>
+category: analytics
+base_url: "https://{{credential.query_host}}/api/"
+credential:
+  label: Mixpanel
+  fields:
+    - {name: username, label: Service account username, required: true, description: Organization settings › Service accounts.}
+    - {name: secret, label: Service account secret, secret: true, required: true}
+    - {name: project_id, label: Project ID, required: true}
+    - {name: token, label: Project token, required: true, description: "Project settings, for tracking."}
+    - {name: query_host, label: Data residency, type: select, required: true, default: mixpanel.com, options: [{label: US, value: mixpanel.com}, {label: EU, value: eu.mixpanel.com}, {label: India, value: in.mixpanel.com}]}
+    - {name: ingest_host, label: Ingestion host, type: select, required: true, default: api.mixpanel.com, options: [{label: US, value: api.mixpanel.com}, {label: EU, value: api-eu.mixpanel.com}, {label: India, value: api-in.mixpanel.com}]}
+  auth:
+    type: basic
+    username: "{{credential.username}}"
+    password: "{{credential.secret}}"
+errors:
+  message_path: error
+actions:
+  - name: Track Event
+    resource: Event
+    description: Tracks an event for a user, with properties.
+    fields:
+      - {name: event, label: Event, required: true}
+      - {name: distinct_id, label: Distinct ID, required: true}
+      - {name: properties, label: Properties, type: json}
+    request: {base_url: "https://{{credential.ingest_host}}/", method: POST, path: track, query: {verbose: 1}, body: [{event: "{{fields.event}}", properties: {_merge: "{{fields.properties}}", token: "{{credential.token}}", distinct_id: "{{fields.distinct_id}}"}}]}
+  - name: Set Profile
+    resource: Profile
+    description: Sets properties on a user profile, making it if new.
+    fields:
+      - {name: distinct_id, label: Distinct ID, required: true}
+      - {name: set, label: Properties, type: json, required: true, default: '{"$email": "ana@example.com", "$name": "Ana"}'}
+    request: {base_url: "https://{{credential.ingest_host}}/", method: POST, path: engage, query: {verbose: 1}, body: [{"$token": "{{credential.token}}", "$distinct_id": "{{fields.distinct_id}}", "$set": "{{fields.set}}"}]}
+  - name: Increment Profile Property
+    resource: Profile
+    description: Adds to number properties of a user profile.
+    fields:
+      - {name: distinct_id, label: Distinct ID, required: true}
+      - {name: add, label: Add, type: json, required: true, default: '{"logins": 1}', description: Each property with the amount to add.}
+    request: {base_url: "https://{{credential.ingest_host}}/", method: POST, path: engage, query: {verbose: 1}, body: [{"$token": "{{credential.token}}", "$distinct_id": "{{fields.distinct_id}}", "$add": "{{fields.add}}"}]}
+  - name: Delete Profile
+    resource: Profile
+    description: Deletes a user profile.
+    fields:
+      - {name: distinct_id, label: Distinct ID, required: true}
+    request: {base_url: "https://{{credential.ingest_host}}/", method: POST, path: engage, query: {verbose: 1}, body: [{"$token": "{{credential.token}}", "$distinct_id": "{{fields.distinct_id}}", "$delete": ""}]}
+  - name: Query Profiles
+    resource: Profile
+    description: Lists user profiles that match an expression, like properties["$email"] == "ana@example.com".
+    fields:
+      - {name: where, label: Where}
+      - {name: distinct_id, label: Distinct ID}
+    request: {method: POST, path: query/engage, query: {project_id: "{{credential.project_id}}"}, body_type: form, body: {where: "{{fields.where}}", distinct_id: "{{fields.distinct_id}}"}}
+    output: {path: results}
+  - name: Segmentation
+    resource: Report
+    description: Counts an event per day between two dates, split by a property if you want.
+    fields:
+      - {name: event, label: Event, required: true}
+      - {name: from_date, label: From, required: true, description: "YYYY-MM-DD"}
+      - {name: to_date, label: To, required: true, description: "YYYY-MM-DD"}
+      - {name: on, label: Split by, description: 'Like properties["$browser"].'}
+      - {name: unit, label: Unit, type: select, default: day, options: [{label: Minute, value: minute}, {label: Hour, value: hour}, {label: Day, value: day}, {label: Month, value: month}]}
+    request: {method: GET, path: query/segmentation, query: {project_id: "{{credential.project_id}}", event: "{{fields.event}}", from_date: "{{fields.from_date}}", to_date: "{{fields.to_date}}", "on": "{{fields.on}}", unit: "{{fields.unit}}"}}
+  - name: Get Funnel
+    resource: Report
+    description: Reads a saved funnel between two dates.
+    fields:
+      - {name: funnel_id, label: Funnel ID, required: true}
+      - {name: from_date, label: From, required: true, description: "YYYY-MM-DD"}
+      - {name: to_date, label: To, required: true, description: "YYYY-MM-DD"}
+    request: {method: GET, path: query/funnels, query: {project_id: "{{credential.project_id}}", funnel_id: "{{fields.funnel_id}}", from_date: "{{fields.from_date}}", to_date: "{{fields.to_date}}"}}
+  - name: Get Retention
+    resource: Report
+    description: Reads the retention of users who did an event between two dates.
+    fields:
+      - {name: from_date, label: From, required: true, description: "YYYY-MM-DD"}
+      - {name: to_date, label: To, required: true, description: "YYYY-MM-DD"}
+      - {name: born_event, label: First event}
+      - {name: event, label: Return event}
+      - {name: unit, label: Unit, type: select, default: day, options: [{label: Day, value: day}, {label: Week, value: week}, {label: Month, value: month}]}
+    request: {method: GET, path: query/retention, query: {project_id: "{{credential.project_id}}", from_date: "{{fields.from_date}}", to_date: "{{fields.to_date}}", born_event: "{{fields.born_event}}", event: "{{fields.event}}", unit: "{{fields.unit}}"}}
+  - name: Get Insight
+    resource: Report
+    description: Reads the result of a saved Insights report.
+    fields:
+      - {name: bookmark_id, label: Report ID, required: true, description: From the report's URL.}
+    request: {method: GET, path: query/insights, query: {project_id: "{{credential.project_id}}", bookmark_id: "{{fields.bookmark_id}}"}}
+  - name: Export Events
+    resource: Event
+    description: Downloads the raw events between two dates, one JSON per line.
+    fields:
+      - {name: from_date, label: From, required: true, description: "YYYY-MM-DD"}
+      - {name: to_date, label: To, required: true, description: "YYYY-MM-DD"}
+      - {name: event, label: Events, description: 'JSON list, like ["Signed up"]. Empty for all.'}
+      - {name: limit, label: Limit, type: number}
+    request: {base_url: "https://data.{{credential.query_host}}/api/2.0/", method: GET, path: export, query: {project_id: "{{credential.project_id}}", from_date: "{{fields.from_date}}", to_date: "{{fields.to_date}}", event: "{{fields.event}}", limit: "{{fields.limit}}"}}

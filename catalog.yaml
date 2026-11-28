@@ -222,12 +222,12 @@ integrations:
   - {id: matomo, name: Matomo, category: analytics, phase: 3, origin: extra, auth: query, host: true, kind: manifest, status: planned}
   - {id: metabase, name: Metabase, category: analytics, phase: 3, origin: n8n, auth: header, n8n: Metabase, host: true, kind: manifest, status: planned}
   - {id: microsoft_power_bi, name: Microsoft Power BI, category: analytics, phase: 3, origin: extra, auth: oauth2, kind: manifest, status: planned}
-  - {id: mixpanel, name: Mixpanel, category: analytics, phase: 3, origin: extra, auth: basic, kind: manifest, status: planned}
+  - {id: mixpanel, name: Mixpanel, category: analytics, phase: 3, origin: extra, auth: basic, kind: manifest, status: draft}
   - {id: plausible, name: Plausible Analytics, category: analytics, phase: 3, origin: extra, auth: bearer, host: true, kind: manifest, status: planned}
-  - {id: posthog, name: PostHog, category: analytics, phase: 3, origin: n8n, auth: bearer, n8n: PostHog, host: true, kind: package, lib: {name: posthog, version: 2.23.4, released: 2026-11-20}, status: planned}
+  - {id: posthog, name: PostHog, category: analytics, phase: 3, origin: n8n, auth: bearer, n8n: PostHog, host: true, kind: manifest, status: draft}
   - {id: profitwell, name: ProfitWell, category: analytics, phase: 3, origin: n8n, auth: header, n8n: ProfitWell, kind: manifest, status: planned}
   - {id: segment, name: Segment, category: analytics, phase: 3, origin: n8n, auth: basic, n8n: Segment, kind: manifest, status: planned}
-  - {id: umami, name: Umami, category: analytics, phase: 3, origin: extra, auth: bearer, host: true, kind: manifest, status: planned}
+  - {id: umami, name: Umami, category: analytics, phase: 3, origin: extra, auth: login, host: true, kind: manifest, status: draft}
   - {id: mercury, name: Mercury, category: banking, phase: 3, origin: extra, auth: bearer, kind: manifest, status: planned}
   - {id: revolut_business, name: Revolut Business, category: banking, phase: 3, origin: extra, auth: oauth2, kind: manifest, status: planned}
   - {id: cockpit, name: Cockpit CMS, category: cms, phase: 3, origin: n8n, auth: header, n8n: Cockpit, host: true, kind: manifest, status: planned}
