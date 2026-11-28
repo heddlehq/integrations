@@ -1,0 +1,112 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/heddlehq/Bobbin/main/priv/integration.schema.json
+#
+# Chroma HTTP API v2 with a token: collections and records on Chroma Cloud
+# or a self-hosted server.
+id: chroma
+name: Chroma
+version: 1.0.0
+homepage: https://docs.trychroma.com/reference
+description: List and create collections, add, query, get, update and delete records with embeddings and metadata in Chroma.
+icon: hero-cube-transparent
+logo: |-
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><rect width="24" height="24" rx="5" fill="#FFFFFF"/><svg x="3.00" y="6.23" width="18.00" height="11.53" viewBox="0 0 256 164"><title>Chroma</title> <g> <ellipse fill="#FFDE2D" cx="170.666795" cy="81.9198362" rx="85.3332053" ry="81.9198362"></ellipse> <ellipse fill="#327EFF" cx="85.3332053" cy="81.9198362" rx="85.3332053" ry="81.9198362"></ellipse> <path d="M170.666795,81.9199642 C170.666795,127.163394 132.461431,163.83916 85.3330773,163.83916 L85.3330773,81.9199642 L170.666795,81.9199642 Z M85.3332053,81.9198362 C85.3332053,36.6767906 123.538185,8.95998209e-05 170.666795,8.95998209e-05 L170.666795,81.9198362 L85.3332053,81.9198362 Z" fill="#FF6446"></path> </g></svg></svg>
+category: ai
+base_url: "{{credential.url}}/api/v2/"
+credential:
+  label: Chroma
+  fields:
+    - {name: url, label: URL, required: true, default: "https://api.trychroma.com", description: "Chroma Cloud or your server, like http://localhost:8000."}
+    - {name: tenant, label: Tenant, required: true, default: default_tenant}
+    - {name: database, label: Database, required: true, default: default_database}
+    - {name: token, label: API key, secret: true}
+  auth:
+    type: header
+    name: x-chroma-token
+    value: "{{credential.token}}"
+  test: {method: GET, path: "tenants/{{credential.tenant}}/databases/{{credential.database}}/collections"}
+errors:
+  message_path: message
+actions:
+  - name: List Collections
+    resource: Collection
+    description: Lists the collections.
+    request: {method: GET, path: "tenants/{{credential.tenant}}/databases/{{credential.database}}/collections"}
+  - name: Create Collection
+    resource: Collection
+    description: Creates a collection, or returns it when it exists.
+    fields:
+      - {name: name, label: Name, required: true}
+      - {name: metadata, label: Metadata, type: json}
+    request: {method: POST, path: "tenants/{{credential.tenant}}/databases/{{credential.database}}/collections", body: {name: "{{fields.name}}", metadata: "{{fields.metadata}}", get_or_create: true}}
+  - name: Delete Collection
+    resource: Collection
+    description: Deletes a collection by name.
+    fields:
+      - {name: name, label: Name, required: true}
+    request: {method: DELETE, path: "tenants/{{credential.tenant}}/databases/{{credential.database}}/collections/{{fields.name}}"}
+  - name: Add Records
+    resource: Record
+    description: Adds records with embeddings, documents and metadata.
+    fields:
+      - {name: collection_id, label: Collection ID, required: true}
+      - {name: ids, label: IDs, type: json, required: true}
+      - {name: embeddings, label: Embeddings, type: json, required: true, description: "A list of vectors."}
+      - {name: documents, label: Documents, type: json}
+      - {name: metadatas, label: Metadata, type: json}
+    request: {method: POST, path: "tenants/{{credential.tenant}}/databases/{{credential.database}}/collections/{{fields.collection_id}}/add", body: {ids: "{{fields.ids}}", embeddings: "{{fields.embeddings}}", documents: "{{fields.documents}}", metadatas: "{{fields.metadatas}}"}}
+  - name: Upsert Records
+    resource: Record
+    description: Adds records or replaces the ones with the same IDs.
+    fields:
+      - {name: collection_id, label: Collection ID, required: true}
+      - {name: ids, label: IDs, type: json, required: true}
+      - {name: embeddings, label: Embeddings, type: json, required: true}
+      - {name: documents, label: Documents, type: json}
+      - {name: metadatas, label: Metadata, type: json}
+    request: {method: POST, path: "tenants/{{credential.tenant}}/databases/{{credential.database}}/collections/{{fields.collection_id}}/upsert", body: {ids: "{{fields.ids}}", embeddings: "{{fields.embeddings}}", documents: "{{fields.documents}}", metadatas: "{{fields.metadatas}}"}}
+  - name: Query
+    resource: Record
+    description: Finds the records nearest to one or more embeddings.
+    fields:
+      - {name: collection_id, label: Collection ID, required: true}
+      - {name: query_embeddings, label: Query embeddings, type: json, required: true, description: "A list of vectors."}
+      - {name: n_results, label: Results, type: number, default: 10}
+      - {name: where, label: Metadata filter, type: json}
+    request: {method: POST, path: "tenants/{{credential.tenant}}/databases/{{credential.database}}/collections/{{fields.collection_id}}/query", body: {query_embeddings: "{{fields.query_embeddings}}", n_results: "{{fields.n_results}}", where: "{{fields.where}}", include: [documents, metadatas, distances]}}
+  - name: Get Records
+    resource: Record
+    description: Reads records by ID or metadata filter.
+    fields:
+      - {name: collection_id, label: Collection ID, required: true}
+      - {name: ids, label: IDs, type: json}
+      - {name: where, label: Metadata filter, type: json}
+      - {name: limit, label: Limit, type: number, default: 100}
+    request: {method: POST, path: "tenants/{{credential.tenant}}/databases/{{credential.database}}/collections/{{fields.collection_id}}/get", body: {ids: "{{fields.ids}}", where: "{{fields.where}}", limit: "{{fields.limit}}", include: [documents, metadatas]}}
+  - name: Delete Records
+    resource: Record
+    description: Deletes records by ID or metadata filter.
+    fields:
+      - {name: collection_id, label: Collection ID, required: true}
+      - {name: ids, label: IDs, type: json}
+      - {name: where, label: Metadata filter, type: json}
+    request: {method: POST, path: "tenants/{{credential.tenant}}/databases/{{credential.database}}/collections/{{fields.collection_id}}/delete", body: {ids: "{{fields.ids}}", where: "{{fields.where}}"}}
+  - name: Count Records
+    resource: Record
+    description: Counts the records in a collection.
+    fields:
+      - {name: collection_id, label: Collection ID, required: true}
+    request: {method: GET, path: "tenants/{{credential.tenant}}/databases/{{credential.database}}/collections/{{fields.collection_id}}/count"}
+
+i18n:
+  pt-BR:
+    description: "Liste e crie coleções, adicione, consulte, leia, atualize e exclua registros com embeddings e metadados no Chroma."
+    actions:
+      List Collections: {name: "Listar coleções", description: "Lista as coleções."}
+      Create Collection: {name: "Criar coleção", description: "Cria uma coleção, ou devolve a que já existe.", fields: {name: "Nome", metadata: "Metadados"}}
+      Delete Collection: {name: "Excluir coleção", description: "Exclui uma coleção pelo nome.", fields: {name: "Nome"}}
+      Add Records: {name: "Adicionar registros", description: "Adiciona registros com embeddings, documentos e metadados.", fields: {collection_id: "ID da coleção", ids: "IDs", embeddings: "Embeddings", documents: "Documentos", metadatas: "Metadados"}}
+      Upsert Records: {name: "Gravar registros", description: "Adiciona registros ou substitui os de mesmo ID.", fields: {collection_id: "ID da coleção", ids: "IDs", embeddings: "Embeddings", documents: "Documentos", metadatas: "Metadados"}}
+      Query: {name: "Consultar", description: "Acha os registros mais próximos de um ou mais embeddings.", fields: {collection_id: "ID da coleção", query_embeddings: "Embeddings da consulta", n_results: "Resultados", where: "Filtro de metadados"}}
+      Get Records: {name: "Ler registros", description: "Lê registros por ID ou filtro de metadados.", fields: {collection_id: "ID da coleção", ids: "IDs", where: "Filtro de metadados", limit: "Limite"}}
+      Delete Records: {name: "Excluir registros", description: "Exclui registros por ID ou filtro de metadados.", fields: {collection_id: "ID da coleção", ids: "IDs", where: "Filtro de metadados"}}
+      Count Records: {name: "Contar registros", description: "Conta os registros de uma coleção.", fields: {collection_id: "ID da coleção"}}
