@@ -1,0 +1,108 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/heddlehq/Bobbin/main/priv/integration.schema.json
+#
+# Raindrop.io REST API with OAuth: bookmarks, collections and tags.
+id: raindrop
+name: Raindrop.io
+version: 1.0.0
+homepage: https://developer.raindrop.io
+description: Save, search, read, update and delete bookmarks, list and create collections, list tags and start a flow on new bookmarks in Raindrop.io.
+icon: hero-bookmark
+logo: |-
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><rect width="24" height="24" rx="5" fill="#FFFFFF"/><svg x="3.00" y="4.66" width="18.00" height="14.68" viewBox="0 0 38 31"><defs><path id="a" d="M9.5.917a9.5 9.5 0 0 1 9.5 9.5v9.5H9.5a9.5 9.5 0 0 1 0-19z"></path><path id="c" d="M0 19.917v-9.5l.004-.27a9.5 9.5 0 1 1 9.496 9.77H0z"></path></defs><g fill="none" fill-rule="evenodd"><path fill="#0B7ED0" d="M28.192 4.7c5.077 4.933 5.077 12.93 0 17.863-.17.165-.343.325-.519.479L19 31l-8.673-7.958c-.176-.154-.35-.314-.52-.479-5.076-4.932-5.076-12.93 0-17.863 5.077-4.933 13.309-4.933 18.385 0z"></path><g transform="translate(0 11.083)"><mask id="b" fill="#fff"><use xlink:href="#a"></use></mask><use fill="#2CD4ED" xlink:href="#a"></use><path fill="#0DB4E2" d="M28.192-6.384c5.077 4.933 5.077 12.931 0 17.864-.17.165-.343.324-.519.478L19 19.917l-8.673-7.959c-.176-.154-.35-.313-.52-.478-5.076-4.933-5.076-12.93 0-17.864 5.077-4.933 13.309-4.933 18.385 0z" mask="url(#b)"></path></g><g transform="translate(19 11.083)"><mask id="d" fill="#fff"><use xlink:href="#c"></use></mask><use fill="#3169FF" xlink:href="#c"></use><path fill="#3153FF" d="M9.192-6.384c5.077 4.933 5.077 12.931 0 17.864-.17.165-.343.324-.519.478L0 19.917l-8.673-7.959c-.176-.154-.35-.313-.52-.478-5.076-4.933-5.076-12.93 0-17.864 5.077-4.933 13.309-4.933 18.385 0z" mask="url(#d)"></path></g></g></svg></svg>
+category: productivity
+base_url: https://api.raindrop.io/rest/v1/
+credential:
+  label: Raindrop.io
+  auth:
+    type: oauth2
+    authorize_url: https://raindrop.io/oauth/authorize
+    token_url: https://raindrop.io/oauth/access_token
+    token_auth: body
+errors:
+  message_path: errorMessage
+triggers:
+  - name: New Bookmark
+    description: Starts the flow with new bookmarks, checking every 5 minutes.
+    fields:
+      - {name: collection_id, label: Collection ID, default: "0", description: 0 for all.}
+    request: {method: GET, path: "raindrops/{{fields.collection_id}}", query: {sort: "-created", perpage: 50}}
+    output: {path: items}
+    poll: {every: 5, id: _id}
+actions:
+  - name: Create Bookmark
+    resource: Bookmark
+    description: Saves a link.
+    fields:
+      - {name: link, label: URL, required: true}
+      - {name: title, label: Title}
+      - {name: note, label: Note, type: textarea}
+      - {name: tags, label: Tags, type: json, description: "A list of tags."}
+      - {name: collection_id, label: Collection ID, description: Empty for Unsorted.}
+      - {name: parse, label: Fill title and cover, type: boolean, default: true}
+    request: {method: POST, path: raindrop, body: {link: "{{fields.link}}", title: "{{fields.title}}", note: "{{fields.note}}", tags: "{{fields.tags}}", collection: {"$id": "{{fields.collection_id}}"}, pleaseParse: {}}}
+    output: {path: item}
+  - name: Search Bookmarks
+    resource: Bookmark
+    description: Lists or searches bookmarks in a collection.
+    fields:
+      - {name: collection_id, label: Collection ID, default: "0", description: 0 for all.}
+      - {name: search, label: Search, description: "Words, #tags or operators like type:article."}
+      - {name: perpage, label: Limit, type: number, default: 25}
+    request: {method: GET, path: "raindrops/{{fields.collection_id}}", query: {search: "{{fields.search}}", perpage: "{{fields.perpage}}", sort: "-created"}}
+    output: {path: items}
+  - name: Get Bookmark
+    resource: Bookmark
+    description: Reads a bookmark.
+    fields:
+      - {name: id, label: Bookmark ID, required: true}
+    request: {method: GET, path: "raindrop/{{fields.id}}"}
+    output: {path: item}
+  - name: Update Bookmark
+    resource: Bookmark
+    description: Changes a bookmark.
+    fields:
+      - {name: id, label: Bookmark ID, required: true}
+      - {name: title, label: Title}
+      - {name: note, label: Note, type: textarea}
+      - {name: tags, label: Tags, type: json}
+    request: {method: PUT, path: "raindrop/{{fields.id}}", body: {title: "{{fields.title}}", note: "{{fields.note}}", tags: "{{fields.tags}}"}}
+    output: {path: item}
+  - name: Delete Bookmark
+    resource: Bookmark
+    description: Moves a bookmark to Trash.
+    fields:
+      - {name: id, label: Bookmark ID, required: true}
+    request: {method: DELETE, path: "raindrop/{{fields.id}}"}
+  - name: List Collections
+    resource: Collection
+    description: Lists your top-level collections.
+    request: {method: GET, path: collections}
+    output: {path: items}
+  - name: Create Collection
+    resource: Collection
+    description: Creates a collection.
+    fields:
+      - {name: title, label: Title, required: true}
+      - {name: public, label: Public, type: boolean, default: false}
+    request: {method: POST, path: collection, body: {title: "{{fields.title}}", public: "{{fields.public}}"}}
+    output: {path: item}
+  - name: List Tags
+    resource: Tag
+    description: Lists your tags with counts.
+    request: {method: GET, path: tags}
+    output: {path: items}
+
+i18n:
+  pt-BR:
+    description: "Salve, busque, leia, atualize e exclua favoritos, liste e crie coleções, liste tags e inicie um fluxo com novos favoritos no Raindrop.io."
+    triggers:
+      New Bookmark: {name: "Novo favorito", description: "Inicia o fluxo com novos favoritos, verificando a cada 5 minutos.", fields: {collection_id: "ID da coleção"}}
+    actions:
+      Create Bookmark: {name: "Criar favorito", description: "Salva um link.", fields: {link: "URL", title: "Título", note: "Nota", tags: "Tags", collection_id: "ID da coleção", parse: "Preencher título e capa"}}
+      Search Bookmarks: {name: "Buscar favoritos", description: "Lista ou busca favoritos numa coleção.", fields: {collection_id: "ID da coleção", search: "Busca", perpage: "Limite"}}
+      Get Bookmark: {name: "Ler favorito", description: "Lê um favorito.", fields: {id: "ID do favorito"}}
+      Update Bookmark: {name: "Atualizar favorito", description: "Muda um favorito.", fields: {id: "ID do favorito", title: "Título", note: "Nota", tags: "Tags"}}
+      Delete Bookmark: {name: "Excluir favorito", description: "Move um favorito para a lixeira.", fields: {id: "ID do favorito"}}
+      List Collections: {name: "Listar coleções", description: "Lista suas coleções principais."}
+      Create Collection: {name: "Criar coleção", description: "Cria uma coleção.", fields: {title: "Título", public: "Pública"}}
+      List Tags: {name: "Listar tags", description: "Lista suas tags com contagem."}

@@ -245,7 +245,7 @@ integrations:
   - {id: dialpad, name: Dialpad, category: communication, phase: 3, origin: extra, auth: bearer, kind: manifest, status: planned}
   - {id: discourse, name: Discourse, category: communication, phase: 3, origin: n8n, auth: header, n8n: Discourse, host: true, kind: manifest, status: draft}
   - {id: google_chat, name: Google Chat, category: communication, phase: 3, origin: n8n, auth: oauth2, n8n: Google/Chat, kind: manifest, status: draft}
-  - {id: google_meet, name: Google Meet, category: communication, phase: 3, origin: extra, auth: oauth2, kind: package, lib: {name: google_api_meet, version: 0.4.0, released: 2025-04-15}, status: planned}
+  - {id: google_meet, name: Google Meet, category: communication, phase: 3, origin: extra, auth: oauth2, kind: manifest, status: draft}
   - {id: matrix, name: Matrix, category: communication, phase: 3, origin: n8n, auth: bearer, n8n: Matrix, host: true, kind: manifest, status: draft}
   - {id: mattermost, name: Mattermost, category: communication, phase: 3, origin: n8n, auth: bearer, n8n: Mattermost, host: true, kind: manifest, status: draft}
   - {id: ringcentral, name: RingCentral, category: communication, phase: 3, origin: extra, auth: oauth2, kind: manifest, status: planned}
@@ -370,7 +370,7 @@ integrations:
   - {id: quickchart, name: QuickChart, category: documents, phase: 3, origin: n8n, auth: none, n8n: QuickChart, kind: manifest, status: planned}
   - {id: amazon_seller, name: Amazon Selling Partner, category: ecommerce, phase: 3, origin: extra, auth: oauth2, kind: manifest, status: planned}
   - {id: bigcommerce, name: BigCommerce, category: ecommerce, phase: 3, origin: extra, auth: header, host: true, kind: manifest, status: draft}
-  - {id: ebay, name: eBay, category: ecommerce, phase: 3, origin: extra, auth: oauth2, kind: manifest, status: planned}
+  - {id: ebay, name: eBay, category: ecommerce, phase: 3, origin: extra, auth: oauth2, kind: manifest, status: draft}
   - {id: ecwid, name: Ecwid, category: ecommerce, phase: 3, origin: extra, auth: bearer, kind: manifest, status: planned}
   - {id: etsy, name: Etsy, category: ecommerce, phase: 3, origin: extra, auth: oauth2, kind: manifest, status: planned}
   - {id: google_merchant_center, name: Google Merchant Center, category: ecommerce, phase: 3, origin: extra, auth: oauth2, kind: package, lib: {name: google_api_content, version: 0.73.0, released: 2025-04-15}, status: planned}
@@ -396,7 +396,7 @@ integrations:
   - {id: sap_s4hana, name: SAP S/4HANA Cloud, category: erp, phase: 3, origin: extra, auth: basic, host: true, kind: manifest, status: planned}
   - {id: unleashed, name: Unleashed Software, category: erp, phase: 3, origin: n8n, auth: hmac, n8n: UnleashedSoftware, kind: manifest, status: planned}
   - {id: zoho_inventory, name: Zoho Inventory, category: erp, phase: 3, origin: extra, auth: oauth2, host: true, kind: manifest, status: planned}
-  - {id: adobe_sign, name: Adobe Acrobat Sign, category: esign, phase: 3, origin: extra, auth: oauth2, kind: manifest, status: planned}
+  - {id: adobe_sign, name: Adobe Acrobat Sign, category: esign, phase: 3, origin: extra, auth: oauth2, kind: manifest, status: draft}
   - {id: docusign, name: DocuSign, category: esign, phase: 3, origin: extra, auth: oauth2, kind: package, lib: {name: docusign, version: 4.1.0, released: 2026-10-22}, status: planned}
   - {id: dropbox_sign, name: Dropbox Sign, category: esign, phase: 3, origin: extra, auth: basic, kind: manifest, status: planned}
   - {id: pandadoc, name: PandaDoc, category: esign, phase: 3, origin: extra, auth: header, kind: manifest, status: planned}
@@ -544,9 +544,9 @@ integrations:
   - {id: coda, name: Coda, category: productivity, phase: 3, origin: n8n, auth: bearer, n8n: Coda, kind: manifest, status: draft}
   - {id: evernote, name: Evernote, category: productivity, phase: 3, origin: extra, auth: oauth1, kind: manifest, status: planned}
   - {id: harvest, name: Harvest, category: productivity, phase: 3, origin: n8n, auth: bearer, n8n: Harvest, kind: manifest, status: planned}
-  - {id: microsoft_onenote, name: Microsoft OneNote, category: productivity, phase: 3, origin: extra, auth: oauth2, kind: manifest, status: planned}
+  - {id: microsoft_onenote, name: Microsoft OneNote, category: productivity, phase: 3, origin: extra, auth: oauth2, kind: manifest, status: draft}
   - {id: quickbooks_time, name: QuickBooks Time, category: productivity, phase: 3, origin: extra, auth: oauth2, kind: manifest, status: planned}
-  - {id: raindrop, name: Raindrop.io, category: productivity, phase: 3, origin: n8n, auth: oauth2, n8n: Raindrop, kind: manifest, status: planned}
+  - {id: raindrop, name: Raindrop.io, category: productivity, phase: 3, origin: n8n, auth: oauth2, n8n: Raindrop, kind: manifest, status: draft}
   - {id: readwise, name: Readwise, category: productivity, phase: 3, origin: extra, auth: header, kind: manifest, status: planned}
   - {id: ticktick, name: TickTick, category: productivity, phase: 3, origin: extra, auth: oauth2, kind: manifest, status: draft}
   - {id: toggl, name: Toggl Track, category: productivity, phase: 3, origin: n8n, auth: basic, n8n: Toggl, kind: manifest, status: draft}
@@ -598,7 +598,7 @@ integrations:
   - {id: drift, name: Drift, category: support, phase: 3, origin: n8n, auth: bearer, n8n: Drift, kind: manifest, status: planned}
   - {id: freshchat, name: Freshchat, category: support, phase: 3, origin: extra, auth: bearer, host: true, kind: manifest, status: planned}
   - {id: freshservice, name: Freshservice, category: support, phase: 3, origin: n8n, auth: basic, n8n: Freshservice, host: true, kind: manifest, status: planned}
-  - {id: front, name: Front, category: support, phase: 3, origin: extra, auth: bearer, kind: manifest, status: planned}
+  - {id: front, name: Front, category: support, phase: 3, origin: extra, auth: bearer, kind: manifest, status: draft}
   - {id: gorgias, name: Gorgias, category: support, phase: 3, origin: extra, auth: basic, host: true, kind: manifest, status: planned}
   - {id: halopsa, name: HaloPSA, category: support, phase: 3, origin: n8n, auth: oauth2_cc, n8n: HaloPSA, host: true, kind: manifest, status: planned}
   - {id: help_scout, name: Help Scout, category: support, phase: 3, origin: n8n, auth: oauth2, n8n: HelpScout, kind: manifest, status: draft}

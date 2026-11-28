@@ -1,0 +1,118 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/heddlehq/Bobbin/main/priv/integration.schema.json
+#
+# Front Core API with an API token: conversations, messages, comments,
+# tags and contacts.
+id: front
+name: Front
+version: 1.0.0
+homepage: https://dev.frontapp.com/reference/introduction
+description: Send messages and replies, search and update conversations, assign and tag them, add internal comments, manage contacts and start a flow on new conversations in Front.
+icon: hero-inbox-stack
+logo: |-
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><rect width="24" height="24" rx="5" fill="#FFFFFF"/><svg x="3.00" y="3.00" width="18.00" height="18.00" viewBox="0 0 950 950" fill="none"><circle cx="475" cy="475" r="425" fill="white"/> <path d="M308 308.2C308 262.25 345.25 225 391.2 225H658V343.4C658 366.375 639.375 385 616.4 385H508C485.909 385 468 402.909 468 425V683.4C468 706.375 449.375 725 426.4 725H308V308.2Z" fill="#001B38"/> <circle cx="509" cy="426" r="108" transform="rotate(90 509 426)" fill="url(#paint0_linear)"/> <circle opacity="0.5" cx="509" cy="426" r="108" transform="rotate(90 509 426)" fill="url(#paint1_linear)"/> <defs> <linearGradient id="paint0_linear" x1="428.041" y1="502.06" x2="591.574" y2="339.649" gradientUnits="userSpaceOnUse"> <stop stop-color="#FF0057" stop-opacity="0.16"/> <stop offset="0.861354" stop-color="#FF0057"/> </linearGradient> <linearGradient id="paint1_linear" x1="428.041" y1="502.06" x2="591.574" y2="339.649" gradientUnits="userSpaceOnUse"> <stop stop-color="#FF0057" stop-opacity="0.16"/> <stop offset="0.861354" stop-color="#FF0057"/> </linearGradient> </defs></svg></svg>
+category: support
+base_url: https://api2.frontapp.com/
+credential:
+  label: Front
+  fields:
+    - {name: token, label: API token, secret: true, required: true, description: Settings › Developers › API tokens.}
+  auth:
+    type: bearer
+    token: "{{credential.token}}"
+  test: {method: GET, path: me}
+errors:
+  message_path: _error.message
+triggers:
+  - name: New Conversation
+    description: Starts the flow with new conversations, checking every 5 minutes.
+    fields:
+      - {name: inbox_id, label: Inbox ID, required: true}
+    request: {method: GET, path: "inboxes/{{fields.inbox_id}}/conversations", query: {limit: 50}}
+    output: {path: _results}
+    poll: {every: 5, id: id}
+actions:
+  - name: Send Message
+    resource: Message
+    description: Starts a new conversation from a channel.
+    fields:
+      - {name: channel_id, label: Channel ID, required: true}
+      - {name: to, label: To, type: json, required: true, description: "A list of addresses."}
+      - {name: subject, label: Subject}
+      - {name: body, label: Body, type: textarea, required: true}
+    request: {method: POST, path: "channels/{{fields.channel_id}}/messages", body: {to: "{{fields.to}}", subject: "{{fields.subject}}", body: "{{fields.body}}"}}
+  - name: Reply
+    resource: Message
+    description: Replies in a conversation.
+    fields:
+      - {name: conversation_id, label: Conversation ID, required: true}
+      - {name: body, label: Body, type: textarea, required: true}
+    request: {method: POST, path: "conversations/{{fields.conversation_id}}/messages", body: {body: "{{fields.body}}"}}
+  - name: Search Conversations
+    resource: Conversation
+    description: Searches conversations with Front search syntax.
+    fields:
+      - {name: query, label: Query, required: true, description: "Like is:open tag:urgent."}
+    request: {method: GET, path: "conversations/search/{{fields.query}}"}
+    output: {path: _results}
+  - name: Get Conversation
+    resource: Conversation
+    description: Reads a conversation.
+    fields:
+      - {name: id, label: Conversation ID, required: true}
+    request: {method: GET, path: "conversations/{{fields.id}}"}
+  - name: Update Conversation
+    resource: Conversation
+    description: Assigns, archives or reopens a conversation.
+    fields:
+      - {name: id, label: Conversation ID, required: true}
+      - {name: assignee_id, label: Assignee teammate ID}
+      - {name: status, label: Status, type: select, options: [archived, open, deleted, spam]}
+    request: {method: PATCH, path: "conversations/{{fields.id}}", body: {assignee_id: "{{fields.assignee_id}}", status: "{{fields.status}}"}}
+  - name: Tag Conversation
+    resource: Conversation
+    description: Adds tags to a conversation.
+    fields:
+      - {name: id, label: Conversation ID, required: true}
+      - {name: tag_ids, label: Tag IDs, type: json, required: true}
+    request: {method: POST, path: "conversations/{{fields.id}}/tags", body: {tag_ids: "{{fields.tag_ids}}"}}
+  - name: Add Comment
+    resource: Comment
+    description: Adds an internal comment to a conversation.
+    fields:
+      - {name: id, label: Conversation ID, required: true}
+      - {name: body, label: Comment, type: textarea, required: true}
+    request: {method: POST, path: "conversations/{{fields.id}}/comments", body: {body: "{{fields.body}}"}}
+  - name: Create Contact
+    resource: Contact
+    description: Creates a contact.
+    fields:
+      - {name: name, label: Name}
+      - {name: email, label: Email, required: true}
+    request: {method: POST, path: contacts, body: {name: "{{fields.name}}", handles: [{source: email, handle: "{{fields.email}}"}]}}
+  - name: List Inboxes
+    resource: Inbox
+    description: Lists inboxes.
+    request: {method: GET, path: inboxes}
+    output: {path: _results}
+  - name: List Tags
+    resource: Tag
+    description: Lists tags.
+    request: {method: GET, path: tags}
+    output: {path: _results}
+
+i18n:
+  pt-BR:
+    description: "Envie mensagens e respostas, busque e atualize conversas, atribua e aplique tags, adicione comentários internos, gerencie contatos e inicie um fluxo com novas conversas no Front."
+    triggers:
+      New Conversation: {name: "Nova conversa", description: "Inicia o fluxo com novas conversas, verificando a cada 5 minutos.", fields: {inbox_id: "ID da caixa"}}
+    actions:
+      Send Message: {name: "Enviar mensagem", description: "Inicia uma conversa a partir de um canal.", fields: {channel_id: "ID do canal", to: "Para", subject: "Assunto", body: "Corpo"}}
+      Reply: {name: "Responder", description: "Responde numa conversa.", fields: {conversation_id: "ID da conversa", body: "Corpo"}}
+      Search Conversations: {name: "Buscar conversas", description: "Busca conversas com a sintaxe de busca do Front.", fields: {query: "Busca"}}
+      Get Conversation: {name: "Ler conversa", description: "Lê uma conversa.", fields: {id: "ID da conversa"}}
+      Update Conversation: {name: "Atualizar conversa", description: "Atribui, arquiva ou reabre uma conversa.", fields: {id: "ID da conversa", assignee_id: "ID do responsável", status: "Status"}}
+      Tag Conversation: {name: "Aplicar tags", description: "Adiciona tags a uma conversa.", fields: {id: "ID da conversa", tag_ids: "IDs das tags"}}
+      Add Comment: {name: "Comentar", description: "Adiciona um comentário interno a uma conversa.", fields: {id: "ID da conversa", body: "Comentário"}}
+      Create Contact: {name: "Criar contato", description: "Cria um contato.", fields: {name: "Nome", email: "Email"}}
+      List Inboxes: {name: "Listar caixas", description: "Lista as caixas de entrada."}
+      List Tags: {name: "Listar tags", description: "Lista as tags."}
