@@ -94,7 +94,7 @@ integrations:
   - {id: bcb, name: "Banco Central (SGS, PTAX)", category: data, phase: 2, origin: br, auth: none, kind: manifest, status: draft}
   - {id: bling, name: Bling, category: erp, phase: 2, origin: br, auth: oauth2, kind: manifest, status: draft}
   - {id: blip, name: Blip, category: messaging, phase: 2, origin: br, auth: header, kind: manifest, status: planned}
-  - {id: bradesco, name: Bradesco, category: banking, phase: 2, origin: br, auth: oauth2_cc, mtls: true, kind: manifest, status: planned}
+  - {id: bradesco, name: Bradesco, category: banking, phase: 2, origin: br, auth: oauth2_cc, mtls: true, kind: manifest, status: draft}
   - {id: braip, name: Braip, category: ecommerce, phase: 2, origin: br, auth: bearer, kind: manifest, status: planned}
   - {id: brasil_api, name: "BrasilAPI (CEP, CNPJ, bancos, feriados)", category: data, phase: 2, origin: br, auth: none, kind: manifest, status: draft}
   - {id: btg_empresas, name: BTG Pactual Empresas, category: banking, phase: 2, origin: br, auth: oauth2, kind: manifest, status: planned}
@@ -119,7 +119,7 @@ integrations:
   - {id: hotmart, name: Hotmart, category: ecommerce, phase: 2, origin: br, auth: login, kind: manifest, status: draft}
   - {id: ifood, name: iFood Merchant, category: ecommerce, phase: 2, origin: br, auth: login, kind: manifest, status: draft}
   - {id: intelipost, name: Intelipost, category: logistics, phase: 2, origin: br, auth: header, kind: manifest, status: planned}
-  - {id: itau, name: Itaú, category: banking, phase: 2, origin: br, auth: oauth2_cc, mtls: true, kind: manifest, status: planned}
+  - {id: itau, name: Itaú, category: banking, phase: 2, origin: br, auth: oauth2_cc, mtls: true, kind: manifest, status: draft}
   - {id: iugu, name: Iugu, category: payments, phase: 2, origin: br, auth: basic, kind: manifest, status: draft}
   - {id: jadlog, name: Jadlog, category: logistics, phase: 2, origin: br, auth: bearer, kind: manifest, status: planned}
   - {id: kangu, name: Kangu, category: logistics, phase: 2, origin: br, auth: header, kind: manifest, status: planned}
@@ -150,11 +150,11 @@ integrations:
   - {id: rd_station_marketing, name: RD Station Marketing, category: marketing, phase: 2, origin: br, auth: oauth2, kind: manifest, status: draft}
   - {id: receitaws, name: ReceitaWS, category: data, phase: 2, origin: br, auth: bearer, kind: manifest, status: planned}
   - {id: sankhya, name: Sankhya, category: erp, phase: 2, origin: br, auth: login, kind: manifest, status: draft}
-  - {id: santander, name: Santander, category: banking, phase: 2, origin: br, auth: oauth2_cc, mtls: true, kind: manifest, status: planned}
+  - {id: santander, name: Santander, category: banking, phase: 2, origin: br, auth: oauth2_cc, mtls: true, kind: manifest, status: draft}
   - {id: serpro, name: "Serpro (CPF, CNPJ, NF-e)", category: data, phase: 2, origin: br, auth: oauth2_cc, kind: manifest, status: draft}
   - {id: shopee, name: Shopee, category: ecommerce, phase: 2, origin: br, auth: hmac, kind: manifest, status: planned}
-  - {id: sicoob, name: Sicoob, category: banking, phase: 2, origin: br, auth: oauth2_cc, mtls: true, kind: manifest, status: planned}
-  - {id: sicredi, name: Sicredi, category: banking, phase: 2, origin: br, auth: oauth2_cc, mtls: true, kind: manifest, status: planned}
+  - {id: sicoob, name: Sicoob, category: banking, phase: 2, origin: br, auth: oauth2_cc, mtls: true, kind: manifest, status: draft}
+  - {id: sicredi, name: Sicredi, category: banking, phase: 2, origin: br, auth: oauth2_cc, mtls: true, kind: manifest, status: draft}
   - {id: stone, name: Stone, category: payments, phase: 2, origin: br, auth: oauth2_cc, kind: manifest, status: planned}
   - {id: sympla, name: Sympla, category: events, phase: 2, origin: br, auth: header, kind: manifest, status: draft}
   - {id: ticto, name: Ticto, category: ecommerce, phase: 2, origin: br, auth: bearer, kind: manifest, status: planned}
