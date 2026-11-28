@@ -522,9 +522,9 @@ integrations:
   - {id: grafana, name: Grafana, category: monitoring, phase: 3, origin: n8n, auth: bearer, n8n: Grafana, host: true, kind: manifest, status: planned}
   - {id: incident_io, name: incident.io, category: monitoring, phase: 3, origin: extra, auth: bearer, kind: package, lib: {name: incident_io, version: 0.3.3, released: 2026-10-28}, status: planned}
   - {id: new_relic, name: New Relic, category: monitoring, phase: 3, origin: extra, auth: header, kind: manifest, status: planned}
-  - {id: opsgenie, name: Opsgenie, category: monitoring, phase: 3, origin: extra, auth: header, kind: manifest, status: planned}
-  - {id: pagerduty, name: PagerDuty, category: monitoring, phase: 3, origin: n8n, auth: header, n8n: PagerDuty, kind: manifest, status: planned}
-  - {id: sentry, name: Sentry, category: monitoring, phase: 3, origin: n8n, auth: bearer, n8n: SentryIo, kind: manifest, status: planned}
+  - {id: opsgenie, name: Opsgenie, category: monitoring, phase: 3, origin: extra, auth: header, kind: manifest, status: draft}
+  - {id: pagerduty, name: PagerDuty, category: monitoring, phase: 3, origin: n8n, auth: header, n8n: PagerDuty, kind: manifest, status: draft}
+  - {id: sentry, name: Sentry, category: monitoring, phase: 3, origin: n8n, auth: bearer, n8n: SentryIo, kind: manifest, status: draft}
   - {id: signl4, name: SIGNL4, category: monitoring, phase: 3, origin: n8n, auth: path, n8n: Signl4, kind: manifest, status: planned}
   - {id: splunk, name: Splunk, category: monitoring, phase: 3, origin: n8n, auth: bearer, n8n: Splunk, host: true, kind: manifest, status: planned}
   - {id: statuspage, name: Statuspage, category: monitoring, phase: 3, origin: extra, auth: header, kind: manifest, status: planned}

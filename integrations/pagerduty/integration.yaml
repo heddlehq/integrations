@@ -1,0 +1,220 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/heddlehq/Bobbin/main/priv/integration.schema.json
+#
+# PagerDuty REST API v2 with "Authorization: Token token=<key>"; writes also carry the
+# From header with a user's email. Events go to the Events API v2 with an integration's
+# routing key. The trigger subscribes a v3 webhook and checks X-PagerDuty-Signature
+# (v1=<HMAC-SHA256>) with the secret PagerDuty returns.
+id: pagerduty
+name: PagerDuty
+version: 1.0.0
+homepage: https://developer.pagerduty.com/api-reference
+description: Open, acknowledge, resolve and comment on incidents, send events, see who is on call and react to incident changes on PagerDuty.
+icon: hero-bell-alert
+logo: |-
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><rect width="24" height="24" rx="5" fill="#FFFFFF"/><svg x="3.00" y="3.00" width="18.00" height="18.00" viewBox="0 0 24 24"><path d="M16.965 1.18C15.085.164 13.769 0 10.683 0H3.73v14.55h6.926c2.743 0 4.8-.164 6.61-1.37 1.975-1.303 3.004-3.484 3.004-6.007 0-2.716-1.262-4.896-3.305-5.994zm-5.5 10.326h-4.21V3.113l3.977-.027c3.62-.028 5.43 1.234 5.43 4.128 0 3.113-2.248 4.292-5.197 4.292zM3.73 17.61h3.525V24H3.73Z"/></svg></svg>
+category: monitoring
+base_url: https://api.pagerduty.com/
+headers:
+  Accept: application/vnd.pagerduty+json;version=2
+  From: "{{credential.email}}"
+credential:
+  label: PagerDuty
+  fields:
+    - {name: api_key, label: API key, secret: true, required: true, description: Integrations › API Access Keys.}
+    - {name: email, label: Your email, required: true, description: "A user of the account, sent as From on changes."}
+  auth:
+    type: header
+    name: Authorization
+    value: "Token token={{credential.api_key}}"
+errors:
+  message_path: error.message
+triggers:
+  - name: Incident Event
+    description: Starts the flow when an incident is triggered, acknowledged, resolved, reassigned or gets a note, by the events you pick.
+    fields:
+      - {name: events, label: Events, default: "incident.triggered,incident.acknowledged,incident.resolved", description: "Names with commas, like incident.triggered,incident.resolved,incident.annotated,incident.reassigned,incident.escalated,incident.priority_updated."}
+      - {name: service_id, label: Service ID, description: Empty for the whole account.}
+    webhook:
+      register:
+        request:
+          method: POST
+          path: webhook_subscriptions
+          body:
+            webhook_subscription:
+              type: webhook_subscription
+              description: Heddle
+              delivery_method: {type: http_delivery_method, url: "{{webhook.url}}"}
+              events: {_each: "{{fields.events}}", _value: "{{item}}"}
+              filter: {type: account_reference}
+        id_path: webhook_subscription.id
+        secret_path: webhook_subscription.delivery_method.secret
+      unregister:
+        request: {method: DELETE, path: "webhook_subscriptions/{{webhook.id}}"}
+      signature:
+        header: X-PagerDuty-Signature
+        secret: "{{webhook.secret}}"
+        pattern: "v1=(?<signature>[0-9a-f]+)"
+      output: {path: event}
+actions:
+  - name: Send Event
+    resource: Event
+    description: Sends an alert event to a service's integration, which opens or adds to an incident; or acknowledges or resolves it by its dedup key.
+    fields:
+      - {name: routing_key, label: Integration key, secret: true, required: true, description: "From the service's Events API v2 integration."}
+      - {name: event_action, label: Action, type: select, required: true, default: trigger, options: [{label: Trigger, value: trigger}, {label: Acknowledge, value: acknowledge}, {label: Resolve, value: resolve}]}
+      - {name: summary, label: Summary, required: true}
+      - {name: source, label: Source, required: true, default: heddle, description: "The host or service affected."}
+      - {name: severity, label: Severity, type: select, required: true, default: error, options: [{label: Critical, value: critical}, {label: Error, value: error}, {label: Warning, value: warning}, {label: Info, value: info}]}
+      - {name: dedup_key, label: Dedup key, description: Needed to acknowledge or resolve.}
+      - {name: component, label: Component}
+      - {name: details, label: Details, type: json}
+    request:
+      base_url: https://events.pagerduty.com/
+      method: POST
+      path: v2/enqueue
+      body: {routing_key: "{{fields.routing_key}}", event_action: "{{fields.event_action}}", dedup_key: "{{fields.dedup_key}}", payload: {summary: "{{fields.summary}}", source: "{{fields.source}}", severity: "{{fields.severity}}", component: "{{fields.component}}", custom_details: "{{fields.details}}"}}
+  - name: Create Incident
+    resource: Incident
+    description: Opens an incident on a service.
+    fields:
+      - {name: service_id, label: Service, type: select, required: true, options_from: {request: {method: GET, path: services, query: {limit: 100}}, path: services, label: name, value: id}}
+      - {name: title, label: Title, required: true}
+      - {name: urgency, label: Urgency, type: select, options: [{label: High, value: high}, {label: Low, value: low}]}
+      - {name: details, label: Details, type: textarea}
+      - {name: incident_key, label: Incident key, description: Stops a second incident with the same key.}
+    request:
+      method: POST
+      path: incidents
+      body: {incident: {type: incident, title: "{{fields.title}}", service: {id: "{{fields.service_id}}", type: service_reference}, urgency: "{{fields.urgency}}", incident_key: "{{fields.incident_key}}", body: {_if: "{{fields.details}}", type: incident_body, details: "{{fields.details}}"}}}
+    output: {path: incident}
+  - name: Get Incident
+    resource: Incident
+    description: Reads an incident.
+    fields:
+      - {name: id, label: Incident ID, required: true}
+    request: {method: GET, path: "incidents/{{fields.id}}"}
+    output: {path: incident}
+  - name: List Incidents
+    resource: Incident
+    description: Lists incidents, by status and dates.
+    fields:
+      - {name: status, label: Status, type: select, options: [{label: Triggered, value: triggered}, {label: Acknowledged, value: acknowledged}, {label: Resolved, value: resolved}]}
+      - {name: since, label: Since, type: datetime}
+      - {name: until, label: Until, type: datetime}
+      - {name: limit, label: Limit, type: number, default: 25}
+    request: {method: GET, path: incidents, query: {"statuses[]": "{{fields.status}}", since: "{{fields.since}}", until: "{{fields.until}}", limit: "{{fields.limit}}"}}
+    output: {path: incidents}
+  - name: Update Incident
+    resource: Incident
+    description: Acknowledges or resolves an incident, or changes its title or urgency.
+    fields:
+      - {name: id, label: Incident ID, required: true}
+      - {name: status, label: Status, type: select, options: [{label: Acknowledged, value: acknowledged}, {label: Resolved, value: resolved}]}
+      - {name: title, label: Title}
+      - {name: urgency, label: Urgency, type: select, options: [{label: High, value: high}, {label: Low, value: low}]}
+      - {name: resolution, label: Resolution, description: A note when resolving.}
+    request:
+      method: PUT
+      path: "incidents/{{fields.id}}"
+      body: {incident: {type: incident_reference, status: "{{fields.status}}", title: "{{fields.title}}", urgency: "{{fields.urgency}}", resolution: "{{fields.resolution}}"}}
+    output: {path: incident}
+  - name: Add Note
+    resource: Incident
+    description: Adds a note to an incident.
+    fields:
+      - {name: id, label: Incident ID, required: true}
+      - {name: content, label: Note, type: textarea, required: true}
+    request: {method: POST, path: "incidents/{{fields.id}}/notes", body: {note: {content: "{{fields.content}}"}}}
+    output: {path: note}
+  - name: List Notes
+    resource: Incident
+    description: Lists the notes of an incident.
+    fields:
+      - {name: id, label: Incident ID, required: true}
+    request: {method: GET, path: "incidents/{{fields.id}}/notes"}
+    output: {path: notes}
+  - name: List Alerts
+    resource: Incident
+    description: Lists the alerts grouped in an incident.
+    fields:
+      - {name: id, label: Incident ID, required: true}
+    request: {method: GET, path: "incidents/{{fields.id}}/alerts"}
+    output: {path: alerts}
+  - name: List Log Entries
+    resource: Incident
+    description: Lists the timeline of an incident.
+    fields:
+      - {name: id, label: Incident ID, required: true}
+    request: {method: GET, path: "incidents/{{fields.id}}/log_entries"}
+    output: {path: log_entries}
+  - name: List On-Calls
+    resource: On-call
+    description: Lists who is on call now, by schedule or escalation policy.
+    fields:
+      - {name: schedule_id, label: Schedule ID}
+      - {name: escalation_policy_id, label: Escalation policy ID}
+    request: {method: GET, path: oncalls, query: {"schedule_ids[]": "{{fields.schedule_id}}", "escalation_policy_ids[]": "{{fields.escalation_policy_id}}"}}
+    output: {path: oncalls}
+  - name: List Schedules
+    resource: On-call
+    description: Lists the on-call schedules.
+    fields:
+      - {name: query, label: Search}
+    request: {method: GET, path: schedules, query: {query: "{{fields.query}}"}}
+    output: {path: schedules}
+  - name: List Escalation Policies
+    resource: On-call
+    description: Lists the escalation policies.
+    request: {method: GET, path: escalation_policies}
+    output: {path: escalation_policies}
+  - name: List Services
+    resource: Service
+    description: Lists the services.
+    fields:
+      - {name: query, label: Search}
+    request: {method: GET, path: services, query: {query: "{{fields.query}}", limit: 100}}
+    output: {path: services}
+  - name: Get Service
+    resource: Service
+    description: Reads a service.
+    fields:
+      - {name: id, label: Service ID, required: true}
+    request: {method: GET, path: "services/{{fields.id}}"}
+    output: {path: service}
+  - name: List Users
+    resource: User
+    description: Lists the users of the account.
+    fields:
+      - {name: query, label: Search}
+    request: {method: GET, path: users, query: {query: "{{fields.query}}"}}
+    output: {path: users}
+  - name: Get User
+    resource: User
+    description: Reads a user, with contact methods.
+    fields:
+      - {name: id, label: User ID, required: true}
+    request: {method: GET, path: "users/{{fields.id}}"}
+    output: {path: user}
+
+i18n:
+  pt-BR:
+    description: "Abra, reconheça, resolva e comente incidentes, envie eventos, veja quem está de plantão e reaja a mudanças de incidentes no PagerDuty."
+    triggers:
+      Incident Event: {name: "Evento de incidente", description: "Inicia o fluxo quando um incidente é aberto, reconhecido, resolvido, reatribuído ou recebe nota, pelos eventos que você escolher.", fields: {events: "Eventos", service_id: "ID do serviço"}}
+    actions:
+      Send Event: {name: "Enviar evento", description: "Envia um evento de alerta para a integração de um serviço, que abre ou soma a um incidente; ou reconhece ou resolve pela chave de dedup.", fields: {routing_key: "Chave da integração", event_action: "Ação", summary: "Resumo", source: "Origem", severity: "Gravidade", dedup_key: "Chave de dedup", component: "Componente", details: "Detalhes"}}
+      Create Incident: {name: "Criar incidente", description: "Abre um incidente num serviço.", fields: {service_id: "Serviço", title: "Título", urgency: "Urgência", details: "Detalhes", incident_key: "Chave do incidente"}}
+      Get Incident: {name: "Ler incidente", description: "Lê um incidente.", fields: {id: "ID do incidente"}}
+      List Incidents: {name: "Listar incidentes", description: "Lista incidentes, por status e datas.", fields: {status: "Status", since: "Desde", until: "Até", limit: "Limite"}}
+      Update Incident: {name: "Alterar incidente", description: "Reconhece ou resolve um incidente, ou muda o título ou a urgência.", fields: {id: "ID do incidente", status: "Status", title: "Título", urgency: "Urgência", resolution: "Resolução"}}
+      Add Note: {name: "Adicionar nota", description: "Adiciona uma nota a um incidente.", fields: {id: "ID do incidente", content: "Nota"}}
+      List Notes: {name: "Listar notas", description: "Lista as notas de um incidente.", fields: {id: "ID do incidente"}}
+      List Alerts: {name: "Listar alertas", description: "Lista os alertas agrupados num incidente.", fields: {id: "ID do incidente"}}
+      List Log Entries: {name: "Listar linha do tempo", description: "Lista a linha do tempo de um incidente.", fields: {id: "ID do incidente"}}
+      List On-Calls: {name: "Listar plantões", description: "Lista quem está de plantão agora, por escala ou política de escalonamento.", fields: {schedule_id: "ID da escala", escalation_policy_id: "ID da política de escalonamento"}}
+      List Schedules: {name: "Listar escalas", description: "Lista as escalas de plantão.", fields: {query: "Busca"}}
+      List Escalation Policies: {name: "Listar políticas de escalonamento", description: "Lista as políticas de escalonamento."}
+      List Services: {name: "Listar serviços", description: "Lista os serviços.", fields: {query: "Busca"}}
+      Get Service: {name: "Ler serviço", description: "Lê um serviço.", fields: {id: "ID do serviço"}}
+      List Users: {name: "Listar usuários", description: "Lista os usuários da conta.", fields: {query: "Busca"}}
+      Get User: {name: "Ler usuário", description: "Lê um usuário, com os meios de contato.", fields: {id: "ID do usuário"}}

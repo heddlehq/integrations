@@ -1,0 +1,190 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/heddlehq/Bobbin/main/priv/integration.schema.json
+#
+# Opsgenie REST API with "Authorization: GenieKey <key>", on the US or EU host. Alerts are
+# found by ID, alias or tiny ID. Alert changes are processed asynchronously: they return a
+# request ID.
+id: opsgenie
+name: Opsgenie
+version: 1.0.0
+homepage: https://docs.opsgenie.com/docs/api-overview
+description: Create, close, acknowledge and comment on alerts, open incidents, see who is on call and ping heartbeats on Opsgenie.
+icon: hero-bell-alert
+logo: |-
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><rect width="24" height="24" rx="5" fill="#FFFFFF"/><svg x="3.00" y="3.00" width="18.00" height="18.00" viewBox="0 0 24 24"><path d="M12.002 0a5.988 5.988 0 1 1 0 11.975 5.988 5.988 0 0 1 0-11.975zm9.723 13.026h-.03l-4.527-2.242a.671.671 0 0 0-.876.268 22.408 22.408 0 0 1-4.306 5.217 22.407 22.407 0 0 1-4.286-5.2.671.671 0 0 0-.876-.269l-4.535 2.226h-.03a.671.671 0 0 0-.248.902 28.85 28.85 0 0 0 4.55 5.933l-.002.001c.024.025.05.048.075.072.335.335.676.664 1.027.981.081.074.165.144.247.217.315.278.632.555.96.82.144.117.295.227.441.341.277.216.552.434.837.639.44.318.888.625 1.346.917a.963.963 0 0 0 1.007.017c.487-.312.962-.64 1.428-.98.068-.05.132-.103.2-.153.358-.266.713-.537 1.06-.82.234-.19.46-.39.688-.588.17-.147.34-.291.506-.442.295-.268.58-.545.864-.825.061-.06.127-.118.188-.179l-.004-.002a28.852 28.852 0 0 0 4.565-5.949.671.671 0 0 0-.269-.902z"/></svg></svg>
+category: monitoring
+base_url: "https://{{credential.host}}/"
+credential:
+  label: Opsgenie
+  fields:
+    - {name: api_key, label: API key, secret: true, required: true, description: "Settings › API key management, or an API integration's key."}
+    - {name: host, label: Region, type: select, required: true, default: api.opsgenie.com, options: [{label: US, value: api.opsgenie.com}, {label: EU, value: api.eu.opsgenie.com}]}
+  auth:
+    type: header
+    name: Authorization
+    value: "GenieKey {{credential.api_key}}"
+errors:
+  message_path: message
+actions:
+  - name: Create Alert
+    resource: Alert
+    description: Opens an alert, routed to teams and with a priority.
+    fields:
+      - {name: message, label: Message, required: true, description: Up to 130 characters.}
+      - {name: alias, label: Alias, description: Keeps one open alert per alias.}
+      - {name: description, label: Description, type: textarea}
+      - {name: teams, label: Teams, description: Team names with commas.}
+      - {name: priority, label: Priority, type: select, default: P3, options: [{label: P1 Critical, value: P1}, {label: P2 High, value: P2}, {label: P3 Moderate, value: P3}, {label: P4 Low, value: P4}, {label: P5 Informational, value: P5}]}
+      - {name: tags, label: Tags, description: With commas.}
+      - {name: entity, label: Entity}
+      - {name: source, label: Source}
+      - {name: note, label: Note}
+      - {name: details, label: Details, type: json}
+    request:
+      method: POST
+      path: v2/alerts
+      body: {message: "{{fields.message}}", alias: "{{fields.alias}}", description: "{{fields.description}}", responders: {_each: "{{fields.teams}}", _value: {name: "{{item}}", type: team}}, priority: "{{fields.priority}}", tags: {_each: "{{fields.tags}}", _value: "{{item}}"}, entity: "{{fields.entity}}", source: "{{fields.source}}", note: "{{fields.note}}", details: "{{fields.details}}"}
+  - name: Get Alert
+    resource: Alert
+    description: Reads an alert.
+    fields:
+      - {name: id, label: Alert, required: true}
+      - {name: type, label: Find by, type: select, default: id, options: [{label: ID, value: id}, {label: Alias, value: alias}, {label: Tiny ID, value: tiny}]}
+    request: {method: GET, path: "v2/alerts/{{fields.id}}", query: {identifierType: "{{fields.type}}"}}
+    output: {path: data}
+  - name: List Alerts
+    resource: Alert
+    description: Lists alerts that match a search, like status:open.
+    fields:
+      - {name: query, label: Search, description: "Like status:open AND priority:P1."}
+      - {name: limit, label: Limit, type: number, default: 20}
+      - {name: sort, label: Sort by, type: select, default: createdAt, options: [{label: Created, value: createdAt}, {label: Updated, value: updatedAt}]}
+      - {name: order, label: Order, type: select, default: desc, options: [{label: Newest first, value: desc}, {label: Oldest first, value: asc}]}
+    request: {method: GET, path: v2/alerts, query: {query: "{{fields.query}}", limit: "{{fields.limit}}", sort: "{{fields.sort}}", order: "{{fields.order}}"}}
+    output: {path: data}
+  - name: Close Alert
+    resource: Alert
+    description: Closes an alert.
+    fields:
+      - {name: id, label: Alert, required: true}
+      - {name: type, label: Find by, type: select, default: id, options: [{label: ID, value: id}, {label: Alias, value: alias}, {label: Tiny ID, value: tiny}]}
+      - {name: note, label: Note}
+    request: {method: POST, path: "v2/alerts/{{fields.id}}/close", query: {identifierType: "{{fields.type}}"}, body: {note: "{{fields.note}}", source: Heddle}}
+  - name: Acknowledge Alert
+    resource: Alert
+    description: Acknowledges an alert.
+    fields:
+      - {name: id, label: Alert, required: true}
+      - {name: type, label: Find by, type: select, default: id, options: [{label: ID, value: id}, {label: Alias, value: alias}, {label: Tiny ID, value: tiny}]}
+      - {name: note, label: Note}
+    request: {method: POST, path: "v2/alerts/{{fields.id}}/acknowledge", query: {identifierType: "{{fields.type}}"}, body: {note: "{{fields.note}}", source: Heddle}}
+  - name: Snooze Alert
+    resource: Alert
+    description: Snoozes an alert until a moment.
+    fields:
+      - {name: id, label: Alert, required: true}
+      - {name: type, label: Find by, type: select, default: id, options: [{label: ID, value: id}, {label: Alias, value: alias}, {label: Tiny ID, value: tiny}]}
+      - {name: end_time, label: Until, type: datetime, required: true}
+    request: {method: POST, path: "v2/alerts/{{fields.id}}/snooze", query: {identifierType: "{{fields.type}}"}, body: {endTime: "{{fields.end_time}}", source: Heddle}}
+  - name: Add Note to Alert
+    resource: Alert
+    description: Adds a note to an alert.
+    fields:
+      - {name: id, label: Alert, required: true}
+      - {name: type, label: Find by, type: select, default: id, options: [{label: ID, value: id}, {label: Alias, value: alias}, {label: Tiny ID, value: tiny}]}
+      - {name: note, label: Note, type: textarea, required: true}
+    request: {method: POST, path: "v2/alerts/{{fields.id}}/notes", query: {identifierType: "{{fields.type}}"}, body: {note: "{{fields.note}}", source: Heddle}}
+  - name: Add Tags to Alert
+    resource: Alert
+    description: Adds tags to an alert.
+    fields:
+      - {name: id, label: Alert, required: true}
+      - {name: type, label: Find by, type: select, default: id, options: [{label: ID, value: id}, {label: Alias, value: alias}, {label: Tiny ID, value: tiny}]}
+      - {name: tags, label: Tags, required: true, description: With commas.}
+    request: {method: POST, path: "v2/alerts/{{fields.id}}/tags", query: {identifierType: "{{fields.type}}"}, body: {tags: {_each: "{{fields.tags}}", _value: "{{item}}"}, source: Heddle}}
+  - name: Delete Alert
+    resource: Alert
+    description: Deletes an alert.
+    fields:
+      - {name: id, label: Alert, required: true}
+      - {name: type, label: Find by, type: select, default: id, options: [{label: ID, value: id}, {label: Alias, value: alias}, {label: Tiny ID, value: tiny}]}
+    request: {method: DELETE, path: "v2/alerts/{{fields.id}}", query: {identifierType: "{{fields.type}}"}}
+  - name: Create Incident
+    resource: Incident
+    description: Opens an incident, for the teams you name.
+    fields:
+      - {name: message, label: Message, required: true}
+      - {name: description, label: Description, type: textarea}
+      - {name: teams, label: Teams, description: Team names with commas.}
+      - {name: priority, label: Priority, type: select, default: P3, options: [{label: P1 Critical, value: P1}, {label: P2 High, value: P2}, {label: P3 Moderate, value: P3}, {label: P4 Low, value: P4}, {label: P5 Informational, value: P5}]}
+      - {name: tags, label: Tags, description: With commas.}
+    request:
+      method: POST
+      path: v1/incidents/create
+      body: {message: "{{fields.message}}", description: "{{fields.description}}", responders: {_each: "{{fields.teams}}", _value: {name: "{{item}}", type: team}}, priority: "{{fields.priority}}", tags: {_each: "{{fields.tags}}", _value: "{{item}}"}}
+  - name: Get Incident
+    resource: Incident
+    description: Reads an incident.
+    fields:
+      - {name: id, label: Incident ID, required: true}
+    request: {method: GET, path: "v1/incidents/{{fields.id}}"}
+    output: {path: data}
+  - name: List Incidents
+    resource: Incident
+    description: Lists incidents that match a search.
+    fields:
+      - {name: query, label: Search, default: "status:open"}
+      - {name: limit, label: Limit, type: number, default: 20}
+    request: {method: GET, path: v1/incidents, query: {query: "{{fields.query}}", limit: "{{fields.limit}}"}}
+    output: {path: data}
+  - name: Close Incident
+    resource: Incident
+    description: Closes an incident.
+    fields:
+      - {name: id, label: Incident ID, required: true}
+      - {name: note, label: Note}
+    request: {method: POST, path: "v1/incidents/{{fields.id}}/close", body: {note: "{{fields.note}}"}}
+  - name: Get On-Calls
+    resource: On-call
+    description: Reads who is on call now in a schedule.
+    fields:
+      - {name: schedule, label: Schedule, type: select, required: true, options_from: {request: {method: GET, path: v2/schedules}, path: data, label: name, value: id}}
+    request: {method: GET, path: "v2/schedules/{{fields.schedule}}/on-calls", query: {flat: "true"}}
+    output: {path: data}
+  - name: List Schedules
+    resource: On-call
+    description: Lists the on-call schedules.
+    request: {method: GET, path: v2/schedules}
+    output: {path: data}
+  - name: List Teams
+    resource: Team
+    description: Lists the teams.
+    request: {method: GET, path: v2/teams}
+    output: {path: data}
+  - name: Ping Heartbeat
+    resource: Heartbeat
+    description: Pings a heartbeat, so Opsgenie knows the job behind it is alive.
+    fields:
+      - {name: name, label: Heartbeat, required: true}
+    request: {method: GET, path: "v2/heartbeats/{{fields.name | path}}/ping"}
+
+i18n:
+  pt-BR:
+    description: "Crie, feche, reconheça e comente alertas, abra incidentes, veja quem está de plantão e envie heartbeats no Opsgenie."
+    actions:
+      Create Alert: {name: "Criar alerta", description: "Abre um alerta, direcionado a times e com prioridade.", fields: {message: "Mensagem", alias: "Alias", description: "Descrição", teams: "Times", priority: "Prioridade", tags: "Tags", entity: "Entidade", source: "Origem", note: "Nota", details: "Detalhes"}}
+      Get Alert: {name: "Ler alerta", description: "Lê um alerta.", fields: {id: "Alerta", type: "Buscar por"}}
+      List Alerts: {name: "Listar alertas", description: "Lista os alertas que batem com uma busca, como status:open.", fields: {query: "Busca", limit: "Limite", sort: "Ordenar por", order: "Ordem"}}
+      Close Alert: {name: "Fechar alerta", description: "Fecha um alerta.", fields: {id: "Alerta", type: "Buscar por", note: "Nota"}}
+      Acknowledge Alert: {name: "Reconhecer alerta", description: "Reconhece um alerta.", fields: {id: "Alerta", type: "Buscar por", note: "Nota"}}
+      Snooze Alert: {name: "Adiar alerta", description: "Adia um alerta até um momento.", fields: {id: "Alerta", type: "Buscar por", end_time: "Até"}}
+      Add Note to Alert: {name: "Adicionar nota ao alerta", description: "Adiciona uma nota a um alerta.", fields: {id: "Alerta", type: "Buscar por", note: "Nota"}}
+      Add Tags to Alert: {name: "Adicionar tags ao alerta", description: "Adiciona tags a um alerta.", fields: {id: "Alerta", type: "Buscar por", tags: "Tags"}}
+      Delete Alert: {name: "Excluir alerta", description: "Exclui um alerta.", fields: {id: "Alerta", type: "Buscar por"}}
+      Create Incident: {name: "Criar incidente", description: "Abre um incidente para os times que você indicar.", fields: {message: "Mensagem", description: "Descrição", teams: "Times", priority: "Prioridade", tags: "Tags"}}
+      Get Incident: {name: "Ler incidente", description: "Lê um incidente.", fields: {id: "ID do incidente"}}
+      List Incidents: {name: "Listar incidentes", description: "Lista os incidentes que batem com uma busca.", fields: {query: "Busca", limit: "Limite"}}
+      Close Incident: {name: "Fechar incidente", description: "Fecha um incidente.", fields: {id: "ID do incidente", note: "Nota"}}
+      Get On-Calls: {name: "Ler plantão", description: "Lê quem está de plantão agora numa escala.", fields: {schedule: "Escala"}}
+      List Schedules: {name: "Listar escalas", description: "Lista as escalas de plantão."}
+      List Teams: {name: "Listar times", description: "Lista os times."}
+      Ping Heartbeat: {name: "Enviar heartbeat", description: "Envia um ping a um heartbeat, para o Opsgenie saber que a tarefa por trás está viva.", fields: {name: "Heartbeat"}}
