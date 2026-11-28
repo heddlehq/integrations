@@ -1,0 +1,227 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/heddlehq/Bobbin/main/priv/integration.schema.json
+#
+# Paddle Billing API with a bearer API key, live or sandbox. The trigger makes a
+# notification destination and checks Paddle-Signature (ts=…;h1=…, HMAC-SHA256 of
+# "ts:body") with the endpoint secret Paddle returns.
+id: paddle
+name: Paddle
+version: 1.0.0
+homepage: https://developer.paddle.com/api-reference
+description: Manage products, prices, customers, subscriptions and transactions, issue refunds and react to billing events on Paddle.
+icon: hero-credit-card
+logo: |-
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><rect width="24" height="24" rx="5" fill="#FDDD35"/><svg x="3.00" y="3.00" width="18.00" height="18.00" viewBox="0 0 24 24"><path d="M2.363 7.904v.849a3.95 3.95 0 0 1 3.65 2.425c.198.476.3.987.299 1.502h.791c0-1.04.416-2.037 1.157-2.772a3.962 3.962 0 0 1 2.792-1.149V7.91a3.959 3.959 0 0 1-3.65-2.425 3.893 3.893 0 0 1-.299-1.502h-.791c0 1.04-.416 2.037-1.157 2.772a3.96 3.96 0 0 1-2.792 1.149M13.105 2.51H6.312V0h6.793c4.772 0 8.532 3.735 8.532 8.314 0 4.58-3.76 8.314-8.532 8.314H9.156V24H6.312v-9.882h6.793c3.319 0 5.688-2.352 5.688-5.804 0-3.451-2.37-5.804-5.688-5.804"/></svg></svg>
+category: payments
+base_url: "https://{{credential.host}}/"
+credential:
+  label: Paddle
+  fields:
+    - {name: api_key, label: API key, secret: true, required: true, description: Developer tools › Authentication.}
+    - {name: host, label: Environment, type: select, required: true, default: api.paddle.com, options: [{label: Live, value: api.paddle.com}, {label: Sandbox, value: sandbox-api.paddle.com}]}
+  auth:
+    type: bearer
+    token: "{{credential.api_key}}"
+errors:
+  message_path: error.detail
+triggers:
+  - name: Event
+    description: Starts the flow on Paddle events, like a completed transaction or a canceled subscription.
+    fields:
+      - {name: events, label: Events, required: true, default: "transaction.completed,subscription.created,subscription.canceled", description: "Names with commas, like transaction.completed,subscription.updated,customer.created."}
+    webhook:
+      register:
+        request: {method: POST, path: notification-settings, body: {description: Heddle, type: url, destination: "{{webhook.url}}", subscribed_events: {_each: "{{fields.events}}", _value: "{{item}}"}, api_version: 1}}
+        id_path: data.id
+        secret_path: data.endpoint_secret_key
+      unregister:
+        request: {method: DELETE, path: "notification-settings/{{webhook.id}}"}
+      signature:
+        header: Paddle-Signature
+        secret: "{{webhook.secret}}"
+        pattern: "ts=(?<timestamp>\\d+);h1=(?<signature>[0-9a-f]+)"
+        message: "{{request.timestamp}}:{{request.body}}"
+        tolerance: 300
+actions:
+  - name: Create Product
+    resource: Product
+    description: Makes a product.
+    fields:
+      - {name: name, label: Name, required: true}
+      - {name: tax_category, label: Tax category, type: select, required: true, default: standard, options: [{label: Standard, value: standard}, {label: Digital goods, value: digital-goods}, {label: SaaS, value: saas}, {label: E-books, value: ebooks}, {label: Professional services, value: professional-services}, {label: Training services, value: training-services}]}
+      - {name: description, label: Description}
+      - {name: image_url, label: Image URL}
+    request: {method: POST, path: products, body: {name: "{{fields.name}}", tax_category: "{{fields.tax_category}}", description: "{{fields.description}}", image_url: "{{fields.image_url}}"}}
+    output: {path: data}
+  - name: Get Product
+    resource: Product
+    description: Reads a product, with its prices.
+    fields:
+      - {name: id, label: Product ID, required: true}
+    request: {method: GET, path: "products/{{fields.id}}", query: {include: prices}}
+    output: {path: data}
+  - name: List Products
+    resource: Product
+    description: Lists products.
+    fields:
+      - {name: status, label: Status, type: select, options: [{label: Active, value: active}, {label: Archived, value: archived}]}
+    request: {method: GET, path: products, query: {status: "{{fields.status}}", per_page: 200}}
+    output: {path: data}
+  - name: Update Product
+    resource: Product
+    description: Changes or archives a product.
+    fields:
+      - {name: id, label: Product ID, required: true}
+      - {name: name, label: Name}
+      - {name: description, label: Description}
+      - {name: status, label: Status, type: select, options: [{label: Active, value: active}, {label: Archived, value: archived}]}
+    request: {method: PATCH, path: "products/{{fields.id}}", body: {name: "{{fields.name}}", description: "{{fields.description}}", status: "{{fields.status}}"}}
+    output: {path: data}
+  - name: Create Price
+    resource: Price
+    description: Adds a price to a product, one-time or recurring.
+    fields:
+      - {name: product_id, label: Product ID, required: true}
+      - {name: description, label: Description, required: true}
+      - {name: amount, label: Amount, required: true, description: "In the lowest unit, like 1000 for 10.00."}
+      - {name: currency, label: Currency, required: true, default: USD}
+      - {name: interval, label: Billed every, type: select, description: Empty for one-time., options: [{label: Day, value: day}, {label: Week, value: week}, {label: Month, value: month}, {label: Year, value: year}]}
+      - {name: frequency, label: How many, type: number, default: 1}
+    request: {method: POST, path: prices, body: {product_id: "{{fields.product_id}}", description: "{{fields.description}}", unit_price: {amount: "{{fields.amount}}", currency_code: "{{fields.currency}}"}, billing_cycle: {_if: "{{fields.interval}}", interval: "{{fields.interval}}", frequency: "{{fields.frequency}}"}}}
+    output: {path: data}
+  - name: List Prices
+    resource: Price
+    description: Lists prices, of a product if you want.
+    fields:
+      - {name: product_id, label: Product ID}
+    request: {method: GET, path: prices, query: {product_id: "{{fields.product_id}}", per_page: 200}}
+    output: {path: data}
+  - name: Create Customer
+    resource: Customer
+    description: Adds a customer.
+    fields:
+      - {name: email, label: Email, required: true}
+      - {name: name, label: Name}
+      - {name: locale, label: Locale, description: "Like pt-BR."}
+    request: {method: POST, path: customers, body: {email: "{{fields.email}}", name: "{{fields.name}}", locale: "{{fields.locale}}"}}
+    output: {path: data}
+  - name: Get Customer
+    resource: Customer
+    description: Reads a customer.
+    fields:
+      - {name: id, label: Customer ID, required: true}
+    request: {method: GET, path: "customers/{{fields.id}}"}
+    output: {path: data}
+  - name: List Customers
+    resource: Customer
+    description: Lists customers, by email if you want.
+    fields:
+      - {name: email, label: Email}
+      - {name: search, label: Search}
+    request: {method: GET, path: customers, query: {email: "{{fields.email}}", search: "{{fields.search}}", per_page: 200}}
+    output: {path: data}
+  - name: Update Customer
+    resource: Customer
+    description: Changes a customer.
+    fields:
+      - {name: id, label: Customer ID, required: true}
+      - {name: email, label: Email}
+      - {name: name, label: Name}
+    request: {method: PATCH, path: "customers/{{fields.id}}", body: {email: "{{fields.email}}", name: "{{fields.name}}"}}
+    output: {path: data}
+  - name: Get Subscription
+    resource: Subscription
+    description: Reads a subscription.
+    fields:
+      - {name: id, label: Subscription ID, required: true}
+    request: {method: GET, path: "subscriptions/{{fields.id}}"}
+    output: {path: data}
+  - name: List Subscriptions
+    resource: Subscription
+    description: Lists subscriptions, by customer and status.
+    fields:
+      - {name: customer_id, label: Customer ID}
+      - {name: status, label: Status, type: select, options: [{label: Active, value: active}, {label: Trialing, value: trialing}, {label: Past due, value: past_due}, {label: Paused, value: paused}, {label: Canceled, value: canceled}]}
+    request: {method: GET, path: subscriptions, query: {customer_id: "{{fields.customer_id}}", status: "{{fields.status}}", per_page: 200}}
+    output: {path: data}
+  - name: Cancel Subscription
+    resource: Subscription
+    description: Cancels a subscription now or at the end of the billing period.
+    fields:
+      - {name: id, label: Subscription ID, required: true}
+      - {name: effective_from, label: When, type: select, default: next_billing_period, options: [{label: End of period, value: next_billing_period}, {label: Now, value: immediately}]}
+    request: {method: POST, path: "subscriptions/{{fields.id}}/cancel", body: {effective_from: "{{fields.effective_from}}"}}
+    output: {path: data}
+  - name: Pause Subscription
+    resource: Subscription
+    description: Pauses a subscription at the end of the billing period.
+    fields:
+      - {name: id, label: Subscription ID, required: true}
+      - {name: resume_at, label: Resume at, type: datetime}
+    request: {method: POST, path: "subscriptions/{{fields.id}}/pause", body: {effective_from: next_billing_period, resume_at: "{{fields.resume_at}}"}}
+    output: {path: data}
+  - name: Resume Subscription
+    resource: Subscription
+    description: Resumes a paused subscription now.
+    fields:
+      - {name: id, label: Subscription ID, required: true}
+    request: {method: POST, path: "subscriptions/{{fields.id}}/resume", body: {effective_from: immediately}}
+    output: {path: data}
+  - name: Get Transaction
+    resource: Transaction
+    description: Reads a transaction.
+    fields:
+      - {name: id, label: Transaction ID, required: true}
+    request: {method: GET, path: "transactions/{{fields.id}}"}
+    output: {path: data}
+  - name: List Transactions
+    resource: Transaction
+    description: Lists transactions, by customer, subscription and status.
+    fields:
+      - {name: customer_id, label: Customer ID}
+      - {name: subscription_id, label: Subscription ID}
+      - {name: status, label: Status, type: select, options: [{label: Completed, value: completed}, {label: Paid, value: paid}, {label: Billed, value: billed}, {label: Past due, value: past_due}, {label: Canceled, value: canceled}]}
+    request: {method: GET, path: transactions, query: {customer_id: "{{fields.customer_id}}", subscription_id: "{{fields.subscription_id}}", status: "{{fields.status}}", per_page: 200}}
+    output: {path: data}
+  - name: Create Checkout
+    resource: Transaction
+    description: Makes a transaction for prices and returns its checkout link.
+    fields:
+      - {name: price_id, label: Price ID, required: true}
+      - {name: quantity, label: Quantity, type: number, default: 1}
+      - {name: customer_id, label: Customer ID}
+    request: {method: POST, path: transactions, body: {items: [{price_id: "{{fields.price_id}}", quantity: "{{fields.quantity}}"}], customer_id: "{{fields.customer_id}}"}}
+    output: {path: data}
+  - name: Refund Transaction
+    resource: Transaction
+    description: Refunds a completed transaction in full.
+    fields:
+      - {name: transaction_id, label: Transaction ID, required: true}
+      - {name: reason, label: Reason, required: true}
+    request: {method: POST, path: adjustments, body: {action: refund, type: full, transaction_id: "{{fields.transaction_id}}", reason: "{{fields.reason}}"}}
+    output: {path: data}
+
+i18n:
+  pt-BR:
+    description: "Gerencie produtos, preços, clientes, assinaturas e transações, faça reembolsos e reaja a eventos de cobrança no Paddle."
+    triggers:
+      Event: {name: "Evento", description: "Inicia o fluxo com eventos do Paddle, como uma transação concluída ou uma assinatura cancelada.", fields: {events: "Eventos"}}
+    actions:
+      Create Product: {name: "Criar produto", description: "Cria um produto.", fields: {name: "Nome", tax_category: "Categoria fiscal", description: "Descrição", image_url: "URL da imagem"}}
+      Get Product: {name: "Ler produto", description: "Lê um produto, com os preços.", fields: {id: "ID"}}
+      List Products: {name: "Listar produtos", description: "Lista os produtos.", fields: {status: "Status"}}
+      Update Product: {name: "Alterar produto", description: "Altera ou arquiva um produto.", fields: {id: "ID", name: "Nome", description: "Descrição", status: "Status"}}
+      Create Price: {name: "Criar preço", description: "Adiciona um preço a um produto, avulso ou recorrente.", fields: {product_id: "ID do produto", description: "Descrição", amount: "Valor", currency: "Moeda", interval: "Cobrado a cada", frequency: "Quantos"}}
+      List Prices: {name: "Listar preços", description: "Lista os preços, de um produto se quiser.", fields: {product_id: "ID do produto"}}
+      Create Customer: {name: "Criar cliente", description: "Adiciona um cliente.", fields: {email: "Email", name: "Nome", locale: "Idioma"}}
+      Get Customer: {name: "Ler cliente", description: "Lê um cliente.", fields: {id: "ID"}}
+      List Customers: {name: "Listar clientes", description: "Lista os clientes, por email se quiser.", fields: {email: "Email", search: "Busca"}}
+      Update Customer: {name: "Alterar cliente", description: "Altera um cliente.", fields: {id: "ID", email: "Email", name: "Nome"}}
+      Get Subscription: {name: "Ler assinatura", description: "Lê uma assinatura.", fields: {id: "ID"}}
+      List Subscriptions: {name: "Listar assinaturas", description: "Lista as assinaturas, por cliente e status.", fields: {customer_id: "ID do cliente", status: "Status"}}
+      Cancel Subscription: {name: "Cancelar assinatura", description: "Cancela uma assinatura agora ou no fim do período.", fields: {id: "ID", effective_from: "Quando"}}
+      Pause Subscription: {name: "Pausar assinatura", description: "Pausa uma assinatura no fim do período.", fields: {id: "ID", resume_at: "Retomar em"}}
+      Resume Subscription: {name: "Retomar assinatura", description: "Retoma agora uma assinatura pausada.", fields: {id: "ID"}}
+      Get Transaction: {name: "Ler transação", description: "Lê uma transação.", fields: {id: "ID"}}
+      List Transactions: {name: "Listar transações", description: "Lista as transações, por cliente, assinatura e status.", fields: {customer_id: "ID do cliente", subscription_id: "ID da assinatura", status: "Status"}}
+      Create Checkout: {name: "Criar checkout", description: "Cria uma transação para preços e devolve o link de checkout.", fields: {price_id: "ID do preço", quantity: "Quantidade", customer_id: "ID do cliente"}}
+      Refund Transaction: {name: "Reembolsar transação", description: "Reembolsa por inteiro uma transação concluída.", fields: {transaction_id: "ID da transação", reason: "Motivo"}}
