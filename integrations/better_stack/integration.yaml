@@ -1,0 +1,145 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/heddlehq/Bobbin/main/priv/integration.schema.json
+#
+# Better Stack Uptime API with a bearer token: monitors, incidents, heartbeats, status
+# pages and on-call, plus new incidents by polling.
+id: better_stack
+name: Better Stack
+version: 1.0.0
+homepage: https://betterstack.com/docs/uptime/api/getting-started-with-uptime-api/
+description: Create, pause and resume monitors, open, acknowledge and resolve incidents, manage heartbeats and status page reports, and react to new incidents on Better Stack.
+icon: hero-signal
+logo: |-
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><rect width="24" height="24" rx="5" fill="#FFFFFF"/><svg x="3.00" y="3.00" width="18.00" height="18.00" viewBox="0 0 24 24" fill="#000000"><path d="m.7792 10.7479-.7654 6.6384a2.0957 2.0957 0 0 0 .696 1.8122l1.8965 1.672c.6494.5725 1.658.0145 1.5185-.84L2.6039 10.705c-.1723-1.056-1.7022-1.02-1.8247.0429Zm12.3733 8.714L8.63 6.431c-.5023-1.4472-2.6082-1.3845-3.0203.0898l-1.376 4.9234c-.156.559-.216.8822.0005 1.4212h.5225l1.8993 6.0694c.294.7324.9017 1.3009 1.6611 1.5538l2.8315.9435c1.2417.4137 2.4268-.7513 2.004-1.97zm10.6297-1.0332L15.7907 3.4433c-.6971-1.3072-2.5779-1.2727-3.227.0589l-1.9652 3.9555c-.2375.487-.1274.6608.07.9435.1585.2268.526.2447.6758.012.147-.2287.488-.2076.6058.0375l5.1379 10.687a2.735 2.735 0 0 0 2.1416 1.6016l2.7183.3476c1.4628.1924 2.5299-1.3539 1.8343-2.6582z"/></svg></svg>
+category: monitoring
+base_url: https://uptime.betterstack.com/api/
+credential:
+  label: Better Stack
+  fields:
+    - {name: token, label: API token, secret: true, required: true, description: Settings › API tokens.}
+  auth:
+    type: bearer
+    token: "{{credential.token}}"
+errors:
+  message_path: errors
+triggers:
+  - name: New Incident
+    description: Starts the flow when an incident starts, checking every 5 minutes.
+    request: {method: GET, path: v3/incidents, query: {per_page: 50}}
+    output: {path: data}
+    poll: {every: 5, id: id}
+actions:
+  - name: List Monitors
+    resource: Monitor
+    description: Lists monitors, by URL or name if you want.
+    fields:
+      - {name: url, label: URL}
+      - {name: pronounceable_name, label: Name}
+    request: {method: GET, path: v2/monitors, query: {url: "{{fields.url}}", pronounceable_name: "{{fields.pronounceable_name}}"}}
+  - name: Get Monitor
+    resource: Monitor
+    description: Reads a monitor, with its status.
+    fields:
+      - {name: id, label: Monitor ID, required: true}
+    request: {method: GET, path: "v2/monitors/{{fields.id}}"}
+  - name: Create Monitor
+    resource: Monitor
+    description: Starts checking a URL.
+    fields:
+      - {name: url, label: URL, required: true}
+      - {name: monitor_type, label: Check, type: select, required: true, default: status, options: [{label: Status 2xx, value: status}, {label: Keyword, value: keyword}, {label: Ping, value: ping}, {label: TCP, value: tcp}, {label: Expiration, value: expiration}]}
+      - {name: pronounceable_name, label: Name}
+      - {name: check_frequency, label: Every (s), type: number, default: 180}
+      - {name: required_keyword, label: Keyword}
+      - {name: email, label: Email alert, type: boolean, default: true}
+      - {name: sms, label: SMS alert, type: boolean}
+    request: {method: POST, path: v2/monitors, body: {url: "{{fields.url}}", monitor_type: "{{fields.monitor_type}}", pronounceable_name: "{{fields.pronounceable_name}}", check_frequency: "{{fields.check_frequency}}", required_keyword: "{{fields.required_keyword}}", email: "{{fields.email}}", sms: "{{fields.sms}}"}}
+  - name: Pause Monitor
+    resource: Monitor
+    description: Pauses or resumes a monitor.
+    fields:
+      - {name: id, label: Monitor ID, required: true}
+      - {name: paused, label: Paused, type: boolean, default: true}
+    request: {method: PATCH, path: "v2/monitors/{{fields.id}}", body: {paused: "{{fields.paused}}"}}
+  - name: Delete Monitor
+    resource: Monitor
+    description: Deletes a monitor.
+    fields:
+      - {name: id, label: Monitor ID, required: true}
+    request: {method: DELETE, path: "v2/monitors/{{fields.id}}"}
+  - name: Create Incident
+    resource: Incident
+    description: Opens an incident and alerts whoever is on call.
+    fields:
+      - {name: summary, label: Summary, required: true}
+      - {name: description, label: Description, type: textarea}
+      - {name: requester_email, label: Requester email, required: true}
+      - {name: email, label: Email alert, type: boolean, default: true}
+      - {name: call, label: Phone call, type: boolean}
+    request: {method: POST, path: v3/incidents, body: {summary: "{{fields.summary}}", description: "{{fields.description}}", requester_email: "{{fields.requester_email}}", email: "{{fields.email}}", call: "{{fields.call}}"}}
+  - name: Acknowledge Incident
+    resource: Incident
+    description: Acknowledges an incident.
+    fields:
+      - {name: id, label: Incident ID, required: true}
+      - {name: acknowledged_by, label: By}
+    request: {method: POST, path: "v3/incidents/{{fields.id}}/acknowledge", body: {acknowledged_by: "{{fields.acknowledged_by}}"}}
+  - name: Resolve Incident
+    resource: Incident
+    description: Resolves an incident.
+    fields:
+      - {name: id, label: Incident ID, required: true}
+      - {name: resolved_by, label: By}
+    request: {method: POST, path: "v3/incidents/{{fields.id}}/resolve", body: {resolved_by: "{{fields.resolved_by}}"}}
+  - name: List Incidents
+    resource: Incident
+    description: Lists incidents.
+    fields:
+      - {name: from, label: From, description: "Like 2026-11-01."}
+      - {name: resolved, label: Resolved, type: boolean}
+    request: {method: GET, path: v3/incidents, query: {from: "{{fields.from}}", resolved: "{{fields.resolved}}"}}
+  - name: Create Heartbeat
+    resource: Heartbeat
+    description: Creates a heartbeat that alerts when a job stops pinging it.
+    fields:
+      - {name: name, label: Name, required: true}
+      - {name: period, label: Expected every (s), type: number, required: true, default: 3600}
+      - {name: grace, label: Grace (s), type: number, default: 300}
+    request: {method: POST, path: v2/heartbeats, body: {name: "{{fields.name}}", period: "{{fields.period}}", grace: "{{fields.grace}}"}}
+  - name: List Heartbeats
+    resource: Heartbeat
+    description: Lists heartbeats.
+    request: {method: GET, path: v2/heartbeats}
+  - name: Post Status Update
+    resource: Status Page
+    description: Posts a report on a status page.
+    fields:
+      - {name: status_page_id, label: Status page ID, required: true}
+      - {name: title, label: Title, required: true}
+      - {name: message, label: Message, type: textarea, required: true}
+      - {name: report_type, label: Type, type: select, default: manual, options: [{label: Incident, value: manual}, {label: Maintenance, value: maintenance}]}
+      - {name: affected_resources, label: Affected resources, type: json, description: "Like [{\"status_page_resource_id\": \"1\", \"status\": \"downtime\"}]."}
+    request: {method: POST, path: "v2/status-pages/{{fields.status_page_id}}/status-reports", body: {title: "{{fields.title}}", message: "{{fields.message}}", report_type: "{{fields.report_type}}", affected_resources: "{{fields.affected_resources}}"}}
+  - name: Who Is On Call
+    resource: On-call
+    description: Reads who is on call now.
+    request: {method: GET, path: v2/on-calls}
+
+i18n:
+  pt-BR:
+    description: "Crie, pause e retome monitores, abra, reconheça e resolva incidentes, gerencie heartbeats e avisos da página de status e reaja a novos incidentes no Better Stack."
+    triggers:
+      New Incident: {name: "Novo incidente", description: "Inicia o fluxo quando um incidente começa, verificando a cada 5 minutos."}
+    actions:
+      List Monitors: {name: "Listar monitores", description: "Lista monitores, por URL ou nome se quiser.", fields: {url: "URL", pronounceable_name: "Nome"}}
+      Get Monitor: {name: "Ler monitor", description: "Lê um monitor, com o status.", fields: {id: "ID"}}
+      Create Monitor: {name: "Criar monitor", description: "Começa a verificar uma URL.", fields: {url: "URL", monitor_type: "Verificação", pronounceable_name: "Nome", check_frequency: "A cada (s)", required_keyword: "Palavra-chave", email: "Alerta por email", sms: "Alerta por SMS"}}
+      Pause Monitor: {name: "Pausar monitor", description: "Pausa ou retoma um monitor.", fields: {id: "ID", paused: "Pausado"}}
+      Delete Monitor: {name: "Excluir monitor", description: "Exclui um monitor.", fields: {id: "ID"}}
+      Create Incident: {name: "Criar incidente", description: "Abre um incidente e alerta quem está de plantão.", fields: {summary: "Resumo", description: "Descrição", requester_email: "Email do solicitante", email: "Alerta por email", call: "Ligação"}}
+      Acknowledge Incident: {name: "Reconhecer incidente", description: "Reconhece um incidente.", fields: {id: "ID", acknowledged_by: "Por"}}
+      Resolve Incident: {name: "Resolver incidente", description: "Resolve um incidente.", fields: {id: "ID", resolved_by: "Por"}}
+      List Incidents: {name: "Listar incidentes", description: "Lista incidentes.", fields: {from: "De", resolved: "Resolvidos"}}
+      Create Heartbeat: {name: "Criar heartbeat", description: "Cria um heartbeat que alerta quando um job para de avisar.", fields: {name: "Nome", period: "Esperado a cada (s)", grace: "Tolerância (s)"}}
+      List Heartbeats: {name: "Listar heartbeats", description: "Lista heartbeats."}
+      Post Status Update: {name: "Publicar aviso de status", description: "Publica um aviso numa página de status.", fields: {status_page_id: "ID da página de status", title: "Título", message: "Mensagem", report_type: "Tipo", affected_resources: "Recursos afetados"}}
+      Who Is On Call: {name: "Quem está de plantão", description: "Lê quem está de plantão agora."}

@@ -517,11 +517,11 @@ integrations:
   - {id: sinch, name: Sinch, category: messaging, phase: 3, origin: extra, auth: bearer, kind: manifest, status: planned}
   - {id: telnyx, name: Telnyx, category: messaging, phase: 3, origin: extra, auth: bearer, kind: manifest, status: planned}
   - {id: vonage, name: Vonage, category: messaging, phase: 3, origin: n8n, auth: basic, n8n: Vonage, kind: manifest, status: planned}
-  - {id: better_stack, name: Better Stack, category: monitoring, phase: 3, origin: extra, auth: bearer, kind: manifest, status: planned}
-  - {id: datadog, name: Datadog, category: monitoring, phase: 3, origin: extra, auth: header, kind: manifest, status: planned}
-  - {id: grafana, name: Grafana, category: monitoring, phase: 3, origin: n8n, auth: bearer, n8n: Grafana, host: true, kind: manifest, status: planned}
+  - {id: better_stack, name: Better Stack, category: monitoring, phase: 3, origin: extra, auth: bearer, kind: manifest, status: draft}
+  - {id: datadog, name: Datadog, category: monitoring, phase: 3, origin: extra, auth: header, kind: manifest, status: draft}
+  - {id: grafana, name: Grafana, category: monitoring, phase: 3, origin: n8n, auth: bearer, n8n: Grafana, host: true, kind: manifest, status: draft}
   - {id: incident_io, name: incident.io, category: monitoring, phase: 3, origin: extra, auth: bearer, kind: package, lib: {name: incident_io, version: 0.3.3, released: 2026-10-28}, status: planned}
-  - {id: new_relic, name: New Relic, category: monitoring, phase: 3, origin: extra, auth: header, kind: manifest, status: planned}
+  - {id: new_relic, name: New Relic, category: monitoring, phase: 3, origin: extra, auth: header, kind: manifest, status: draft}
   - {id: opsgenie, name: Opsgenie, category: monitoring, phase: 3, origin: extra, auth: header, kind: manifest, status: draft}
   - {id: pagerduty, name: PagerDuty, category: monitoring, phase: 3, origin: n8n, auth: header, n8n: PagerDuty, kind: manifest, status: draft}
   - {id: sentry, name: Sentry, category: monitoring, phase: 3, origin: n8n, auth: bearer, n8n: SentryIo, kind: manifest, status: draft}
