@@ -1,0 +1,86 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/heddlehq/Bobbin/main/priv/integration.schema.json
+#
+# Plivo API v1 with the auth ID and auth token.
+id: plivo
+name: Plivo
+version: 1.0.0
+homepage: https://www.plivo.com/docs
+description: Send SMS and MMS, read and list messages, make calls and list numbers in Plivo, and start flows with incoming messages.
+icon: hero-chat-bubble-left-right
+logo: |-
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><rect width="24" height="24" rx="5" fill="#FFFFFF"/><svg x="3.00" y="3.00" width="18.00" height="18.00" viewBox="0 0 32 32" fill="none"><rect width="32" height="32" rx="4" fill="black"/> <path d="M13.2957 13.9318C12.7098 14.1592 12.1163 14.3095 11.6037 14.6949C10.8214 15.2846 10.5169 16.0939 10.224 16.9958C10.1932 17.0382 10.1122 17.0382 10.0852 16.9958C9.86556 16.41 9.7114 15.8242 9.32599 15.3193C8.67081 14.4598 8.05031 14.3558 7.11763 13.9781C7.0444 13.9472 6.95961 13.928 7.02128 13.8239C7.04826 13.7777 7.87302 13.5079 8.00406 13.4501C8.80955 13.1071 9.39922 12.5097 9.74223 11.7042C9.87327 11.392 9.95806 11.0529 10.0968 10.7484L10.1662 10.7253L10.2394 10.7869C10.513 11.6541 10.8137 12.4287 11.5459 13.0069C12.0585 13.4115 12.6597 13.5773 13.261 13.8008C13.3072 13.8278 13.3034 13.8856 13.2918 13.9318H13.2957Z" fill="white"/> <path fill-rule="evenodd" clip-rule="evenodd" d="M10.8599 3.63383L12.7985 4.46631L24.4069 9.71551C24.4069 9.71551 24.4454 9.73478 24.4608 9.74634L24.5803 9.81957C24.7152 9.93133 24.985 10.2589 24.9696 10.6675V16.6335C24.9619 16.8879 24.8424 17.4236 24.457 17.6702C24.4416 17.6857 24.4184 17.6972 24.3992 17.7049L15.9241 21.6168V27.7871C15.9241 28.0068 15.7468 28.1841 15.5272 28.1841H10.7327C10.5131 28.1841 10.3358 28.0068 10.3358 27.7871V18.5721C10.3358 18.549 10.3358 18.5258 10.3396 18.5066C10.3512 18.364 10.463 18.0325 10.806 17.8321C10.8175 17.8244 10.8329 17.8167 10.8484 17.809L19.6895 13.7314L10.3743 9.52666C10.2548 9.4727 10.197 9.34552 10.224 9.22604V9.02949L10.278 4.50485C10.2047 3.75716 10.6364 3.61842 10.8638 3.64154V3.63383H10.8599Z" fill="white"/></svg></svg>
+category: messaging
+base_url: https://api.plivo.com/v1/Account/{{credential.auth_id}}/
+credential:
+  label: Plivo
+  fields:
+    - {name: auth_id, label: Auth ID, required: true, description: Console › Overview.}
+    - {name: auth_token, label: Auth token, secret: true, required: true}
+  auth: {type: basic, username: "{{credential.auth_id}}", password: "{{credential.auth_token}}"}
+  test: {method: GET, path: Message/, query: {limit: 1}}
+errors:
+  message_path: error
+triggers:
+  - name: New Incoming Message
+    description: Starts the flow with incoming messages, checking every 5 minutes.
+    request: {method: GET, path: Message/, query: {message_direction: inbound, limit: 20}}
+    output: {path: objects}
+    poll: {every: 5, id: message_uuid}
+actions:
+  - name: Send SMS
+    resource: Message
+    description: Sends an SMS.
+    fields:
+      - {name: src, label: From, required: true, description: A Plivo number or sender ID.}
+      - {name: dst, label: To, required: true, description: "With country code, like 5511999999999. Separate several with <."}
+      - {name: text, label: Text, type: textarea, required: true}
+    request: {method: POST, path: Message/, body: {src: "{{fields.src}}", dst: "{{fields.dst}}", text: "{{fields.text}}"}}
+  - name: Send MMS
+    resource: Message
+    description: Sends an MMS with media.
+    fields:
+      - {name: src, label: From, required: true}
+      - {name: dst, label: To, required: true}
+      - {name: text, label: Text, type: textarea}
+      - {name: media_urls, label: Media URLs, type: json, required: true, description: A list of URLs.}
+    request: {method: POST, path: Message/, body: {src: "{{fields.src}}", dst: "{{fields.dst}}", text: "{{fields.text}}", type: mms, media_urls: "{{fields.media_urls}}"}}
+  - name: Get Message
+    resource: Message
+    description: Reads a message with its status.
+    fields:
+      - {name: uuid, label: Message UUID, required: true}
+    request: {method: GET, path: "Message/{{fields.uuid}}/"}
+  - name: List Messages
+    resource: Message
+    description: Lists messages, optionally by direction.
+    fields:
+      - {name: direction, label: Direction, type: select, options: [inbound, outbound]}
+      - {name: limit, label: Limit, type: number, default: 20}
+    request: {method: GET, path: Message/, query: {message_direction: "{{fields.direction}}", limit: "{{fields.limit}}"}}
+    output: {path: objects}
+  - name: Make Call
+    resource: Call
+    description: Places a call that follows the XML at the answer URL.
+    fields:
+      - {name: from, label: From, required: true}
+      - {name: to, label: To, required: true}
+      - {name: answer_url, label: Answer URL, required: true}
+    request: {method: POST, path: Call/, body: {from: "{{fields.from}}", to: "{{fields.to}}", answer_url: "{{fields.answer_url}}"}}
+  - name: List Numbers
+    resource: Number
+    description: Lists the numbers of the account.
+    request: {method: GET, path: Number/}
+    output: {path: objects}
+
+i18n:
+  pt-BR:
+    description: "Envie SMS e MMS, leia e liste mensagens, faça ligações e liste números no Plivo, e inicie fluxos com mensagens recebidas."
+    triggers:
+      New Incoming Message: {name: "Nova mensagem recebida", description: "Inicia o fluxo com mensagens recebidas, verificando a cada 5 minutos."}
+    actions:
+      Send SMS: {name: "Enviar SMS", description: "Envia um SMS.", fields: {src: "De", dst: "Para", text: "Texto"}}
+      Send MMS: {name: "Enviar MMS", description: "Envia um MMS com mídia.", fields: {src: "De", dst: "Para", text: "Texto", media_urls: "URLs de mídia"}}
+      Get Message: {name: "Ler mensagem", description: "Lê uma mensagem com o status.", fields: {uuid: "UUID da mensagem"}}
+      List Messages: {name: "Listar mensagens", description: "Lista mensagens, opcionalmente por direção.", fields: {direction: "Direção", limit: "Limite"}}
+      Make Call: {name: "Fazer ligação", description: "Faz uma ligação que segue o XML da URL de resposta.", fields: {from: "De", to: "Para", answer_url: "URL de resposta"}}
+      List Numbers: {name: "Listar números", description: "Lista os números da conta."}
