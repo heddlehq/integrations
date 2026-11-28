@@ -1,0 +1,125 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/heddlehq/Bobbin/main/priv/integration.schema.json
+#
+# Keap REST API v1 with OAuth: contacts, tags, notes, tasks.
+id: keap
+name: Keap
+version: 1.0.0
+homepage: https://developer.keap.com/docs/rest/
+description: Create, read, search, update and delete contacts, apply and remove tags, add notes and create tasks in Keap, and start flows with new contacts.
+icon: hero-user-group
+logo: |-
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><rect width="24" height="24" rx="5" fill="#FFFFFF"/><svg x="3.00" y="7.81" width="18.00" height="8.39" viewBox="0 0 600.00018 279.60699" fill="none"><path id="path2" d="m141.87056 195.61392l-19.29249 19.98151c-2.75607 3.44508-6.89017 2.75607-10.33526 0l-68.21274-69.59077v64.76764c0 4.13411-2.75607 6.89018-7.57919 6.89018h-27.5607c-4.1341 0-6.89018-2.75607-6.89018-6.89018v-201.88213c0-4.13411 2.75608-6.89017 6.89018-6.89017h27.5607c4.82312 0 7.57919 2.75606 7.57919 6.89017v66.145683h93.01737c4.13411 0 6.89017 2.75607 6.89017 6.890175v28.249722c0 4.1341-2.75606 6.89017-6.89017 6.89017h-63.38961l68.21273 68.90175c2.75607 2.75607 2.75607 6.20116 0 9.64625z" fill="#36a635" stroke-width="6.89017534"/> <path id="path4" d="m294.83245 146.00466c0 2.75607-.68902 6.20115-.68902 8.95723-.68902 4.1341-3.44509 6.20115-7.57919 6.20115h-92.32835c4.82312 12.40232 16.53642 20.67053 32.38383 20.67053 10.33526 0 19.29249-4.13411 25.49364-11.02428 2.75607-3.44509 5.51214-4.13411 9.64625-2.06705l21.35954 13.09133c3.44509 2.75607 4.82312 6.20116 2.06705 9.64624-13.09133 17.91446-34.45087 28.93874-59.2555 28.93874-42.71909 0-73.72488-31.69481-73.72488-73.72488 0-42.71908 29.62776-75.102904 70.96881-75.102904 42.71908 0 71.65782 31.694804 71.65782 74.413894zm-41.34105-15.15839c-4.13411-13.09133-15.15839-20.67052-29.62776-20.67052-15.8474 0-26.87168 7.57919-30.31677 20.67052z" fill="#36a635" stroke-width="6.89017534"/> <path id="path6" d="m434.01398 128.0902v82.6821c0 4.13411-2.06705 6.89018-6.89017 6.89018h-26.87168c-4.1341 0-6.89018-2.75607-6.89018-6.89018v-8.26821c-11.02428 12.40232-23.4266 17.91446-39.27399 17.91446-31.00579 0-51.67632-17.22544-51.67632-44.09712 0-28.24972 20.67053-46.16418 50.9873-46.16418h39.96301v-3.44508c0-9.64625-9.64624-16.53642-23.4266-16.53642-8.95722 0-17.91445 3.44508-22.04855 8.26821-2.75607 2.75607-4.13411 4.82312-8.26821 4.82312h-26.18267c-4.82312 0-7.57919-2.75607-6.89017-6.89018 5.51214-26.871679 28.24972-44.786134 62.70059-44.786134 39.27399 0 64.76764 22.737578 64.76764 56.499434zm-40.65203 36.51793v-4.82312h-33.76185c-11.02428 0-15.84741 6.20116-15.84741 13.78035 0 7.57919 6.20116 13.78035 20.67053 13.78035 17.22543 0 28.93873-9.64625 28.93873-22.73758z" fill="#36a635" stroke-width="6.89017534"/> <path id="path8" d="m598.00016 146.69367c0 41.34106-28.93874 73.72488-67.52372 73.72488-15.84741 0-29.62776-5.51214-37.89597-15.8474v66.14568c0 4.13411-2.75606 6.89017-7.57919 6.89017h-27.5607c-4.1341 0-6.89018-2.75606-6.89018-6.89017v-188.790802c0-4.134105 2.75608-6.890175 6.89018-6.890175h26.87168c4.82312 0 6.89018 2.75607 6.89018 6.890175v8.26821c8.95723-11.713297 22.73758-18.603472 38.58498-18.603472 38.58498 0 68.21274 33.072844 68.21274 75.102904zm-42.03007 0c0-19.29249-13.09134-33.76185-31.6948-33.76185-19.98152 0-33.76186 14.46936-33.76186 33.76185 0 18.60348 13.78034 33.07285 33.76186 33.07285 18.60346 0 31.6948-14.46937 31.6948-33.07285z" fill="#36a635" stroke-width="6.89017534"/></svg></svg>
+category: crm
+base_url: https://api.infusionsoft.com/crm/rest/v1/
+credential:
+  label: Keap
+  auth:
+    type: oauth2
+    authorize_url: https://accounts.infusionsoft.com/app/oauth/authorize
+    token_url: https://api.infusionsoft.com/token
+    token_auth: body
+    scopes: [full]
+  test: {method: GET, path: oauth/connect/userinfo}
+errors:
+  message_path: message
+triggers:
+  - name: New Contact
+    description: Starts the flow with new contacts, checking every 5 minutes.
+    request: {method: GET, path: contacts, query: {order: date_created, order_direction: descending, limit: 50}}
+    output: {path: contacts}
+    poll: {every: 5, id: id}
+actions:
+  - name: Create Contact
+    resource: Contact
+    description: Creates a contact.
+    fields:
+      - {name: email, label: Email, required: true}
+      - {name: given_name, label: First name}
+      - {name: family_name, label: Last name}
+      - {name: phone, label: Phone}
+      - {name: company, label: Company}
+    request: {method: POST, path: contacts, body: {email_addresses: [{email: "{{fields.email}}", field: EMAIL1}], given_name: "{{fields.given_name}}", family_name: "{{fields.family_name}}", phone_numbers: [{_if: "{{fields.phone}}", number: "{{fields.phone}}", field: PHONE1}], company: {_if: "{{fields.company}}", company_name: "{{fields.company}}"}}}
+  - name: Get Contact
+    resource: Contact
+    description: Reads a contact.
+    fields:
+      - {name: id, label: Contact ID, required: true}
+    request: {method: GET, path: "contacts/{{fields.id}}"}
+  - name: Search Contacts
+    resource: Contact
+    description: Finds contacts by email or name.
+    fields:
+      - {name: email, label: Email}
+      - {name: given_name, label: First name}
+      - {name: family_name, label: Last name}
+      - {name: limit, label: Limit, type: number, default: 50}
+    request: {method: GET, path: contacts, query: {email: "{{fields.email}}", given_name: "{{fields.given_name}}", family_name: "{{fields.family_name}}", limit: "{{fields.limit}}"}}
+    output: {path: contacts}
+  - name: Update Contact
+    resource: Contact
+    description: Changes the name or email of a contact.
+    fields:
+      - {name: id, label: Contact ID, required: true}
+      - {name: given_name, label: First name}
+      - {name: family_name, label: Last name}
+      - {name: email, label: Email}
+    request: {method: PATCH, path: "contacts/{{fields.id}}", body: {given_name: "{{fields.given_name}}", family_name: "{{fields.family_name}}", email_addresses: [{_if: "{{fields.email}}", email: "{{fields.email}}", field: EMAIL1}]}}
+  - name: Delete Contact
+    resource: Contact
+    description: Deletes a contact.
+    fields:
+      - {name: id, label: Contact ID, required: true}
+    request: {method: DELETE, path: "contacts/{{fields.id}}"}
+  - name: Apply Tags
+    resource: Tag
+    description: Applies tags to a contact.
+    fields:
+      - {name: id, label: Contact ID, required: true}
+      - {name: tag_ids, label: Tag IDs, type: json, required: true}
+    request: {method: POST, path: "contacts/{{fields.id}}/tags", body: {tagIds: "{{fields.tag_ids}}"}}
+  - name: Remove Tag
+    resource: Tag
+    description: Removes a tag from a contact.
+    fields:
+      - {name: id, label: Contact ID, required: true}
+      - {name: tag_id, label: Tag ID, required: true}
+    request: {method: DELETE, path: "contacts/{{fields.id}}/tags/{{fields.tag_id}}"}
+  - name: List Tags
+    resource: Tag
+    description: Lists tags.
+    request: {method: GET, path: tags, query: {limit: 1000}}
+    output: {path: tags}
+  - name: Add Note
+    resource: Note
+    description: Adds a note to a contact.
+    fields:
+      - {name: id, label: Contact ID, required: true}
+      - {name: title, label: Title, required: true}
+      - {name: body, label: Body, type: textarea}
+    request: {method: POST, path: notes, body: {contact_id: "{{fields.id}}", title: "{{fields.title}}", body: "{{fields.body}}"}}
+  - name: Create Task
+    resource: Task
+    description: Creates a task for a contact.
+    fields:
+      - {name: id, label: Contact ID, required: true}
+      - {name: title, label: Title, required: true}
+      - {name: due_date, label: Due, type: datetime}
+      - {name: description, label: Description, type: textarea}
+    request: {method: POST, path: tasks, body: {contact: {id: "{{fields.id}}"}, title: "{{fields.title}}", due_date: "{{fields.due_date}}", description: "{{fields.description}}"}}
+
+i18n:
+  pt-BR:
+    description: "Crie, leia, busque, atualize e exclua contatos, aplique e remova tags, adicione notas e crie tarefas no Keap, e inicie fluxos com novos contatos."
+    triggers:
+      New Contact: {name: "Novo contato", description: "Inicia o fluxo com novos contatos, verificando a cada 5 minutos."}
+    actions:
+      Create Contact: {name: "Criar contato", description: "Cria um contato.", fields: {email: "E-mail", given_name: "Nome", family_name: "Sobrenome", phone: "Telefone", company: "Empresa"}}
+      Get Contact: {name: "Ler contato", description: "Lê um contato.", fields: {id: "ID"}}
+      Search Contacts: {name: "Buscar contatos", description: "Encontra contatos pelo e-mail ou nome.", fields: {email: "E-mail", given_name: "Nome", family_name: "Sobrenome", limit: "Limite"}}
+      Update Contact: {name: "Atualizar contato", description: "Muda o nome ou o e-mail de um contato.", fields: {id: "ID", given_name: "Nome", family_name: "Sobrenome", email: "E-mail"}}
+      Delete Contact: {name: "Excluir contato", description: "Exclui um contato.", fields: {id: "ID"}}
+      Apply Tags: {name: "Aplicar tags", description: "Aplica tags a um contato.", fields: {id: "ID", tag_ids: "IDs das tags"}}
+      Remove Tag: {name: "Remover tag", description: "Remove uma tag de um contato.", fields: {id: "ID", tag_id: "ID da tag"}}
+      List Tags: {name: "Listar tags", description: "Lista as tags."}
+      Add Note: {name: "Adicionar nota", description: "Adiciona uma nota a um contato.", fields: {id: "ID", title: "Título", body: "Texto"}}
+      Create Task: {name: "Criar tarefa", description: "Cria uma tarefa para um contato.", fields: {id: "ID", title: "Título", due_date: "Prazo", description: "Descrição"}}

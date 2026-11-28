@@ -264,7 +264,7 @@ integrations:
   - {id: freshsales, name: Freshsales (Freshworks CRM), category: crm, phase: 3, origin: n8n, auth: header, n8n: FreshworksCrm, host: true, kind: manifest, status: planned}
   - {id: highlevel, name: HighLevel, category: crm, phase: 3, origin: n8n, auth: oauth2, n8n: HighLevel, kind: manifest, status: planned}
   - {id: insightly, name: Insightly, category: crm, phase: 3, origin: extra, auth: basic, kind: manifest, status: planned}
-  - {id: keap, name: Keap, category: crm, phase: 3, origin: n8n, auth: oauth2, n8n: Keap, kind: manifest, status: planned}
+  - {id: keap, name: Keap, category: crm, phase: 3, origin: n8n, auth: oauth2, n8n: Keap, kind: manifest, status: draft}
   - {id: kommo, name: Kommo, category: crm, phase: 3, origin: extra, auth: oauth2, host: true, kind: manifest, status: planned}
   - {id: microsoft_dynamics_crm, name: Microsoft Dynamics 365 CRM, category: crm, phase: 3, origin: n8n, auth: oauth2, n8n: Microsoft/Dynamics, host: true, kind: manifest, status: planned}
   - {id: monica_crm, name: Monica CRM, category: crm, phase: 3, origin: n8n, auth: bearer, n8n: MonicaCrm, host: true, kind: manifest, status: planned}
@@ -447,8 +447,8 @@ integrations:
   - {id: philips_hue, name: Philips Hue, category: iot, phase: 3, origin: n8n, auth: oauth2, n8n: PhilipsHue, kind: manifest, status: planned}
   - {id: aftership, name: AfterShip, category: logistics, phase: 3, origin: extra, auth: header, kind: manifest, status: draft}
   - {id: dhl, name: DHL, category: logistics, phase: 3, origin: n8n, auth: header, n8n: Dhl, kind: manifest, status: draft}
-  - {id: easypost, name: EasyPost, category: logistics, phase: 3, origin: extra, auth: basic, kind: manifest, status: planned}
-  - {id: onfleet, name: Onfleet, category: logistics, phase: 3, origin: n8n, auth: basic, n8n: Onfleet, kind: manifest, status: planned}
+  - {id: easypost, name: EasyPost, category: logistics, phase: 3, origin: extra, auth: basic, kind: manifest, status: draft}
+  - {id: onfleet, name: Onfleet, category: logistics, phase: 3, origin: n8n, auth: basic, n8n: Onfleet, kind: manifest, status: draft}
   - {id: shippo, name: Shippo, category: logistics, phase: 3, origin: extra, auth: header, kind: manifest, status: planned}
   - {id: shipstation, name: ShipStation, category: logistics, phase: 3, origin: extra, auth: basic, kind: manifest, status: planned}
   - {id: action_network, name: Action Network, category: marketing, phase: 3, origin: n8n, auth: header, n8n: ActionNetwork, kind: manifest, status: planned}
@@ -457,7 +457,7 @@ integrations:
   - {id: beehiiv, name: beehiiv, category: marketing, phase: 3, origin: extra, auth: bearer, kind: manifest, status: planned}
   - {id: bitly, name: Bitly, category: marketing, phase: 3, origin: n8n, auth: bearer, n8n: Bitly, kind: manifest, status: draft}
   - {id: campaign_monitor, name: Campaign Monitor, category: marketing, phase: 3, origin: extra, auth: basic, kind: manifest, status: draft}
-  - {id: constant_contact, name: Constant Contact, category: marketing, phase: 3, origin: extra, auth: oauth2, kind: manifest, status: planned}
+  - {id: constant_contact, name: Constant Contact, category: marketing, phase: 3, origin: extra, auth: oauth2, kind: manifest, status: draft}
   - {id: customer_io, name: Customer.io, category: marketing, phase: 3, origin: n8n, auth: bearer, n8n: CustomerIo, kind: manifest, status: planned}
   - {id: drip, name: Drip, category: marketing, phase: 3, origin: extra, auth: basic, kind: manifest, status: draft}
   - {id: egoi, name: E-goi, category: marketing, phase: 3, origin: n8n, auth: header, n8n: Egoi, kind: manifest, status: planned}
