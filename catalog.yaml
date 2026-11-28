@@ -306,7 +306,7 @@ integrations:
   - {id: cassandra, name: Apache Cassandra, category: database, phase: 3, origin: extra, auth: basic, kind: package, lib: {name: xandra, version: 0.20.0, released: 2026-08-11}, status: official}
   - {id: clickhouse, name: ClickHouse, category: database, phase: 3, origin: extra, auth: basic, host: true, kind: manifest, status: draft}
   - {id: cockroachdb, name: CockroachDB, category: database, phase: 3, origin: extra, auth: basic, via: sql, status: planned}
-  - {id: couchdb, name: CouchDB, category: database, phase: 3, origin: extra, auth: basic, host: true, kind: manifest, status: planned}
+  - {id: couchdb, name: CouchDB, category: database, phase: 3, origin: extra, auth: basic, host: true, kind: manifest, status: draft}
   - {id: cratedb, name: CrateDB, category: database, phase: 3, origin: n8n, auth: basic, n8n: CrateDb, via: sql, status: planned}
   - {id: databricks, name: Databricks, category: database, phase: 3, origin: n8n, auth: bearer, n8n: Databricks, host: true, kind: manifest, status: draft}
   - {id: dynamodb, name: Amazon DynamoDB, category: database, phase: 3, origin: n8n, auth: aws, n8n: Aws/DynamoDB, kind: package, lib: {name: aws, version: 1.0.16, released: 2026-11-16}, status: official}
@@ -331,7 +331,7 @@ integrations:
   - {id: snowflake, name: Snowflake, category: database, phase: 3, origin: n8n, auth: jwt, n8n: Snowflake, kind: package, lib: {name: snowflex, version: 1.8.0, released: 2026-10-06}, status: planned}
   - {id: stackby, name: Stackby, category: database, phase: 3, origin: n8n, auth: header, n8n: Stackby, kind: manifest, status: planned}
   - {id: timescaledb, name: TimescaleDB, category: database, phase: 3, origin: n8n, auth: basic, n8n: TimescaleDb, via: sql, status: planned}
-  - {id: typesense, name: Typesense, category: database, phase: 3, origin: extra, auth: header, host: true, kind: package, lib: {name: ex_typesense, version: 2.3.3, released: 2026-08-25}, status: planned}
+  - {id: typesense, name: Typesense, category: database, phase: 3, origin: extra, auth: header, host: true, kind: manifest, status: draft}
   - {id: upstash, name: Upstash, category: database, phase: 3, origin: extra, auth: bearer, host: true, kind: manifest, status: draft}
   - {id: canva, name: Canva, category: design, phase: 3, origin: extra, auth: oauth2, kind: manifest, status: planned}
   - {id: figma, name: Figma, category: design, phase: 3, origin: n8n, auth: oauth2, n8n: Figma, kind: manifest, status: draft}
@@ -342,7 +342,7 @@ integrations:
   - {id: launchdarkly, name: LaunchDarkly, category: dev, phase: 3, origin: extra, auth: header, kind: manifest, status: draft}
   - {id: npm, name: npm, category: dev, phase: 3, origin: n8n, auth: bearer, n8n: Npm, kind: manifest, status: draft}
   - {id: postman, name: Postman, category: dev, phase: 3, origin: extra, auth: header, kind: manifest, status: draft}
-  - {id: sonarcloud, name: SonarQube Cloud, category: dev, phase: 3, origin: extra, auth: bearer, kind: manifest, status: planned}
+  - {id: sonarcloud, name: SonarQube Cloud, category: dev, phase: 3, origin: extra, auth: bearer, kind: manifest, status: draft}
   - {id: statsig, name: Statsig, category: dev, phase: 3, origin: extra, auth: header, kind: manifest, status: planned}
   - {id: aws_certificate_manager, name: AWS Certificate Manager, category: devops, phase: 3, origin: n8n, auth: aws, n8n: Aws/CertificateManager, kind: package, lib: {name: aws, version: 1.0.16, released: 2026-11-16}, status: planned}
   - {id: aws_elb, name: AWS Elastic Load Balancing, category: devops, phase: 3, origin: n8n, auth: aws, n8n: Aws/ELB, kind: package, lib: {name: aws, version: 1.0.16, released: 2026-11-16}, status: planned}
@@ -383,7 +383,7 @@ integrations:
   - {id: aws_ses, name: AWS SES, category: email, phase: 3, origin: n8n, auth: aws, n8n: Aws/SES, kind: package, lib: {name: swoosh, version: 1.30.0, released: 2026-11-18}, status: planned}
   - {id: loops, name: Loops, category: email, phase: 3, origin: extra, auth: bearer, kind: package, lib: {name: swoosh, version: 1.30.0, released: 2026-11-18}, status: planned}
   - {id: mailersend, name: MailerSend, category: email, phase: 3, origin: extra, auth: bearer, kind: package, lib: {name: swoosh, version: 1.30.0, released: 2026-11-18}, status: planned}
-  - {id: mailjet, name: Mailjet, category: email, phase: 3, origin: n8n, auth: basic, n8n: Mailjet, kind: package, lib: {name: swoosh, version: 1.30.0, released: 2026-11-18}, status: planned}
+  - {id: mailjet, name: Mailjet, category: email, phase: 3, origin: n8n, auth: basic, n8n: Mailjet, kind: manifest, status: draft}
   - {id: mandrill, name: Mandrill, category: email, phase: 3, origin: n8n, auth: body, n8n: Mandrill, kind: package, lib: {name: swoosh, version: 1.30.0, released: 2026-11-18}, status: planned}
   - {id: smtp2go, name: SMTP2GO, category: email, phase: 3, origin: extra, auth: header, kind: package, lib: {name: swoosh, version: 1.30.0, released: 2026-11-18}, status: planned}
   - {id: sparkpost, name: SparkPost, category: email, phase: 3, origin: extra, auth: header, kind: manifest, status: draft}
@@ -426,7 +426,7 @@ integrations:
   - {id: qualtrics, name: Qualtrics, category: forms, phase: 3, origin: extra, auth: header, host: true, kind: manifest, status: draft}
   - {id: surveymonkey, name: SurveyMonkey, category: forms, phase: 3, origin: n8n, auth: oauth2, n8n: SurveyMonkey, kind: manifest, status: draft}
   - {id: tally, name: Tally, category: forms, phase: 3, origin: extra, auth: bearer, kind: manifest, status: planned}
-  - {id: wufoo, name: Wufoo, category: forms, phase: 3, origin: n8n, auth: basic, n8n: Wufoo, host: true, kind: manifest, status: planned}
+  - {id: wufoo, name: Wufoo, category: forms, phase: 3, origin: n8n, auth: basic, n8n: Wufoo, host: true, kind: manifest, status: draft}
   - {id: fitbit, name: Fitbit, category: health, phase: 3, origin: extra, auth: oauth2, kind: manifest, status: draft}
   - {id: oura, name: Oura, category: health, phase: 3, origin: n8n, auth: bearer, n8n: Oura, kind: manifest, status: planned}
   - {id: strava, name: Strava, category: health, phase: 3, origin: n8n, auth: oauth2, n8n: Strava, kind: manifest, status: draft}
@@ -558,7 +558,7 @@ integrations:
   - {id: shortcut, name: Shortcut, category: project, phase: 3, origin: extra, auth: header, kind: manifest, status: draft}
   - {id: smartsheet, name: Smartsheet, category: project, phase: 3, origin: extra, auth: bearer, kind: manifest, status: planned}
   - {id: taiga, name: Taiga, category: project, phase: 3, origin: n8n, auth: login, n8n: Taiga, host: true, kind: manifest, status: planned}
-  - {id: teamwork, name: Teamwork.com, category: project, phase: 3, origin: extra, auth: basic, host: true, kind: manifest, status: planned}
+  - {id: teamwork, name: Teamwork.com, category: project, phase: 3, origin: extra, auth: basic, host: true, kind: manifest, status: draft}
   - {id: wekan, name: Wekan, category: project, phase: 3, origin: n8n, auth: login, n8n: Wekan, host: true, kind: manifest, status: planned}
   - {id: wrike, name: Wrike, category: project, phase: 3, origin: extra, auth: oauth2, kind: manifest, status: planned}
   - {id: youtrack, name: YouTrack, category: project, phase: 3, origin: extra, auth: bearer, host: true, kind: manifest, status: draft}
