@@ -1,0 +1,118 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/heddlehq/Bobbin/main/priv/integration.schema.json
+#
+# Neon API v2 with an API key: projects, branches, databases, roles and
+# compute endpoints.
+id: neon
+name: Neon
+version: 1.0.0
+homepage: https://api-docs.neon.tech/reference/getting-started-with-neon-api
+description: List and create projects, create, list and delete branches, read connection strings, create databases and start or suspend computes on Neon.
+icon: hero-circle-stack
+logo: |-
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><rect width="24" height="24" rx="5" fill="#FFFFFF"/><svg x="3.00" y="3.00" width="18.00" height="18.00" viewBox="0 0 256 256"><title>Neon</title> <defs> <linearGradient x1="100%" y1="100%" x2="12.0694444%" y2="0%" id="linearGradient-1"> <stop stop-color="#62F755" offset="0%"></stop> <stop stop-color="#8FF986" stop-opacity="0" offset="100%"></stop> </linearGradient> <linearGradient x1="100%" y1="100%" x2="40.6027778%" y2="76.8972222%" id="linearGradient-2"> <stop stop-color="#000000" stop-opacity="0.9" offset="0%"></stop> <stop stop-color="#1A1A1A" stop-opacity="0" offset="100%"></stop> </linearGradient> </defs> <g> <path d="M0,44.1386667 C0,19.7615542 19.7615542,0 44.1386667,0 L211.861333,0 C236.238446,0 256,19.7615542 256,44.1386667 L256,186.787556 C256,212.003556 224.085333,222.947556 208.611556,203.043556 L160.220444,140.792889 L160.220444,216.277333 C160.220444,238.215556 142.436001,256 120.497778,256 L44.1386667,256 C19.7615542,256 0,236.238446 0,211.861333 L0,44.1386667 Z M44.1386667,35.3137778 C39.2604444,35.3137778 35.3137778,39.2604444 35.3137778,44.1315556 L35.3137778,211.861333 C35.3137778,216.739556 39.2604444,220.693333 44.1315556,220.693333 L121.820444,220.693333 C124.259556,220.693333 124.906667,218.716444 124.906667,216.277333 L124.906667,115.057778 C124.906667,89.8346667 156.821333,78.8906667 172.302222,98.8017778 L220.693333,161.045333 L220.693333,44.1386667 C220.693333,39.2604444 221.148444,35.3137778 216.277333,35.3137778 L44.1386667,35.3137778 Z" fill="#00E0D9"></path> <path d="M0,44.1386667 C0,19.7615542 19.7615542,0 44.1386667,0 L211.861333,0 C236.238446,0 256,19.7615542 256,44.1386667 L256,186.787556 C256,212.003556 224.085333,222.947556 208.611556,203.043556 L160.220444,140.792889 L160.220444,216.277333 C160.220444,238.215556 142.436001,256 120.497778,256 L44.1386667,256 C19.7615542,256 0,236.238446 0,211.861333 L0,44.1386667 Z M44.1386667,35.3137778 C39.2604444,35.3137778 35.3137778,39.2604444 35.3137778,44.1315556 L35.3137778,211.861333 C35.3137778,216.739556 39.2604444,220.693333 44.1315556,220.693333 L121.820444,220.693333 C124.259556,220.693333 124.906667,218.716444 124.906667,216.277333 L124.906667,115.057778 C124.906667,89.8346667 156.821333,78.8906667 172.302222,98.8017778 L220.693333,161.045333 L220.693333,44.1386667 C220.693333,39.2604444 221.148444,35.3137778 216.277333,35.3137778 L44.1386667,35.3137778 Z" fill="url(#linearGradient-1)"></path> <path d="M0,44.1386667 C0,19.7615542 19.7615542,0 44.1386667,0 L211.861333,0 C236.238446,0 256,19.7615542 256,44.1386667 L256,186.787556 C256,212.003556 224.085333,222.947556 208.611556,203.043556 L160.220444,140.792889 L160.220444,216.277333 C160.220444,238.215556 142.436001,256 120.497778,256 L44.1386667,256 C19.7615542,256 0,236.238446 0,211.861333 L0,44.1386667 Z M44.1386667,35.3137778 C39.2604444,35.3137778 35.3137778,39.2604444 35.3137778,44.1315556 L35.3137778,211.861333 C35.3137778,216.739556 39.2604444,220.693333 44.1315556,220.693333 L121.820444,220.693333 C124.259556,220.693333 124.906667,218.716444 124.906667,216.277333 L124.906667,115.057778 C124.906667,89.8346667 156.821333,78.8906667 172.302222,98.8017778 L220.693333,161.045333 L220.693333,44.1386667 C220.693333,39.2604444 221.148444,35.3137778 216.277333,35.3137778 L44.1386667,35.3137778 Z" fill-opacity="0.4" fill="url(#linearGradient-2)"></path> <path d="M211.861333,0 C236.238446,0 256,19.7615542 256,44.1386667 L256,186.787556 C256,212.003556 224.085333,222.947556 208.611556,203.043556 L160.220444,140.792889 L160.220444,216.277333 C160.220444,238.215556 142.436001,256 120.497778,256 C121.667088,256 122.788506,255.535493 123.615333,254.708666 C124.44216,253.881839 124.906667,252.760421 124.906667,251.591111 L124.906667,115.057778 C124.906667,89.8346667 156.821333,78.8906667 172.302222,98.8017778 L220.693333,161.045333 L220.693333,8.82488889 C220.693333,3.95377778 216.739556,0 211.861333,0 Z" fill="#63F655"></path> </g></svg></svg>
+category: database
+base_url: https://console.neon.tech/api/v2/
+credential:
+  label: Neon
+  fields:
+    - {name: api_key, label: API key, secret: true, required: true}
+  auth:
+    type: bearer
+    token: "{{credential.api_key}}"
+  test: {method: GET, path: users/me}
+errors:
+  message_path: message
+actions:
+  - name: List Projects
+    resource: Project
+    description: Lists your projects.
+    fields:
+      - {name: org_id, label: Organization ID}
+    request: {method: GET, path: projects, query: {org_id: "{{fields.org_id}}"}}
+    output: {path: projects}
+  - name: Create Project
+    resource: Project
+    description: Creates a project with a default branch and database.
+    fields:
+      - {name: name, label: Name, required: true}
+      - {name: region_id, label: Region, default: aws-us-east-2}
+      - {name: pg_version, label: Postgres version, type: number, default: 17}
+      - {name: org_id, label: Organization ID}
+    request: {method: POST, path: projects, body: {project: {name: "{{fields.name}}", region_id: "{{fields.region_id}}", pg_version: "{{fields.pg_version}}", org_id: "{{fields.org_id}}"}}}
+  - name: Delete Project
+    resource: Project
+    description: Deletes a project and all its data.
+    fields:
+      - {name: project_id, label: Project ID, required: true}
+    request: {method: DELETE, path: "projects/{{fields.project_id}}"}
+  - name: List Branches
+    resource: Branch
+    description: Lists the branches of a project.
+    fields:
+      - {name: project_id, label: Project ID, required: true}
+    request: {method: GET, path: "projects/{{fields.project_id}}/branches"}
+    output: {path: branches}
+  - name: Create Branch
+    resource: Branch
+    description: Creates a branch with a read-write compute.
+    fields:
+      - {name: project_id, label: Project ID, required: true}
+      - {name: name, label: Name}
+      - {name: parent_id, label: Parent branch ID, description: Defaults to the main branch.}
+    request: {method: POST, path: "projects/{{fields.project_id}}/branches", body: {branch: {name: "{{fields.name}}", parent_id: "{{fields.parent_id}}"}, endpoints: [{type: read_write}]}}
+  - name: Delete Branch
+    resource: Branch
+    description: Deletes a branch.
+    fields:
+      - {name: project_id, label: Project ID, required: true}
+      - {name: branch_id, label: Branch ID, required: true}
+    request: {method: DELETE, path: "projects/{{fields.project_id}}/branches/{{fields.branch_id}}"}
+  - name: Get Connection String
+    resource: Database
+    description: Reads the Postgres connection URI of a database.
+    fields:
+      - {name: project_id, label: Project ID, required: true}
+      - {name: branch_id, label: Branch ID}
+      - {name: database_name, label: Database, required: true, default: neondb}
+      - {name: role_name, label: Role, required: true, default: neondb_owner}
+      - {name: pooled, label: Pooled, type: boolean, default: true}
+    request: {method: GET, path: "projects/{{fields.project_id}}/connection_uri", query: {branch_id: "{{fields.branch_id}}", database_name: "{{fields.database_name}}", role_name: "{{fields.role_name}}", pooled: "{{fields.pooled}}"}}
+    output: {path: uri}
+  - name: Create Database
+    resource: Database
+    description: Creates a database on a branch.
+    fields:
+      - {name: project_id, label: Project ID, required: true}
+      - {name: branch_id, label: Branch ID, required: true}
+      - {name: name, label: Name, required: true}
+      - {name: owner_name, label: Owner role, required: true, default: neondb_owner}
+    request: {method: POST, path: "projects/{{fields.project_id}}/branches/{{fields.branch_id}}/databases", body: {database: {name: "{{fields.name}}", owner_name: "{{fields.owner_name}}"}}}
+  - name: Start Compute
+    resource: Compute
+    description: Starts a compute endpoint.
+    fields:
+      - {name: project_id, label: Project ID, required: true}
+      - {name: endpoint_id, label: Endpoint ID, required: true}
+    request: {method: POST, path: "projects/{{fields.project_id}}/endpoints/{{fields.endpoint_id}}/start"}
+  - name: Suspend Compute
+    resource: Compute
+    description: Suspends a compute endpoint.
+    fields:
+      - {name: project_id, label: Project ID, required: true}
+      - {name: endpoint_id, label: Endpoint ID, required: true}
+    request: {method: POST, path: "projects/{{fields.project_id}}/endpoints/{{fields.endpoint_id}}/suspend"}
+
+i18n:
+  pt-BR:
+    description: "Liste e crie projetos, crie, liste e exclua branches, leia strings de conexão, crie bancos e ligue ou suspenda computes no Neon."
+    actions:
+      List Projects: {name: "Listar projetos", description: "Lista seus projetos.", fields: {org_id: "ID da organização"}}
+      Create Project: {name: "Criar projeto", description: "Cria um projeto com branch e banco padrão.", fields: {name: "Nome", region_id: "Região", pg_version: "Versão do Postgres", org_id: "ID da organização"}}
+      Delete Project: {name: "Excluir projeto", description: "Exclui um projeto e todos os dados.", fields: {project_id: "ID do projeto"}}
+      List Branches: {name: "Listar branches", description: "Lista as branches de um projeto.", fields: {project_id: "ID do projeto"}}
+      Create Branch: {name: "Criar branch", description: "Cria uma branch com um compute de leitura e escrita.", fields: {project_id: "ID do projeto", name: "Nome", parent_id: "ID da branch de origem"}}
+      Delete Branch: {name: "Excluir branch", description: "Exclui uma branch.", fields: {project_id: "ID do projeto", branch_id: "ID da branch"}}
+      Get Connection String: {name: "Ler string de conexão", description: "Lê a URI de conexão Postgres de um banco.", fields: {project_id: "ID do projeto", branch_id: "ID da branch", database_name: "Banco", role_name: "Role", pooled: "Com pool"}}
+      Create Database: {name: "Criar banco", description: "Cria um banco numa branch.", fields: {project_id: "ID do projeto", branch_id: "ID da branch", name: "Nome", owner_name: "Role dona"}}
+      Start Compute: {name: "Ligar compute", description: "Liga um endpoint de compute.", fields: {project_id: "ID do projeto", endpoint_id: "ID do endpoint"}}
+      Suspend Compute: {name: "Suspender compute", description: "Suspende um endpoint de compute.", fields: {project_id: "ID do projeto", endpoint_id: "ID do endpoint"}}
