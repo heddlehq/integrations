@@ -315,7 +315,7 @@ integrations:
   - {id: google_firebase_realtime, name: Firebase Realtime Database, category: database, phase: 3, origin: n8n, auth: oauth2, n8n: Google/Firebase, kind: package, lib: {name: google_api_firebase_database, version: 0.4.0, released: 2024-12-05}, status: planned}
   - {id: google_firestore, name: Google Firestore, category: database, phase: 3, origin: n8n, auth: oauth2, n8n: Google/Firebase, kind: package, lib: {name: google_api_firestore, version: 0.33.0, released: 2025-04-15}, status: planned}
   - {id: grist, name: Grist, category: database, phase: 3, origin: n8n, auth: bearer, n8n: Grist, host: true, kind: manifest, status: planned}
-  - {id: influxdb, name: InfluxDB, category: database, phase: 3, origin: extra, auth: header, host: true, kind: manifest, status: planned}
+  - {id: influxdb, name: InfluxDB, category: database, phase: 3, origin: extra, auth: header, host: true, kind: manifest, status: draft}
   - {id: meilisearch, name: Meilisearch, category: database, phase: 3, origin: extra, auth: bearer, host: true, kind: manifest, status: draft}
   - {id: microsoft_dataverse, name: Microsoft Dataverse, category: database, phase: 3, origin: n8n, auth: oauth2, n8n: Microsoft/Dataverse, host: true, kind: manifest, status: planned}
   - {id: microsoft_sql, name: Microsoft SQL Server, category: database, phase: 3, origin: n8n, auth: basic, n8n: Microsoft/Sql, via: sql, lib: {name: tds, version: 2.3.8, released: 2026-05-18}, status: planned}
@@ -410,7 +410,7 @@ integrations:
   - {id: nextcloud, name: Nextcloud, category: files, phase: 3, origin: n8n, auth: basic, n8n: NextCloud, host: true, kind: manifest, status: planned}
   - {id: alpha_vantage, name: Alpha Vantage, category: finance, phase: 3, origin: extra, auth: query, kind: manifest, status: planned}
   - {id: binance, name: Binance, category: finance, phase: 3, origin: extra, auth: hmac, kind: manifest, status: planned}
-  - {id: brex, name: Brex, category: finance, phase: 3, origin: extra, auth: bearer, kind: manifest, status: planned}
+  - {id: brex, name: Brex, category: finance, phase: 3, origin: extra, auth: bearer, kind: manifest, status: draft}
   - {id: coinbase, name: Coinbase, category: finance, phase: 3, origin: extra, auth: jwt, kind: manifest, status: planned}
   - {id: coingecko, name: CoinGecko, category: finance, phase: 3, origin: n8n, auth: header, n8n: CoinGecko, kind: manifest, status: planned}
   - {id: coinmarketcap, name: CoinMarketCap, category: finance, phase: 3, origin: extra, auth: header, kind: manifest, status: draft}
@@ -423,7 +423,7 @@ integrations:
   - {id: formstack, name: Formstack, category: forms, phase: 3, origin: n8n, auth: oauth2, n8n: Formstack, kind: manifest, status: draft}
   - {id: jotform, name: Jotform, category: forms, phase: 3, origin: n8n, auth: header, n8n: JotForm, kind: manifest, status: planned}
   - {id: kobotoolbox, name: KoBoToolbox, category: forms, phase: 3, origin: n8n, auth: header, n8n: KoBoToolbox, host: true, kind: manifest, status: planned}
-  - {id: qualtrics, name: Qualtrics, category: forms, phase: 3, origin: extra, auth: header, host: true, kind: manifest, status: planned}
+  - {id: qualtrics, name: Qualtrics, category: forms, phase: 3, origin: extra, auth: header, host: true, kind: manifest, status: draft}
   - {id: surveymonkey, name: SurveyMonkey, category: forms, phase: 3, origin: n8n, auth: oauth2, n8n: SurveyMonkey, kind: manifest, status: draft}
   - {id: tally, name: Tally, category: forms, phase: 3, origin: extra, auth: bearer, kind: manifest, status: planned}
   - {id: wufoo, name: Wufoo, category: forms, phase: 3, origin: n8n, auth: basic, n8n: Wufoo, host: true, kind: manifest, status: planned}
@@ -526,7 +526,7 @@ integrations:
   - {id: pagerduty, name: PagerDuty, category: monitoring, phase: 3, origin: n8n, auth: header, n8n: PagerDuty, kind: manifest, status: draft}
   - {id: sentry, name: Sentry, category: monitoring, phase: 3, origin: n8n, auth: bearer, n8n: SentryIo, kind: manifest, status: draft}
   - {id: signl4, name: SIGNL4, category: monitoring, phase: 3, origin: n8n, auth: path, n8n: Signl4, kind: manifest, status: planned}
-  - {id: splunk, name: Splunk, category: monitoring, phase: 3, origin: n8n, auth: bearer, n8n: Splunk, host: true, kind: manifest, status: planned}
+  - {id: splunk, name: Splunk, category: monitoring, phase: 3, origin: n8n, auth: bearer, n8n: Splunk, host: true, kind: manifest, status: draft}
   - {id: statuspage, name: Statuspage, category: monitoring, phase: 3, origin: extra, auth: header, kind: manifest, status: draft}
   - {id: uptimerobot, name: UptimeRobot, category: monitoring, phase: 3, origin: n8n, auth: body, n8n: UptimeRobot, kind: manifest, status: planned}
   - {id: adyen, name: Adyen, category: payments, phase: 3, origin: extra, auth: header, kind: manifest, status: planned}
