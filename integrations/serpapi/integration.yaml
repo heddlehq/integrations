@@ -1,0 +1,82 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/heddlehq/Bobbin/main/priv/integration.schema.json
+#
+# SerpApi with an API key.
+id: serpapi
+name: SerpApi
+version: 1.0.0
+homepage: https://serpapi.com/search-api
+description: Search Google, Google News, Google Maps and Google Shopping, run any SerpApi engine, and read the account usage with SerpApi.
+icon: hero-magnifying-glass
+logo: |-
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><rect width="24" height="24" rx="5" fill="#FFFFFF"/><svg x="3.00" y="3.00" width="18.00" height="18.00" viewBox="0 0 1000 1000"><defs> <linearGradient id="tile-gradient" x1="40.5" y1="396" x2="360" y2="35" gradientUnits="userSpaceOnUse"> <stop stop-color="#377FEA"/> <stop offset="1" stop-color="#8C45EF"/> </linearGradient> </defs> <g transform="scale(2.5)"> <rect width="400" height="400" rx="115" fill="url(#tile-gradient)"/> <g fill="#fff"> <rect x="116" width="25" height="75"/> <rect x="116" y="325" width="25" height="75"/> <rect x="258" y="325" width="25" height="75"/> <rect x="258" y="163" width="25" height="75"/> <rect y="267" width="80" height="25"/> <rect x="320" y="109" width="80" height="25"/> <ellipse cx="128.5" cy="121" rx="52.5" ry="50"/> <ellipse cx="128.5" cy="279" rx="52.5" ry="50"/> <ellipse cx="270.5" cy="121" rx="52.5" ry="50"/> <ellipse cx="270.5" cy="279" rx="52.5" ry="50"/> </g> </g></svg></svg>
+category: ai
+base_url: https://serpapi.com/
+credential:
+  label: SerpApi
+  fields:
+    - {name: api_key, label: API key, secret: true, required: true, description: Dashboard › Your Private API Key.}
+  auth: {type: query, name: api_key, value: "{{credential.api_key}}"}
+  test: {method: GET, path: account.json}
+errors:
+  message_path: error
+actions:
+  - name: Google Search
+    resource: Search
+    description: Searches Google and returns the organic results.
+    fields:
+      - {name: q, label: Query, required: true}
+      - {name: gl, label: Country, default: br}
+      - {name: hl, label: Language, default: pt-br}
+      - {name: location, label: Location, description: Like São Paulo, Brazil.}
+      - {name: num, label: Results, type: number, default: 10}
+    request: {method: GET, path: search.json, query: {engine: google, q: "{{fields.q}}", gl: "{{fields.gl}}", hl: "{{fields.hl}}", location: "{{fields.location}}", num: "{{fields.num}}"}}
+    output: {path: organic_results}
+  - name: Google News
+    resource: Search
+    description: Searches Google News.
+    fields:
+      - {name: q, label: Query, required: true}
+      - {name: gl, label: Country, default: br}
+      - {name: hl, label: Language, default: pt-br}
+    request: {method: GET, path: search.json, query: {engine: google_news, q: "{{fields.q}}", gl: "{{fields.gl}}", hl: "{{fields.hl}}"}}
+    output: {path: news_results}
+  - name: Google Maps
+    resource: Search
+    description: Searches places on Google Maps.
+    fields:
+      - {name: q, label: Query, required: true, description: Like pizzaria em Pinheiros.}
+      - {name: ll, label: Map position, description: "Like @-23.56,-46.69,14z."}
+      - {name: hl, label: Language, default: pt-br}
+    request: {method: GET, path: search.json, query: {engine: google_maps, type: search, q: "{{fields.q}}", ll: "{{fields.ll}}", hl: "{{fields.hl}}"}}
+    output: {path: local_results}
+  - name: Google Shopping
+    resource: Search
+    description: Searches products on Google Shopping.
+    fields:
+      - {name: q, label: Query, required: true}
+      - {name: gl, label: Country, default: br}
+      - {name: hl, label: Language, default: pt-br}
+    request: {method: GET, path: search.json, query: {engine: google_shopping, q: "{{fields.q}}", gl: "{{fields.gl}}", hl: "{{fields.hl}}"}}
+    output: {path: shopping_results}
+  - name: Search
+    resource: Search
+    description: Runs any SerpApi engine with its parameters.
+    fields:
+      - {name: engine, label: Engine, required: true, description: Like bing, youtube or google_scholar.}
+      - {name: params, label: Parameters, type: json, description: 'Like {"q": "heddle"}.'}
+    request: {method: GET, path: search.json, query: {_merge: "{{fields.params}}", engine: "{{fields.engine}}"}}
+  - name: Get Account
+    resource: Account
+    description: Reads the plan and the searches left this month.
+    request: {method: GET, path: account.json}
+
+i18n:
+  pt-BR:
+    description: "Pesquise no Google, Google Notícias, Google Maps e Google Shopping, rode qualquer motor do SerpApi e leia o uso da conta."
+    actions:
+      Google Search: {name: "Pesquisa Google", description: "Pesquisa no Google e devolve os resultados orgânicos.", fields: {q: "Busca", gl: "País", hl: "Idioma", location: "Local", num: "Resultados"}}
+      Google News: {name: "Google Notícias", description: "Pesquisa no Google Notícias.", fields: {q: "Busca", gl: "País", hl: "Idioma"}}
+      Google Maps: {name: "Google Maps", description: "Pesquisa lugares no Google Maps.", fields: {q: "Busca", ll: "Posição no mapa", hl: "Idioma"}}
+      Google Shopping: {name: "Google Shopping", description: "Pesquisa produtos no Google Shopping.", fields: {q: "Busca", gl: "País", hl: "Idioma"}}
+      Search: {name: "Pesquisar", description: "Roda qualquer motor do SerpApi com seus parâmetros.", fields: {engine: "Motor", params: "Parâmetros"}}
+      Get Account: {name: "Ler conta", description: "Lê o plano e as pesquisas que restam no mês."}
