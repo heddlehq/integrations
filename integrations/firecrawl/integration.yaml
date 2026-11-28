@@ -1,0 +1,146 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/heddlehq/Bobbin/main/priv/integration.schema.json
+#
+# Firecrawl API with a bearer key: scrape pages into Markdown, crawl and map whole sites,
+# search the web and extract structured data with a prompt.
+id: firecrawl
+name: Firecrawl
+version: 1.0.0
+homepage: https://docs.firecrawl.dev
+description: Scrape pages into clean Markdown, crawl and map whole sites, search the web and extract structured data on Firecrawl.
+icon: hero-globe-alt
+logo: |-
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><rect width="24" height="24" rx="5" fill="#FFFFFF"/><svg x="3.00" y="3.00" width="18.00" height="18.00" viewBox="0 0 24 24"><title>Firecrawl</title><path d="M18.183 7.67c-.939.278-1.647.905-2.166 1.586-.11.146-.343.036-.299-.143.993-4.058-.318-7.432-4.407-9.092a.272.272 0 00-.368.317C12.803 7.76 4.98 7.135 5.969 15.55a.17.17 0 01-.266.159c-.37-.265-.784-.817-1.068-1.205a.17.17 0 00-.302.054A8.631 8.631 0 004 16.9a8.43 8.43 0 003.843 7.07c.133.086.303-.038.258-.189a4.533 4.533 0 01-.133-2.041c.097-.637.32-1.244.694-1.797 1.283-1.914 3.854-3.763 3.443-6.273-.026-.16.162-.264.281-.155 1.812 1.645 2.17 3.858 1.873 5.844-.026.172.192.264.302.129.277-.345.615-.647.983-.875a.17.17 0 01.25.088c.204.592.508 1.148.796 1.704a4.528 4.528 0 01.307 3.375.17.17 0 00.257.192A8.43 8.43 0 0021 16.9a8.746 8.746 0 00-.524-2.98c-.718-1.982-2.54-3.47-2.08-6.053a.17.17 0 00-.213-.195z" fill="#ff4d00"></path></svg></svg>
+category: ai
+base_url: https://api.firecrawl.dev/v1/
+credential:
+  label: Firecrawl
+  fields:
+    - {name: api_key, label: API key, secret: true, required: true, description: Dashboard › API keys.}
+  auth:
+    type: bearer
+    token: "{{credential.api_key}}"
+errors:
+  message_path: error
+actions:
+  - name: Scrape
+    resource: Scrape
+    description: Reads a page as Markdown, HTML, links or a screenshot.
+    fields:
+      - {name: url, label: URL, required: true}
+      - {name: formats, label: Formats, type: multiselect, default: [markdown], options: [{label: Markdown, value: markdown}, {label: HTML, value: html}, {label: Raw HTML, value: rawHtml}, {label: Links, value: links}, {label: Screenshot, value: screenshot}, {label: Full page screenshot, value: "screenshot@fullPage"}]}
+      - {name: onlyMainContent, label: Only main content, type: boolean, default: true}
+      - {name: includeTags, label: Only these tags, description: With commas.}
+      - {name: excludeTags, label: Leave out tags, description: With commas.}
+      - {name: waitFor, label: Wait (ms), type: number}
+      - {name: mobile, label: As mobile, type: boolean}
+    request:
+      method: POST
+      path: scrape
+      body: {url: "{{fields.url}}", formats: "{{fields.formats}}", onlyMainContent: "{{fields.onlyMainContent}}", includeTags: {_each: "{{fields.includeTags}}", _value: "{{item}}"}, excludeTags: {_each: "{{fields.excludeTags}}", _value: "{{item}}"}, waitFor: "{{fields.waitFor}}", mobile: "{{fields.mobile}}"}
+  - name: Start Crawl
+    resource: Crawl
+    description: Starts crawling a site page by page, and returns the crawl ID.
+    fields:
+      - {name: url, label: URL, required: true}
+      - {name: limit, label: Max pages, type: number, default: 10}
+      - {name: maxDepth, label: Max depth, type: number}
+      - {name: includePaths, label: Only these paths, description: "Patterns with commas, like blog/.*"}
+      - {name: excludePaths, label: Leave out paths, description: With commas.}
+      - {name: allowExternalLinks, label: Follow external links, type: boolean}
+      - {name: formats, label: Formats, type: multiselect, default: [markdown], options: [{label: Markdown, value: markdown}, {label: HTML, value: html}, {label: Links, value: links}]}
+    request:
+      method: POST
+      path: crawl
+      body: {url: "{{fields.url}}", limit: "{{fields.limit}}", maxDepth: "{{fields.maxDepth}}", includePaths: {_each: "{{fields.includePaths}}", _value: "{{item}}"}, excludePaths: {_each: "{{fields.excludePaths}}", _value: "{{item}}"}, allowExternalLinks: "{{fields.allowExternalLinks}}", scrapeOptions: {formats: "{{fields.formats}}"}}
+  - name: Get Crawl
+    resource: Crawl
+    description: Reads the status of a crawl, with the pages done so far.
+    fields:
+      - {name: id, label: Crawl ID, required: true, default: "{{result.id}}"}
+    request: {method: GET, path: "crawl/{{fields.id}}"}
+  - name: Cancel Crawl
+    resource: Crawl
+    description: Stops a crawl.
+    fields:
+      - {name: id, label: Crawl ID, required: true}
+    request: {method: DELETE, path: "crawl/{{fields.id}}"}
+  - name: Map Site
+    resource: Map
+    description: Lists the URLs of a site fast, by a search if you want.
+    fields:
+      - {name: url, label: URL, required: true}
+      - {name: search, label: Search}
+      - {name: limit, label: Max links, type: number, default: 5000}
+      - {name: includeSubdomains, label: With subdomains, type: boolean}
+    request:
+      method: POST
+      path: map
+      body: {url: "{{fields.url}}", search: "{{fields.search}}", limit: "{{fields.limit}}", includeSubdomains: "{{fields.includeSubdomains}}"}
+  - name: Search
+    resource: Search
+    description: Searches the web and scrapes the results if you want.
+    fields:
+      - {name: query, label: Query, required: true, default: "{{result}}"}
+      - {name: limit, label: Results, type: number, default: 5}
+      - {name: lang, label: Language, description: "Like pt or en."}
+      - {name: country, label: Country, description: "Like br or us."}
+      - {name: tbs, label: Published within, type: select, options: [{label: Last hour, value: "qdr:h"}, {label: Last day, value: "qdr:d"}, {label: Last week, value: "qdr:w"}, {label: Last month, value: "qdr:m"}, {label: Last year, value: "qdr:y"}]}
+      - {name: scrape, label: Scrape results, type: boolean}
+    request:
+      method: POST
+      path: search
+      body: {query: "{{fields.query}}", limit: "{{fields.limit}}", lang: "{{fields.lang}}", country: "{{fields.country}}", tbs: "{{fields.tbs}}", scrapeOptions: {_if: "{{fields.scrape}}", formats: [markdown]}}
+  - name: Start Extract
+    resource: Extract
+    description: Starts pulling structured data out of pages with a prompt, and returns the job ID.
+    fields:
+      - {name: urls, label: URLs, type: textarea, required: true, description: "With commas. A /* at the end takes the whole site."}
+      - {name: prompt, label: Prompt, type: textarea}
+      - {name: schema, label: Schema, type: json, description: A JSON Schema for the data.}
+      - {name: enableWebSearch, label: Search the web too, type: boolean}
+    request:
+      method: POST
+      path: extract
+      body: {urls: {_each: "{{fields.urls}}", _value: "{{item}}"}, prompt: "{{fields.prompt}}", schema: "{{fields.schema}}", enableWebSearch: "{{fields.enableWebSearch}}"}
+  - name: Get Extract
+    resource: Extract
+    description: Reads an extract job, with the data when done.
+    fields:
+      - {name: id, label: Job ID, required: true, default: "{{result.id}}"}
+    request: {method: GET, path: "extract/{{fields.id}}"}
+  - name: Start Batch Scrape
+    resource: Scrape
+    description: Starts scraping many pages at once, and returns the job ID.
+    fields:
+      - {name: urls, label: URLs, type: textarea, required: true, description: With commas.}
+      - {name: formats, label: Formats, type: multiselect, default: [markdown], options: [{label: Markdown, value: markdown}, {label: HTML, value: html}, {label: Links, value: links}]}
+    request:
+      method: POST
+      path: batch/scrape
+      body: {urls: {_each: "{{fields.urls}}", _value: "{{item}}"}, formats: "{{fields.formats}}"}
+  - name: Get Batch Scrape
+    resource: Scrape
+    description: Reads a batch scrape, with the pages done so far.
+    fields:
+      - {name: id, label: Job ID, required: true, default: "{{result.id}}"}
+    request: {method: GET, path: "batch/scrape/{{fields.id}}"}
+  - name: Get Credits
+    resource: Account
+    description: Reads the credits left on your team.
+    request: {method: GET, path: team/credit-usage}
+
+i18n:
+  pt-BR:
+    description: "Raspe páginas em Markdown limpo, rastreie e mapeie sites inteiros, busque na web e extraia dados estruturados no Firecrawl."
+    actions:
+      Scrape: {name: "Raspar página", description: "Lê uma página como Markdown, HTML, links ou captura de tela.", fields: {url: "URL", formats: "Formatos", onlyMainContent: "Só o conteúdo principal", includeTags: "Só estas tags", excludeTags: "Excluir tags", waitFor: "Esperar (ms)", mobile: "Como celular"}}
+      Start Crawl: {name: "Iniciar rastreamento", description: "Começa a rastrear um site página por página, e devolve o ID.", fields: {url: "URL", limit: "Limite", maxDepth: "Profundidade máxima", includePaths: "Só estes caminhos", excludePaths: "Excluir caminhos", allowExternalLinks: "Seguir links externos", formats: "Formatos"}}
+      Get Crawl: {name: "Ler rastreamento", description: "Lê o status de um rastreamento, com as páginas feitas até agora.", fields: {id: "ID"}}
+      Cancel Crawl: {name: "Cancelar rastreamento", description: "Para um rastreamento.", fields: {id: "ID"}}
+      Map Site: {name: "Mapear site", description: "Lista as URLs de um site rápido, por busca se quiser.", fields: {url: "URL", search: "Busca", limit: "Limite", includeSubdomains: "Com subdomínios"}}
+      Search: {name: "Buscar", description: "Busca na web e raspa os resultados se quiser.", fields: {query: "Busca", limit: "Limite", lang: "Idioma", country: "País", tbs: "Publicado em", scrape: "Raspar resultados"}}
+      Start Extract: {name: "Iniciar extração", description: "Começa a tirar dados estruturados de páginas com um prompt, e devolve o ID.", fields: {urls: "URLs", prompt: "Prompt", schema: "Schema", enableWebSearch: "Buscar na web também"}}
+      Get Extract: {name: "Ler extração", description: "Lê uma extração, com os dados quando pronta.", fields: {id: "ID"}}
+      Start Batch Scrape: {name: "Iniciar raspagem em lote", description: "Começa a raspar muitas páginas de uma vez, e devolve o ID.", fields: {urls: "URLs", formats: "Formatos"}}
+      Get Batch Scrape: {name: "Ler raspagem em lote", description: "Lê uma raspagem em lote, com as páginas feitas até agora.", fields: {id: "ID"}}
+      Get Credits: {name: "Ler créditos", description: "Lê os créditos restantes do time."}
