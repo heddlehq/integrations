@@ -1,0 +1,168 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/heddlehq/Bobbin/main/priv/integration.schema.json
+#
+# CircleCI API v2 with a personal token in Circle-Token. Projects go by slug, like
+# gh/org/repo. The trigger makes a project webhook and checks circleci-signature
+# (v1=<HMAC-SHA256 of the body>).
+id: circleci
+name: CircleCI
+version: 1.0.0
+homepage: https://circleci.com/docs/api/v2/
+description: Trigger pipelines, read, cancel, rerun and approve workflows and jobs, manage environment variables and react to finished workflows on CircleCI.
+icon: hero-arrow-path
+logo: |-
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><rect width="24" height="24" rx="5" fill="#FFFFFF"/><svg x="3.00" y="3.00" width="18.00" height="18.00" viewBox="0 0 24 24"><path d="M8.963 12c0-1.584 1.284-2.855 2.855-2.855 1.572 0 2.856 1.284 2.856 2.855 0 1.572-1.284 2.856-2.856 2.856-1.57 0-2.855-1.284-2.855-2.856zm2.855-12C6.215 0 1.522 3.84.19 9.025c-.01.036-.01.07-.01.12 0 .313.252.576.575.576H5.59c.23 0 .433-.13.517-.333.997-2.16 3.18-3.672 5.712-3.672 3.466 0 6.286 2.82 6.286 6.287 0 3.47-2.82 6.29-6.29 6.29-2.53 0-4.714-1.5-5.71-3.673-.097-.19-.29-.336-.517-.336H.755c-.312 0-.575.253-.575.576 0 .037.014.072.014.12C1.514 20.16 6.214 24 11.818 24c6.624 0 12-5.375 12-12 0-6.623-5.376-12-12-12z"/></svg></svg>
+category: devops
+base_url: https://circleci.com/api/v2/
+credential:
+  label: CircleCI
+  fields:
+    - {name: token, label: Personal API token, secret: true, required: true, description: User settings › Personal API tokens.}
+  auth:
+    type: header
+    name: Circle-Token
+    value: "{{credential.token}}"
+errors:
+  message_path: message
+triggers:
+  - name: Workflow or Job Completed
+    description: Starts the flow when a workflow or job of a project finishes.
+    fields:
+      - {name: project_id, label: Project ID, required: true, description: Project settings › Overview.}
+      - {name: events, label: Events, required: true, default: workflow-completed, description: "workflow-completed, job-completed, or both with a comma."}
+    webhook:
+      register:
+        request: {method: POST, path: webhook, body: {name: Heddle, url: "{{webhook.url}}", events: {_each: "{{fields.events}}", _value: "{{item}}"}, scope: {id: "{{fields.project_id}}", type: project}, signing-secret: "{{webhook.secret}}", verify-tls: true}}
+        id_path: id
+      unregister:
+        request: {method: DELETE, path: "webhook/{{webhook.id}}"}
+      signature:
+        header: circleci-signature
+        secret: "{{webhook.secret}}"
+        pattern: "v1=(?<signature>[0-9a-f]+)"
+actions:
+  - name: Trigger Pipeline
+    resource: Pipeline
+    description: Runs a project's pipeline on a branch or tag, with parameters.
+    fields:
+      - {name: project, label: Project slug, required: true, description: "Like gh/org/repo."}
+      - {name: branch, label: Branch}
+      - {name: tag, label: Tag}
+      - {name: parameters, label: Parameters, type: json}
+    request: {method: POST, path: "project/{{fields.project | path}}/pipeline", body: {branch: "{{fields.branch}}", tag: "{{fields.tag}}", parameters: "{{fields.parameters}}"}}
+  - name: List Pipelines
+    resource: Pipeline
+    description: Lists the latest pipelines of a project.
+    fields:
+      - {name: project, label: Project slug, required: true, description: "Like gh/org/repo."}
+      - {name: branch, label: Branch}
+    request: {method: GET, path: "project/{{fields.project | path}}/pipeline", query: {branch: "{{fields.branch}}"}}
+    output: {path: items}
+  - name: Get Pipeline
+    resource: Pipeline
+    description: Reads a pipeline.
+    fields:
+      - {name: id, label: Pipeline ID, required: true}
+    request: {method: GET, path: "pipeline/{{fields.id}}"}
+  - name: List Pipeline Workflows
+    resource: Workflow
+    description: Lists the workflows of a pipeline.
+    fields:
+      - {name: id, label: Pipeline ID, required: true}
+    request: {method: GET, path: "pipeline/{{fields.id}}/workflow"}
+    output: {path: items}
+  - name: Get Workflow
+    resource: Workflow
+    description: Reads a workflow, with its status.
+    fields:
+      - {name: id, label: Workflow ID, required: true}
+    request: {method: GET, path: "workflow/{{fields.id}}"}
+  - name: Cancel Workflow
+    resource: Workflow
+    description: Cancels a running workflow.
+    fields:
+      - {name: id, label: Workflow ID, required: true}
+    request: {method: POST, path: "workflow/{{fields.id}}/cancel"}
+  - name: Rerun Workflow
+    resource: Workflow
+    description: Runs a workflow again, all of it or from the failed jobs.
+    fields:
+      - {name: id, label: Workflow ID, required: true}
+      - {name: from_failed, label: From failed jobs, type: boolean}
+    request: {method: POST, path: "workflow/{{fields.id}}/rerun", body: {from_failed: "{{fields.from_failed}}"}}
+  - name: Approve Job
+    resource: Workflow
+    description: Approves a job on hold in a workflow.
+    fields:
+      - {name: id, label: Workflow ID, required: true}
+      - {name: approval_request_id, label: Approval request ID, required: true, description: The ID of the approval job.}
+    request: {method: POST, path: "workflow/{{fields.id}}/approve/{{fields.approval_request_id}}"}
+  - name: List Workflow Jobs
+    resource: Job
+    description: Lists the jobs of a workflow.
+    fields:
+      - {name: id, label: Workflow ID, required: true}
+    request: {method: GET, path: "workflow/{{fields.id}}/job"}
+    output: {path: items}
+  - name: Get Job
+    resource: Job
+    description: Reads a job by its number.
+    fields:
+      - {name: project, label: Project slug, required: true, description: "Like gh/org/repo."}
+      - {name: job_number, label: Job number, required: true}
+    request: {method: GET, path: "project/{{fields.project | path}}/job/{{fields.job_number}}"}
+  - name: List Job Artifacts
+    resource: Job
+    description: Lists the artifacts of a job, with their URLs.
+    fields:
+      - {name: project, label: Project slug, required: true, description: "Like gh/org/repo."}
+      - {name: job_number, label: Job number, required: true}
+    request: {method: GET, path: "project/{{fields.project | path}}/{{fields.job_number}}/artifacts"}
+    output: {path: items}
+  - name: List Environment Variables
+    resource: Project
+    description: Lists the environment variables of a project, with masked values.
+    fields:
+      - {name: project, label: Project slug, required: true, description: "Like gh/org/repo."}
+    request: {method: GET, path: "project/{{fields.project | path}}/envvar"}
+    output: {path: items}
+  - name: Create Environment Variable
+    resource: Project
+    description: Adds or replaces an environment variable of a project.
+    fields:
+      - {name: project, label: Project slug, required: true, description: "Like gh/org/repo."}
+      - {name: name, label: Name, required: true}
+      - {name: value, label: Value, secret: true, required: true}
+    request: {method: POST, path: "project/{{fields.project | path}}/envvar", body: {name: "{{fields.name}}", value: "{{fields.value}}"}}
+  - name: Delete Environment Variable
+    resource: Project
+    description: Removes an environment variable of a project.
+    fields:
+      - {name: project, label: Project slug, required: true, description: "Like gh/org/repo."}
+      - {name: name, label: Name, required: true}
+    request: {method: DELETE, path: "project/{{fields.project | path}}/envvar/{{fields.name}}"}
+  - name: Get Me
+    resource: Account
+    description: Reads the user of the token.
+    request: {method: GET, path: me}
+
+i18n:
+  pt-BR:
+    description: "Dispare pipelines, leia, cancele, refaça e aprove workflows e jobs, gerencie variáveis de ambiente e reaja a workflows concluídos no CircleCI."
+    triggers:
+      Workflow or Job Completed: {name: "Workflow ou job concluído", description: "Inicia o fluxo quando um workflow ou job de um projeto termina.", fields: {project_id: "ID do projeto", events: "Eventos"}}
+    actions:
+      Trigger Pipeline: {name: "Disparar pipeline", description: "Roda o pipeline de um projeto num branch ou tag, com parâmetros.", fields: {project: "Slug do projeto", branch: "Branch", tag: "Tag", parameters: "Parâmetros"}}
+      List Pipelines: {name: "Listar pipelines", description: "Lista os últimos pipelines de um projeto.", fields: {project: "Slug do projeto", branch: "Branch"}}
+      Get Pipeline: {name: "Ler pipeline", description: "Lê um pipeline.", fields: {id: "ID do pipeline"}}
+      List Pipeline Workflows: {name: "Listar workflows do pipeline", description: "Lista os workflows de um pipeline.", fields: {id: "ID do pipeline"}}
+      Get Workflow: {name: "Ler workflow", description: "Lê um workflow, com o status.", fields: {id: "ID do workflow"}}
+      Cancel Workflow: {name: "Cancelar workflow", description: "Cancela um workflow em andamento.", fields: {id: "ID do workflow"}}
+      Rerun Workflow: {name: "Refazer workflow", description: "Roda um workflow de novo, inteiro ou a partir dos jobs que falharam.", fields: {id: "ID do workflow", from_failed: "A partir dos que falharam"}}
+      Approve Job: {name: "Aprovar job", description: "Aprova um job em espera num workflow.", fields: {id: "ID do workflow", approval_request_id: "ID da aprovação"}}
+      List Workflow Jobs: {name: "Listar jobs do workflow", description: "Lista os jobs de um workflow.", fields: {id: "ID do workflow"}}
+      Get Job: {name: "Ler job", description: "Lê um job pelo número.", fields: {project: "Slug do projeto", job_number: "Número do job"}}
+      List Job Artifacts: {name: "Listar artefatos do job", description: "Lista os artefatos de um job, com as URLs.", fields: {project: "Slug do projeto", job_number: "Número do job"}}
+      List Environment Variables: {name: "Listar variáveis de ambiente", description: "Lista as variáveis de ambiente de um projeto, com valores mascarados.", fields: {project: "Slug do projeto"}}
+      Create Environment Variable: {name: "Criar variável de ambiente", description: "Adiciona ou substitui uma variável de ambiente de um projeto.", fields: {project: "Slug do projeto", name: "Nome", value: "Valor"}}
+      Delete Environment Variable: {name: "Excluir variável de ambiente", description: "Remove uma variável de ambiente de um projeto.", fields: {project: "Slug do projeto", name: "Nome"}}
+      Get Me: {name: "Ler meu usuário", description: "Lê o usuário do token."}
