@@ -416,7 +416,7 @@ actions:
     resource: Comment
     description: Comments on a task, a list or a chat view.
     fields:
-      - {name: on, label: On, type: select, required: true, default: task, options: [{label: Task, value: task}, {label: List, value: list}, {label: Chat view, value: view}]}
+      - {name: "on", label: On, type: select, required: true, default: task, options: [{label: Task, value: task}, {label: List, value: list}, {label: Chat view, value: view}]}
       - {name: id, label: "Task, list or view ID", required: true}
       - {name: comment_text, label: Text, type: textarea, required: true}
       - {name: assignee, label: Assign to user ID, type: number}
@@ -430,7 +430,7 @@ actions:
     resource: Comment
     description: Lists the comments of a task, a list or a chat view.
     fields:
-      - {name: on, label: On, type: select, required: true, default: task, options: [{label: Task, value: task}, {label: List, value: list}, {label: Chat view, value: view}]}
+      - {name: "on", label: On, type: select, required: true, default: task, options: [{label: Task, value: task}, {label: List, value: list}, {label: Chat view, value: view}]}
       - {name: id, label: "Task, list or view ID", required: true}
     request:
       method: GET
@@ -1074,8 +1074,8 @@ i18n:
       Create Checklist Item: {name: Criar item de checklist, description: Adiciona um item a uma checklist., fields: {checklist: ID da checklist, name: Nome, assignee: ID do responsável}}
       Update Checklist Item: {name: Atualizar item de checklist, description: "Muda, marca ou aninha um item de checklist.", fields: {checklist: ID da checklist, item: ID do item, name: Nome, resolved: Marcado, assignee: ID do responsável, parent: Aninhar no item (ID)}}
       Delete Checklist Item: {name: Excluir item de checklist, description: Exclui um item de checklist., fields: {checklist: ID da checklist, item: ID do item}}
-      Create Comment: {name: Comentar, description: "Comenta numa tarefa, lista ou visão de chat.", fields: {on: Em, id: "ID da tarefa, lista ou visão", comment_text: Texto, assignee: Atribuir ao usuário (ID), notify_all: Avisar todos}}
-      Get Comments: {name: Listar comentários, description: "Lista os comentários de uma tarefa, lista ou visão de chat.", fields: {on: Em, id: "ID da tarefa, lista ou visão"}}
+      Create Comment: {name: Comentar, description: "Comenta numa tarefa, lista ou visão de chat.", fields: {"on": Em, id: "ID da tarefa, lista ou visão", comment_text: Texto, assignee: Atribuir ao usuário (ID), notify_all: Avisar todos}}
+      Get Comments: {name: Listar comentários, description: "Lista os comentários de uma tarefa, lista ou visão de chat.", fields: {"on": Em, id: "ID da tarefa, lista ou visão"}}
       Update Comment: {name: Atualizar comentário, description: "Muda um comentário, a quem está atribuído ou se está resolvido.", fields: {comment: ID do comentário, comment_text: Texto, assignee: Atribuir ao usuário (ID), resolved: Resolvido}}
       Delete Comment: {name: Excluir comentário, description: Exclui um comentário., fields: {comment: ID do comentário}}
       Create List: {name: Criar lista, description: "Cria uma lista numa pasta, ou num espaço fora das pastas.", fields: {in: Em, parent: ID da pasta ou do espaço, name: Nome, markdown_content: Descrição, due_date: Prazo, due_date_time: Prazo tem hora, priority: Prioridade, assignee: ID do dono, status: Status de cor}}

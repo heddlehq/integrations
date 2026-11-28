@@ -72,7 +72,7 @@ actions:
       - {name: event, label: Event, required: true}
       - {name: from_date, label: From, required: true, description: "YYYY-MM-DD"}
       - {name: to_date, label: To, required: true, description: "YYYY-MM-DD"}
-      - {name: on, label: Split by, description: 'Like properties["$browser"].'}
+      - {name: "on", label: Split by, description: 'Like properties["$browser"].'}
       - {name: unit, label: Unit, type: select, default: day, options: [{label: Minute, value: minute}, {label: Hour, value: hour}, {label: Day, value: day}, {label: Month, value: month}]}
     request: {method: GET, path: query/segmentation, query: {project_id: "{{credential.project_id}}", event: "{{fields.event}}", from_date: "{{fields.from_date}}", to_date: "{{fields.to_date}}", "on": "{{fields.on}}", unit: "{{fields.unit}}"}}
   - name: Get Funnel
@@ -108,3 +108,18 @@ actions:
       - {name: event, label: Events, description: 'JSON list, like ["Signed up"]. Empty for all.'}
       - {name: limit, label: Limit, type: number}
     request: {base_url: "https://data.{{credential.query_host}}/api/2.0/", method: GET, path: export, query: {project_id: "{{credential.project_id}}", from_date: "{{fields.from_date}}", to_date: "{{fields.to_date}}", event: "{{fields.event}}", limit: "{{fields.limit}}"}}
+
+i18n:
+  pt-BR:
+    description: "Registre eventos, defina e altere perfis de usuários e consulte segmentação, funis, retenção, insights e eventos brutos no Mixpanel."
+    actions:
+      Track Event: {name: "Registrar evento", description: "Registra um evento de um usuário, com propriedades.", fields: {event: "Evento", distinct_id: "Distinct ID", properties: "Propriedades"}}
+      Set Profile: {name: "Definir perfil", description: "Define propriedades de um perfil de usuário, criando se for novo.", fields: {distinct_id: "Distinct ID", set: "Propriedades"}}
+      Increment Profile Property: {name: "Somar a propriedade do perfil", description: "Soma valores a propriedades numéricas de um perfil de usuário.", fields: {distinct_id: "Distinct ID", add: "Somar"}}
+      Delete Profile: {name: "Excluir perfil", description: "Exclui um perfil de usuário.", fields: {distinct_id: "Distinct ID"}}
+      Query Profiles: {name: "Consultar perfis", description: "Lista os perfis que batem com uma expressão, como properties[\"$email\"] == \"ana@example.com\".", fields: {where: "Onde", distinct_id: "Distinct ID"}}
+      Segmentation: {name: "Segmentação", description: "Conta um evento por dia entre duas datas, dividido por uma propriedade se quiser.", fields: {event: "Evento", from_date: "De", to_date: "Até", "on": "Dividir por", unit: "Unidade"}}
+      Get Funnel: {name: "Ler funil", description: "Lê um funil salvo entre duas datas.", fields: {funnel_id: "ID do funil", from_date: "De", to_date: "Até"}}
+      Get Retention: {name: "Ler retenção", description: "Lê a retenção dos usuários que fizeram um evento entre duas datas.", fields: {from_date: "De", to_date: "Até", born_event: "Primeiro evento", event: "Evento de retorno", unit: "Unidade"}}
+      Get Insight: {name: "Ler insight", description: "Lê o resultado de um relatório de Insights salvo.", fields: {bookmark_id: "ID do relatório"}}
+      Export Events: {name: "Exportar eventos", description: "Baixa os eventos brutos entre duas datas, um JSON por linha.", fields: {from_date: "De", to_date: "Até", event: "Eventos", limit: "Limite"}}
