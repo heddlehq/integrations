@@ -540,8 +540,8 @@ integrations:
   - {id: recurly, name: Recurly, category: payments, phase: 3, origin: extra, auth: basic, kind: manifest, status: planned}
   - {id: square, name: Square, category: payments, phase: 3, origin: extra, auth: bearer, kind: manifest, status: planned}
   - {id: beeminder, name: Beeminder, category: productivity, phase: 3, origin: n8n, auth: query, n8n: Beeminder, kind: manifest, status: planned}
-  - {id: clockify, name: Clockify, category: productivity, phase: 3, origin: n8n, auth: header, n8n: Clockify, kind: manifest, status: planned}
-  - {id: coda, name: Coda, category: productivity, phase: 3, origin: n8n, auth: bearer, n8n: Coda, kind: manifest, status: planned}
+  - {id: clockify, name: Clockify, category: productivity, phase: 3, origin: n8n, auth: header, n8n: Clockify, kind: manifest, status: draft}
+  - {id: coda, name: Coda, category: productivity, phase: 3, origin: n8n, auth: bearer, n8n: Coda, kind: manifest, status: draft}
   - {id: evernote, name: Evernote, category: productivity, phase: 3, origin: extra, auth: oauth1, kind: manifest, status: planned}
   - {id: harvest, name: Harvest, category: productivity, phase: 3, origin: n8n, auth: bearer, n8n: Harvest, kind: manifest, status: planned}
   - {id: microsoft_onenote, name: Microsoft OneNote, category: productivity, phase: 3, origin: extra, auth: oauth2, kind: manifest, status: planned}
@@ -549,7 +549,7 @@ integrations:
   - {id: raindrop, name: Raindrop.io, category: productivity, phase: 3, origin: n8n, auth: oauth2, n8n: Raindrop, kind: manifest, status: planned}
   - {id: readwise, name: Readwise, category: productivity, phase: 3, origin: extra, auth: header, kind: manifest, status: planned}
   - {id: ticktick, name: TickTick, category: productivity, phase: 3, origin: extra, auth: oauth2, kind: manifest, status: planned}
-  - {id: toggl, name: Toggl Track, category: productivity, phase: 3, origin: n8n, auth: basic, n8n: Toggl, kind: manifest, status: planned}
+  - {id: toggl, name: Toggl Track, category: productivity, phase: 3, origin: n8n, auth: basic, n8n: Toggl, kind: manifest, status: draft}
   - {id: zoho_sheet, name: Zoho Sheet, category: productivity, phase: 3, origin: extra, auth: oauth2, host: true, kind: manifest, status: planned}
   - {id: basecamp, name: Basecamp, category: project, phase: 3, origin: extra, auth: oauth2, kind: manifest, status: planned}
   - {id: canny, name: Canny, category: project, phase: 3, origin: extra, auth: body, kind: manifest, status: planned}

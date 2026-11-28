@@ -1,0 +1,214 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/heddlehq/Bobbin/main/priv/integration.schema.json
+#
+# Toggl Track API v9 with HTTP Basic: the API token as user and "api_token" as password.
+# A running timer has a negative duration; time entries are by workspace.
+id: toggl
+name: Toggl Track
+version: 1.0.0
+homepage: https://engineering.toggl.com/docs/
+description: Start and stop timers, log and change time entries, and manage projects, clients, tasks and tags on Toggl Track.
+icon: hero-clock
+logo: |-
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><rect width="24" height="24" rx="5" fill="#FFFFFF"/><svg x="3.00" y="3.00" width="18.00" height="18.00" viewBox="0 0 24 24"><path d="M12 0a12 12 0 1 0 0 24 12 12 0 0 0 0-24zm-.883 4.322h1.766v8.757h-1.766zm-.74 2.053v1.789a4.448 4.448 0 1 0 3.247 0V6.375a6.146 6.146 0 1 1-5.669 10.552 6.145 6.145 0 0 1 2.421-10.552z"/></svg></svg>
+category: productivity
+base_url: https://api.track.toggl.com/api/v9/
+credential:
+  label: Toggl Track
+  fields:
+    - {name: api_token, label: API token, secret: true, required: true, description: Profile settings › API Token.}
+  auth:
+    type: basic
+    username: "{{credential.api_token}}"
+    password: api_token
+errors:
+  message_path: message
+triggers:
+  - name: New Time Entry
+    description: Starts the flow on time entries started or added in the last day, checking every 5 minutes.
+    request: {method: GET, path: me/time_entries, query: {since: "{{time.day_ago}}"}}
+    poll: {every: 5, id: id}
+actions:
+  - name: Start Timer
+    resource: Time entry
+    description: Starts a timer now.
+    fields:
+      - {name: workspace, label: Workspace, type: select, required: true, options_from: {request: {method: GET, path: workspaces}, label: name, value: id}}
+      - {name: description, label: Description}
+      - {name: project_id, label: Project ID, type: number}
+      - {name: task_id, label: Task ID, type: number}
+      - {name: tags, label: Tags, description: Names with commas.}
+      - {name: billable, label: Billable, type: boolean}
+    request: {method: POST, path: "workspaces/{{fields.workspace}}/time_entries", body: {created_with: Heddle, workspace_id: "{{fields.workspace}}", start: "{{time.now}}", duration: -1, description: "{{fields.description}}", project_id: "{{fields.project_id}}", task_id: "{{fields.task_id}}", tags: {_each: "{{fields.tags}}", _value: "{{item}}"}, billable: "{{fields.billable}}"}}
+  - name: Stop Timer
+    resource: Time entry
+    description: Stops a running time entry.
+    fields:
+      - {name: workspace, label: Workspace, type: select, required: true, options_from: {request: {method: GET, path: workspaces}, label: name, value: id}}
+      - {name: id, label: Time entry ID, required: true}
+    request: {method: PATCH, path: "workspaces/{{fields.workspace}}/time_entries/{{fields.id}}/stop"}
+  - name: Get Current Timer
+    resource: Time entry
+    description: Reads the running time entry, if any.
+    request: {method: GET, path: me/time_entries/current}
+  - name: Add Time Entry
+    resource: Time entry
+    description: Logs time from a start, for a number of seconds.
+    fields:
+      - {name: workspace, label: Workspace, type: select, required: true, options_from: {request: {method: GET, path: workspaces}, label: name, value: id}}
+      - {name: start, label: Start, type: datetime, required: true}
+      - {name: duration, label: Seconds, type: number, required: true}
+      - {name: description, label: Description}
+      - {name: project_id, label: Project ID, type: number}
+      - {name: tags, label: Tags, description: Names with commas.}
+      - {name: billable, label: Billable, type: boolean}
+    request: {method: POST, path: "workspaces/{{fields.workspace}}/time_entries", body: {created_with: Heddle, workspace_id: "{{fields.workspace}}", start: "{{fields.start}}", duration: "{{fields.duration}}", description: "{{fields.description}}", project_id: "{{fields.project_id}}", tags: {_each: "{{fields.tags}}", _value: "{{item}}"}, billable: "{{fields.billable}}"}}
+  - name: Get Time Entry
+    resource: Time entry
+    description: Reads a time entry.
+    fields:
+      - {name: id, label: Time entry ID, required: true}
+    request: {method: GET, path: "me/time_entries/{{fields.id}}"}
+  - name: Update Time Entry
+    resource: Time entry
+    description: Changes the description, project, tags or times of a time entry.
+    fields:
+      - {name: workspace, label: Workspace, type: select, required: true, options_from: {request: {method: GET, path: workspaces}, label: name, value: id}}
+      - {name: id, label: Time entry ID, required: true}
+      - {name: description, label: Description}
+      - {name: project_id, label: Project ID, type: number}
+      - {name: start, label: Start, type: datetime}
+      - {name: stop, label: Stop, type: datetime}
+      - {name: tags, label: Tags, description: Names with commas.}
+      - {name: billable, label: Billable, type: boolean}
+    request: {method: PUT, path: "workspaces/{{fields.workspace}}/time_entries/{{fields.id}}", body: {description: "{{fields.description}}", project_id: "{{fields.project_id}}", start: "{{fields.start}}", stop: "{{fields.stop}}", tags: {_each: "{{fields.tags}}", _value: "{{item}}"}, billable: "{{fields.billable}}"}}
+  - name: Delete Time Entry
+    resource: Time entry
+    description: Deletes a time entry.
+    fields:
+      - {name: workspace, label: Workspace, type: select, required: true, options_from: {request: {method: GET, path: workspaces}, label: name, value: id}}
+      - {name: id, label: Time entry ID, required: true}
+    request: {method: DELETE, path: "workspaces/{{fields.workspace}}/time_entries/{{fields.id}}"}
+  - name: List Time Entries
+    resource: Time entry
+    description: Lists your time entries between two dates.
+    fields:
+      - {name: start_date, label: From, required: true, description: "YYYY-MM-DD"}
+      - {name: end_date, label: To, required: true, description: "YYYY-MM-DD"}
+    request: {method: GET, path: me/time_entries, query: {start_date: "{{fields.start_date}}", end_date: "{{fields.end_date}}"}}
+  - name: Create Project
+    resource: Project
+    description: Makes a project, for a client if you want.
+    fields:
+      - {name: workspace, label: Workspace, type: select, required: true, options_from: {request: {method: GET, path: workspaces}, label: name, value: id}}
+      - {name: name, label: Name, required: true}
+      - {name: client_id, label: Client ID, type: number}
+      - {name: color, label: Color, description: "Like #06aaf5."}
+      - {name: is_private, label: Private, type: boolean, default: true}
+      - {name: billable, label: Billable, type: boolean}
+      - {name: estimated_hours, label: Estimated hours, type: number}
+    request: {method: POST, path: "workspaces/{{fields.workspace}}/projects", body: {name: "{{fields.name}}", client_id: "{{fields.client_id}}", color: "{{fields.color}}", is_private: "{{fields.is_private}}", billable: "{{fields.billable}}", estimated_hours: "{{fields.estimated_hours}}", active: true}}
+  - name: Get Project
+    resource: Project
+    description: Reads a project.
+    fields:
+      - {name: workspace, label: Workspace, type: select, required: true, options_from: {request: {method: GET, path: workspaces}, label: name, value: id}}
+      - {name: id, label: Project ID, required: true}
+    request: {method: GET, path: "workspaces/{{fields.workspace}}/projects/{{fields.id}}"}
+  - name: List Projects
+    resource: Project
+    description: Lists the projects of a workspace.
+    fields:
+      - {name: workspace, label: Workspace, type: select, required: true, options_from: {request: {method: GET, path: workspaces}, label: name, value: id}}
+      - {name: active, label: Active only, type: boolean, default: true}
+    request: {method: GET, path: "workspaces/{{fields.workspace}}/projects", query: {active: "{{fields.active}}", per_page: 200}}
+  - name: Update Project
+    resource: Project
+    description: Renames or archives a project.
+    fields:
+      - {name: workspace, label: Workspace, type: select, required: true, options_from: {request: {method: GET, path: workspaces}, label: name, value: id}}
+      - {name: id, label: Project ID, required: true}
+      - {name: name, label: Name}
+      - {name: active, label: Active, type: boolean}
+      - {name: color, label: Color}
+    request: {method: PUT, path: "workspaces/{{fields.workspace}}/projects/{{fields.id}}", body: {name: "{{fields.name}}", active: "{{fields.active}}", color: "{{fields.color}}"}}
+  - name: Delete Project
+    resource: Project
+    description: Deletes a project.
+    fields:
+      - {name: workspace, label: Workspace, type: select, required: true, options_from: {request: {method: GET, path: workspaces}, label: name, value: id}}
+      - {name: id, label: Project ID, required: true}
+    request: {method: DELETE, path: "workspaces/{{fields.workspace}}/projects/{{fields.id}}"}
+  - name: Create Task
+    resource: Task
+    description: Adds a task to a project (paid plans).
+    fields:
+      - {name: workspace, label: Workspace, type: select, required: true, options_from: {request: {method: GET, path: workspaces}, label: name, value: id}}
+      - {name: project_id, label: Project ID, required: true}
+      - {name: name, label: Name, required: true}
+      - {name: estimated_seconds, label: Estimated seconds, type: number}
+    request: {method: POST, path: "workspaces/{{fields.workspace}}/projects/{{fields.project_id}}/tasks", body: {name: "{{fields.name}}", estimated_seconds: "{{fields.estimated_seconds}}", active: true}}
+  - name: List Tasks
+    resource: Task
+    description: Lists the tasks of a project.
+    fields:
+      - {name: workspace, label: Workspace, type: select, required: true, options_from: {request: {method: GET, path: workspaces}, label: name, value: id}}
+      - {name: project_id, label: Project ID, required: true}
+    request: {method: GET, path: "workspaces/{{fields.workspace}}/projects/{{fields.project_id}}/tasks"}
+  - name: Create Client
+    resource: Client
+    description: Adds a client.
+    fields:
+      - {name: workspace, label: Workspace, type: select, required: true, options_from: {request: {method: GET, path: workspaces}, label: name, value: id}}
+      - {name: name, label: Name, required: true}
+      - {name: notes, label: Notes}
+    request: {method: POST, path: "workspaces/{{fields.workspace}}/clients", body: {name: "{{fields.name}}", notes: "{{fields.notes}}", wid: "{{fields.workspace}}"}}
+  - name: List Clients
+    resource: Client
+    description: Lists the clients of a workspace.
+    fields:
+      - {name: workspace, label: Workspace, type: select, required: true, options_from: {request: {method: GET, path: workspaces}, label: name, value: id}}
+    request: {method: GET, path: "workspaces/{{fields.workspace}}/clients"}
+  - name: Create Tag
+    resource: Tag
+    description: Adds a tag.
+    fields:
+      - {name: workspace, label: Workspace, type: select, required: true, options_from: {request: {method: GET, path: workspaces}, label: name, value: id}}
+      - {name: name, label: Name, required: true}
+    request: {method: POST, path: "workspaces/{{fields.workspace}}/tags", body: {name: "{{fields.name}}", workspace_id: "{{fields.workspace}}"}}
+  - name: List Tags
+    resource: Tag
+    description: Lists the tags of a workspace.
+    fields:
+      - {name: workspace, label: Workspace, type: select, required: true, options_from: {request: {method: GET, path: workspaces}, label: name, value: id}}
+    request: {method: GET, path: "workspaces/{{fields.workspace}}/tags"}
+  - name: Get Me
+    resource: Account
+    description: Reads your user, with the default workspace.
+    request: {method: GET, path: me}
+
+i18n:
+  pt-BR:
+    description: "Inicie e pare timers, registre e altere lançamentos de horas e gerencie projetos, clientes, tarefas e tags no Toggl Track."
+    triggers:
+      New Time Entry: {name: "Novo lançamento", description: "Inicia o fluxo com lançamentos iniciados ou criados no último dia, verificando a cada 5 minutos."}
+    actions:
+      Start Timer: {name: "Iniciar timer", description: "Inicia um timer agora.", fields: {workspace: "Workspace", description: "Descrição", project_id: "ID do projeto", task_id: "ID da tarefa", tags: "Tags", billable: "Faturável"}}
+      Stop Timer: {name: "Parar timer", description: "Para um lançamento em andamento.", fields: {workspace: "Workspace", id: "ID do lançamento"}}
+      Get Current Timer: {name: "Ler timer atual", description: "Lê o lançamento em andamento, se houver."}
+      Add Time Entry: {name: "Lançar horas", description: "Registra tempo a partir de um início, por um número de segundos.", fields: {workspace: "Workspace", start: "Início", duration: "Segundos", description: "Descrição", project_id: "ID do projeto", tags: "Tags", billable: "Faturável"}}
+      Get Time Entry: {name: "Ler lançamento", description: "Lê um lançamento.", fields: {id: "ID do lançamento"}}
+      Update Time Entry: {name: "Alterar lançamento", description: "Muda a descrição, o projeto, as tags ou os horários de um lançamento.", fields: {workspace: "Workspace", id: "ID do lançamento", description: "Descrição", project_id: "ID do projeto", start: "Início", stop: "Fim", tags: "Tags", billable: "Faturável"}}
+      Delete Time Entry: {name: "Excluir lançamento", description: "Exclui um lançamento.", fields: {workspace: "Workspace", id: "ID do lançamento"}}
+      List Time Entries: {name: "Listar lançamentos", description: "Lista seus lançamentos entre duas datas.", fields: {start_date: "De", end_date: "Até"}}
+      Create Project: {name: "Criar projeto", description: "Cria um projeto, para um cliente se quiser.", fields: {workspace: "Workspace", name: "Nome", client_id: "ID do cliente", color: "Cor", is_private: "Privado", billable: "Faturável", estimated_hours: "Horas estimadas"}}
+      Get Project: {name: "Ler projeto", description: "Lê um projeto.", fields: {workspace: "Workspace", id: "ID do projeto"}}
+      List Projects: {name: "Listar projetos", description: "Lista os projetos de um workspace.", fields: {workspace: "Workspace", active: "Só ativos"}}
+      Update Project: {name: "Alterar projeto", description: "Renomeia ou arquiva um projeto.", fields: {workspace: "Workspace", id: "ID do projeto", name: "Nome", active: "Ativo", color: "Cor"}}
+      Delete Project: {name: "Excluir projeto", description: "Exclui um projeto.", fields: {workspace: "Workspace", id: "ID do projeto"}}
+      Create Task: {name: "Criar tarefa", description: "Adiciona uma tarefa a um projeto (planos pagos).", fields: {workspace: "Workspace", project_id: "ID do projeto", name: "Nome", estimated_seconds: "Segundos estimados"}}
+      List Tasks: {name: "Listar tarefas", description: "Lista as tarefas de um projeto.", fields: {workspace: "Workspace", project_id: "ID do projeto"}}
+      Create Client: {name: "Criar cliente", description: "Adiciona um cliente.", fields: {workspace: "Workspace", name: "Nome", notes: "Observações"}}
+      List Clients: {name: "Listar clientes", description: "Lista os clientes de um workspace.", fields: {workspace: "Workspace"}}
+      Create Tag: {name: "Criar tag", description: "Adiciona uma tag.", fields: {workspace: "Workspace", name: "Nome"}}
+      List Tags: {name: "Listar tags", description: "Lista as tags de um workspace.", fields: {workspace: "Workspace"}}
+      Get Me: {name: "Ler meu usuário", description: "Lê seu usuário, com o workspace padrão."}

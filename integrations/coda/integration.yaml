@@ -1,0 +1,191 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/heddlehq/Bobbin/main/priv/integration.schema.json
+#
+# Coda API v1 with a bearer token. Rows are read with column names and simple values;
+# inserting with key columns updates the rows that match instead. Writes are queued and
+# show up a few seconds later.
+id: coda
+name: Coda
+version: 1.0.0
+homepage: https://coda.io/developers/apis/v1
+description: Read, add, upsert, change and delete rows of Coda tables, push buttons, read formulas and controls, manage docs, and react to new rows.
+icon: hero-table-cells
+logo: |-
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><rect width="24" height="24" rx="5" fill="#FFFFFF"/><svg x="3.00" y="3.00" width="18.00" height="18.00" viewBox="0 0 24 24"><path d="M21.194 0H2.806A2.01 2.01 0 0 0 .8 2v20c0 1.1.903 2 2.006 2h18.388a2.01 2.01 0 0 0 2.006-2v-.933c-.033-1.2-.067-3.7-.067-4.834 0-.633-.468-1.166-1.07-1.166-.668 0-1.103.4-1.437.733-1.003.9-2.508 1.067-3.812.833-.601-.133-1.17-.3-1.638-.6-1.438-.833-2.374-2.4-2.374-4.066 0-1.667.936-3.2 2.374-4.067.502-.3 1.07-.467 1.638-.6 1.27-.233 2.809-.067 3.812.833.367.334.802.734 1.437.734.602 0 1.07-.534 1.07-1.167 0-1.1.034-3.633.067-4.833V2c0-1.1-.903-2-2.006-2Z"/></svg></svg>
+category: productivity
+base_url: https://coda.io/apis/v1/
+credential:
+  label: Coda
+  fields:
+    - {name: token, label: API token, secret: true, required: true, description: Account settings › API settings.}
+  auth:
+    type: bearer
+    token: "{{credential.token}}"
+errors:
+  message_path: message
+triggers:
+  - name: New Row
+    description: Starts the flow on new rows of a table, checking every 5 minutes.
+    fields:
+      - {name: doc, label: Doc, type: select, required: true, options_from: {request: {method: GET, path: docs}, path: items, label: name, value: id}}
+      - {name: table, label: Table, type: select, required: true, options_from: {request: {method: GET, path: "docs/{{fields.doc}}/tables"}, path: items, label: name, value: id}}
+    request: {method: GET, path: "docs/{{fields.doc}}/tables/{{fields.table}}/rows", query: {useColumnNames: "true", valueFormat: simple, sortBy: createdAt, limit: 100}}
+    output: {path: items}
+    poll: {every: 5, id: id}
+actions:
+  - name: List Rows
+    resource: Row
+    description: Lists the rows of a table, optionally where a column has a value, like Status:"Done".
+    fields:
+      - {name: doc, label: Doc, type: select, required: true, options_from: {request: {method: GET, path: docs}, path: items, label: name, value: id}}
+      - {name: table, label: Table, type: select, required: true, options_from: {request: {method: GET, path: "docs/{{fields.doc}}/tables"}, path: items, label: name, value: id}}
+      - {name: query, label: Filter, description: 'Column:value, like Status:"Done".'}
+      - {name: limit, label: Limit, type: number, default: 100}
+    request: {method: GET, path: "docs/{{fields.doc}}/tables/{{fields.table}}/rows", query: {query: "{{fields.query}}", limit: "{{fields.limit}}", useColumnNames: "true", valueFormat: simple}}
+    output: {path: items}
+  - name: Get Row
+    resource: Row
+    description: Reads a row by its ID or name.
+    fields:
+      - {name: doc, label: Doc, type: select, required: true, options_from: {request: {method: GET, path: docs}, path: items, label: name, value: id}}
+      - {name: table, label: Table, type: select, required: true, options_from: {request: {method: GET, path: "docs/{{fields.doc}}/tables"}, path: items, label: name, value: id}}
+      - {name: row, label: Row ID or name, required: true}
+    request: {method: GET, path: "docs/{{fields.doc}}/tables/{{fields.table}}/rows/{{fields.row}}", query: {useColumnNames: "true", valueFormat: simple}}
+  - name: Add Rows
+    resource: Row
+    description: Adds rows, or updates the ones whose key columns match.
+    fields:
+      - {name: doc, label: Doc, type: select, required: true, options_from: {request: {method: GET, path: docs}, path: items, label: name, value: id}}
+      - {name: table, label: Table, type: select, required: true, options_from: {request: {method: GET, path: "docs/{{fields.doc}}/tables"}, path: items, label: name, value: id}}
+      - {name: rows, label: Rows, type: json, required: true, default: '[{"cells": [{"column": "Name", "value": "Ana"}]}]', description: Each row with its cells by column name or ID.}
+      - {name: key_columns, label: Key columns, description: "Column names or IDs with commas, to update matching rows."}
+    request: {method: POST, path: "docs/{{fields.doc}}/tables/{{fields.table}}/rows", body: {rows: "{{fields.rows}}", keyColumns: {_each: "{{fields.key_columns}}", _value: "{{item}}"}}}
+  - name: Update Row
+    resource: Row
+    description: Changes cells of a row.
+    fields:
+      - {name: doc, label: Doc, type: select, required: true, options_from: {request: {method: GET, path: docs}, path: items, label: name, value: id}}
+      - {name: table, label: Table, type: select, required: true, options_from: {request: {method: GET, path: "docs/{{fields.doc}}/tables"}, path: items, label: name, value: id}}
+      - {name: row, label: Row ID or name, required: true}
+      - {name: cells, label: Cells, type: json, required: true, default: '[{"column": "Status", "value": "Done"}]'}
+    request: {method: PUT, path: "docs/{{fields.doc}}/tables/{{fields.table}}/rows/{{fields.row}}", body: {row: {cells: "{{fields.cells}}"}}}
+  - name: Delete Row
+    resource: Row
+    description: Deletes a row.
+    fields:
+      - {name: doc, label: Doc, type: select, required: true, options_from: {request: {method: GET, path: docs}, path: items, label: name, value: id}}
+      - {name: table, label: Table, type: select, required: true, options_from: {request: {method: GET, path: "docs/{{fields.doc}}/tables"}, path: items, label: name, value: id}}
+      - {name: row, label: Row ID or name, required: true}
+    request: {method: DELETE, path: "docs/{{fields.doc}}/tables/{{fields.table}}/rows/{{fields.row}}"}
+  - name: Delete Rows
+    resource: Row
+    description: Deletes several rows by ID.
+    fields:
+      - {name: doc, label: Doc, type: select, required: true, options_from: {request: {method: GET, path: docs}, path: items, label: name, value: id}}
+      - {name: table, label: Table, type: select, required: true, options_from: {request: {method: GET, path: "docs/{{fields.doc}}/tables"}, path: items, label: name, value: id}}
+      - {name: row_ids, label: Row IDs, required: true, description: With commas.}
+    request: {method: DELETE, path: "docs/{{fields.doc}}/tables/{{fields.table}}/rows", body: {rowIds: {_each: "{{fields.row_ids}}", _value: "{{item}}"}}}
+  - name: Push Button
+    resource: Row
+    description: Pushes the button in a column of a row.
+    fields:
+      - {name: doc, label: Doc, type: select, required: true, options_from: {request: {method: GET, path: docs}, path: items, label: name, value: id}}
+      - {name: table, label: Table, type: select, required: true, options_from: {request: {method: GET, path: "docs/{{fields.doc}}/tables"}, path: items, label: name, value: id}}
+      - {name: row, label: Row ID or name, required: true}
+      - {name: column, label: Button column, required: true}
+    request: {method: POST, path: "docs/{{fields.doc}}/tables/{{fields.table}}/rows/{{fields.row}}/buttons/{{fields.column}}"}
+  - name: List Tables
+    resource: Table
+    description: Lists the tables and views of a doc.
+    fields:
+      - {name: doc, label: Doc, type: select, required: true, options_from: {request: {method: GET, path: docs}, path: items, label: name, value: id}}
+    request: {method: GET, path: "docs/{{fields.doc}}/tables"}
+    output: {path: items}
+  - name: List Columns
+    resource: Table
+    description: Lists the columns of a table.
+    fields:
+      - {name: doc, label: Doc, type: select, required: true, options_from: {request: {method: GET, path: docs}, path: items, label: name, value: id}}
+      - {name: table, label: Table, type: select, required: true, options_from: {request: {method: GET, path: "docs/{{fields.doc}}/tables"}, path: items, label: name, value: id}}
+    request: {method: GET, path: "docs/{{fields.doc}}/tables/{{fields.table}}/columns"}
+    output: {path: items}
+  - name: List Formulas
+    resource: Formula
+    description: Lists the named formulas of a doc.
+    fields:
+      - {name: doc, label: Doc, type: select, required: true, options_from: {request: {method: GET, path: docs}, path: items, label: name, value: id}}
+    request: {method: GET, path: "docs/{{fields.doc}}/formulas"}
+    output: {path: items}
+  - name: Get Formula
+    resource: Formula
+    description: Reads the value of a named formula.
+    fields:
+      - {name: doc, label: Doc, type: select, required: true, options_from: {request: {method: GET, path: docs}, path: items, label: name, value: id}}
+      - {name: formula, label: Formula ID or name, required: true}
+    request: {method: GET, path: "docs/{{fields.doc}}/formulas/{{fields.formula}}"}
+  - name: List Controls
+    resource: Control
+    description: Lists the controls of a doc, like sliders and pickers.
+    fields:
+      - {name: doc, label: Doc, type: select, required: true, options_from: {request: {method: GET, path: docs}, path: items, label: name, value: id}}
+    request: {method: GET, path: "docs/{{fields.doc}}/controls"}
+    output: {path: items}
+  - name: Get Control
+    resource: Control
+    description: Reads the value of a control.
+    fields:
+      - {name: doc, label: Doc, type: select, required: true, options_from: {request: {method: GET, path: docs}, path: items, label: name, value: id}}
+      - {name: control, label: Control ID or name, required: true}
+    request: {method: GET, path: "docs/{{fields.doc}}/controls/{{fields.control}}"}
+  - name: List Docs
+    resource: Doc
+    description: Lists the docs you can open.
+    fields:
+      - {name: query, label: Search}
+      - {name: is_owner, label: Mine only, type: boolean}
+    request: {method: GET, path: docs, query: {query: "{{fields.query}}", isOwner: "{{fields.is_owner}}"}}
+    output: {path: items}
+  - name: Create Doc
+    resource: Doc
+    description: Makes a doc, empty or as a copy of another.
+    fields:
+      - {name: title, label: Title, required: true}
+      - {name: source_doc, label: Copy of doc ID}
+      - {name: folder_id, label: Folder ID}
+    request: {method: POST, path: docs, body: {title: "{{fields.title}}", sourceDoc: "{{fields.source_doc}}", folderId: "{{fields.folder_id}}"}}
+  - name: Delete Doc
+    resource: Doc
+    description: Deletes a doc.
+    fields:
+      - {name: doc, label: Doc, type: select, required: true, options_from: {request: {method: GET, path: docs}, path: items, label: name, value: id}}
+    request: {method: DELETE, path: "docs/{{fields.doc}}"}
+  - name: List Pages
+    resource: Doc
+    description: Lists the pages of a doc.
+    fields:
+      - {name: doc, label: Doc, type: select, required: true, options_from: {request: {method: GET, path: docs}, path: items, label: name, value: id}}
+    request: {method: GET, path: "docs/{{fields.doc}}/pages"}
+    output: {path: items}
+
+i18n:
+  pt-BR:
+    description: "Leia, adicione, faça upsert, altere e exclua linhas de tabelas do Coda, aperte botões, leia fórmulas e controles, gerencie docs e reaja a novas linhas."
+    triggers:
+      New Row: {name: "Nova linha", description: "Inicia o fluxo com novas linhas de uma tabela, verificando a cada 5 minutos.", fields: {doc: "Doc", table: "Tabela"}}
+    actions:
+      List Rows: {name: "Listar linhas", description: "Lista as linhas de uma tabela, filtrando por valor de coluna se quiser, como Status:\"Done\".", fields: {doc: "Doc", table: "Tabela", query: "Filtro", limit: "Limite"}}
+      Get Row: {name: "Ler linha", description: "Lê uma linha pelo ID ou nome.", fields: {doc: "Doc", table: "Tabela", row: "ID ou nome da linha"}}
+      Add Rows: {name: "Adicionar linhas", description: "Adiciona linhas, ou atualiza as que batem nas colunas-chave.", fields: {doc: "Doc", table: "Tabela", rows: "Linhas", key_columns: "Colunas-chave"}}
+      Update Row: {name: "Alterar linha", description: "Muda células de uma linha.", fields: {doc: "Doc", table: "Tabela", row: "ID ou nome da linha", cells: "Células"}}
+      Delete Row: {name: "Excluir linha", description: "Exclui uma linha.", fields: {doc: "Doc", table: "Tabela", row: "ID ou nome da linha"}}
+      Delete Rows: {name: "Excluir linhas", description: "Exclui várias linhas pelo ID.", fields: {doc: "Doc", table: "Tabela", row_ids: "IDs das linhas"}}
+      Push Button: {name: "Apertar botão", description: "Aperta o botão numa coluna de uma linha.", fields: {doc: "Doc", table: "Tabela", row: "ID ou nome da linha", column: "Coluna do botão"}}
+      List Tables: {name: "Listar tabelas", description: "Lista as tabelas e visões de um doc.", fields: {doc: "Doc"}}
+      List Columns: {name: "Listar colunas", description: "Lista as colunas de uma tabela.", fields: {doc: "Doc", table: "Tabela"}}
+      List Formulas: {name: "Listar fórmulas", description: "Lista as fórmulas nomeadas de um doc.", fields: {doc: "Doc"}}
+      Get Formula: {name: "Ler fórmula", description: "Lê o valor de uma fórmula nomeada.", fields: {doc: "Doc", formula: "ID ou nome da fórmula"}}
+      List Controls: {name: "Listar controles", description: "Lista os controles de um doc, como sliders e seletores.", fields: {doc: "Doc"}}
+      Get Control: {name: "Ler controle", description: "Lê o valor de um controle.", fields: {doc: "Doc", control: "ID ou nome do controle"}}
+      List Docs: {name: "Listar docs", description: "Lista os docs que você pode abrir.", fields: {query: "Busca", is_owner: "Só meus"}}
+      Create Doc: {name: "Criar doc", description: "Cria um doc, vazio ou como cópia de outro.", fields: {title: "Título", source_doc: "Cópia do doc (ID)", folder_id: "ID da pasta"}}
+      Delete Doc: {name: "Excluir doc", description: "Exclui um doc.", fields: {doc: "Doc"}}
+      List Pages: {name: "Listar páginas", description: "Lista as páginas de um doc.", fields: {doc: "Doc"}}
