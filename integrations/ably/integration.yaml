@@ -1,0 +1,78 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/heddlehq/Bobbin/main/priv/integration.schema.json
+#
+# Ably REST API with an API key as basic auth.
+id: ably
+name: Ably
+version: 1.0.0
+homepage: https://ably.com/docs/api/rest-api
+description: Publish messages to channels, read channel history, presence and status, list active channels and read stats in Ably.
+icon: hero-signal
+logo: |-
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><rect width="24" height="24" rx="5" fill="#FFFFFF"/><svg x="3.00" y="3.00" width="18.00" height="18.00" viewBox="0 0 64 64"><defs id="defs11" /><sodipodi:namedview id="namedview9" pagecolor="#ffffff" bordercolor="#666666" borderopacity="1.0" inkscape:pageshadow="2" inkscape:pageopacity="0.0" inkscape:pagecheckerboard="0" showgrid="false" inkscape:zoom="12.21875" inkscape:cx="31.959079" inkscape:cy="31.959079" inkscape:window-width="1850" inkscape:window-height="1016" inkscape:window-x="0" inkscape:window-y="0" inkscape:window-maximized="1" inkscape:current-layer="Layer_1" /> <style type="text/css" id="style2"> .st0{fill:#ED760A;} .st1{fill:#F9A01B;} </style> <g id="g6"> <path id="symbol-ring" class="st0" d="M 27.1,18.6 C 14.6,18.6 4.4,28.8 4.4,41.3 4.4,53.8 14.6,64 27.1,64 39.6,64 49.8,53.8 49.8,41.3 49.8,28.8 39.7,18.6 27.1,18.6 Z m 0,32.8 C 21.5,51.4 17,46.9 17,41.3 c 0,-5.6 4.5,-10.1 10.1,-10.1 5.6,0 10.1,4.5 10.1,10.1 0,5.6 -4.5,10.1 -10.1,10.1 z" /> <path id="symbol-curve" class="st1" d="M 18.3,16.9 C 18,17 17.7,17 17.4,17.1 c -1,0 -1.9,-0.6 -2.3,-1.5 l -4,-8.7 V 7 C 10.9,6.7 10.8,6.3 10.8,5.9 10.8,4.9 11.4,4.1 12.2,3.6 16.8,1.2 21.9,0 27.1,0 45,0 59.6,14.5 59.6,32.5 59.6,42 55.5,50.6 48.9,56.6 v 0 c -0.1,0.1 -0.1,0.1 -0.2,0.1 -0.2,0 -0.3,-0.1 -0.3,-0.3 0,-0.1 0,-0.2 0.1,-0.2 3,-4.3 4.6,-9.5 4.6,-14.8 0,-14.3 -11.6,-26 -26,-26 -3,-0.1 -6,0.5 -8.8,1.5" /> </g></svg></svg>
+category: messaging
+base_url: https://rest.ably.io/
+credential:
+  label: Ably
+  fields:
+    - {name: key_name, label: Key name, required: true, description: "The part of the API key before the colon, like xVLyHw.A-pwh7w."}
+    - {name: key_secret, label: Key secret, secret: true, required: true, description: The part after the colon.}
+  auth:
+    type: basic
+    username: "{{credential.key_name}}"
+    password: "{{credential.key_secret}}"
+  test: {method: GET, path: channels, query: {limit: 1}}
+errors:
+  message_path: error.message
+actions:
+  - name: Publish Message
+    resource: Message
+    description: Publishes a message to a channel.
+    fields:
+      - {name: channel, label: Channel, required: true}
+      - {name: name, label: Event name}
+      - {name: data, label: Data, type: json, required: true}
+    request: {method: POST, path: "channels/{{fields.channel}}/messages", body: {name: "{{fields.name}}", data: "{{fields.data}}"}}
+  - name: Get History
+    resource: Message
+    description: Reads the latest messages of a channel.
+    fields:
+      - {name: channel, label: Channel, required: true}
+      - {name: limit, label: Limit, type: number, default: 100}
+    request: {method: GET, path: "channels/{{fields.channel}}/messages", query: {limit: "{{fields.limit}}", direction: backwards}}
+  - name: Get Presence
+    resource: Channel
+    description: Lists the clients present on a channel.
+    fields:
+      - {name: channel, label: Channel, required: true}
+    request: {method: GET, path: "channels/{{fields.channel}}/presence"}
+  - name: Get Channel Status
+    resource: Channel
+    description: Reads whether a channel is active and its occupancy.
+    fields:
+      - {name: channel, label: Channel, required: true}
+    request: {method: GET, path: "channels/{{fields.channel}}"}
+  - name: List Channels
+    resource: Channel
+    description: Lists active channels, optionally by prefix.
+    fields:
+      - {name: prefix, label: Prefix}
+      - {name: limit, label: Limit, type: number, default: 100}
+    request: {method: GET, path: channels, query: {prefix: "{{fields.prefix}}", limit: "{{fields.limit}}", by: id}}
+  - name: Get Stats
+    resource: Stats
+    description: Reads the app's usage stats.
+    fields:
+      - {name: unit, label: Unit, type: select, default: hour, options: [minute, hour, day, month]}
+      - {name: limit, label: Limit, type: number, default: 24}
+    request: {method: GET, path: stats, query: {unit: "{{fields.unit}}", limit: "{{fields.limit}}"}}
+
+i18n:
+  pt-BR:
+    description: "Publique mensagens em canais, leia histórico, presença e status de canais, liste canais ativos e leia estatísticas no Ably."
+    actions:
+      Publish Message: {name: "Publicar mensagem", description: "Publica uma mensagem num canal.", fields: {channel: "Canal", name: "Nome do evento", data: "Dados"}}
+      Get History: {name: "Ler histórico", description: "Lê as últimas mensagens de um canal.", fields: {channel: "Canal", limit: "Limite"}}
+      Get Presence: {name: "Ler presença", description: "Lista os clientes presentes num canal.", fields: {channel: "Canal"}}
+      Get Channel Status: {name: "Ler status do canal", description: "Lê se um canal está ativo e a ocupação.", fields: {channel: "Canal"}}
+      List Channels: {name: "Listar canais", description: "Lista canais ativos, opcionalmente por prefixo.", fields: {prefix: "Prefixo", limit: "Limite"}}
+      Get Stats: {name: "Ler estatísticas", description: "Lê as estatísticas de uso do app.", fields: {unit: "Unidade", limit: "Limite"}}

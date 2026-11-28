@@ -1,0 +1,80 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/heddlehq/Bobbin/main/priv/integration.schema.json
+#
+# Docker Hub API v2, logging in with a username and access token.
+id: docker_hub
+name: Docker Hub
+version: 1.0.0
+homepage: https://docs.docker.com/reference/api/hub/latest/
+description: List and read repositories, list, read and delete tags in Docker Hub.
+icon: hero-cube
+logo: |-
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><rect width="24" height="24" rx="5" fill="#FFFFFF"/><svg x="3.00" y="3.00" width="18.00" height="18.00" viewBox="0 0 24 24" fill="#2496ED"><title>Docker</title><path d="M13.983 11.078h2.119a.186.186 0 00.186-.185V9.006a.186.186 0 00-.186-.186h-2.119a.185.185 0 00-.185.185v1.888c0 .102.083.185.185.185m-2.954-5.43h2.118a.186.186 0 00.186-.186V3.574a.186.186 0 00-.186-.185h-2.118a.185.185 0 00-.185.185v1.888c0 .102.082.185.185.185m0 2.716h2.118a.187.187 0 00.186-.186V6.29a.186.186 0 00-.186-.185h-2.118a.185.185 0 00-.185.185v1.887c0 .102.082.185.185.186m-2.93 0h2.12a.186.186 0 00.184-.186V6.29a.185.185 0 00-.185-.185H8.1a.185.185 0 00-.185.185v1.887c0 .102.083.185.185.186m-2.964 0h2.119a.186.186 0 00.185-.186V6.29a.185.185 0 00-.185-.185H5.136a.186.186 0 00-.186.185v1.887c0 .102.084.185.186.186m5.893 2.715h2.118a.186.186 0 00.186-.185V9.006a.186.186 0 00-.186-.186h-2.118a.185.185 0 00-.185.185v1.888c0 .102.082.185.185.185m-2.93 0h2.12a.185.185 0 00.184-.185V9.006a.185.185 0 00-.184-.186h-2.12a.185.185 0 00-.184.185v1.888c0 .102.083.185.185.185m-2.964 0h2.119a.185.185 0 00.185-.185V9.006a.185.185 0 00-.184-.186h-2.12a.186.186 0 00-.186.186v1.887c0 .102.084.185.186.185m-2.92 0h2.12a.185.185 0 00.184-.185V9.006a.185.185 0 00-.184-.186h-2.12a.185.185 0 00-.184.185v1.888c0 .102.082.185.185.185M23.763 9.89c-.065-.051-.672-.51-1.954-.51-.338.001-.676.03-1.01.087-.248-1.7-1.653-2.53-1.716-2.566l-.344-.199-.226.327c-.284.438-.49.922-.612 1.43-.23.97-.09 1.882.403 2.661-.595.332-1.55.413-1.744.42H.751a.751.751 0 00-.75.748 11.376 11.376 0 00.692 4.062c.545 1.428 1.355 2.48 2.41 3.124 1.18.723 3.1 1.137 5.275 1.137.983.003 1.963-.086 2.93-.266a12.248 12.248 0 003.823-1.389c.98-.567 1.86-1.288 2.61-2.136 1.252-1.418 1.998-2.997 2.553-4.4h.221c1.372 0 2.215-.549 2.68-1.009.309-.293.55-.65.707-1.046l.098-.288Z"/></svg></svg>
+category: devops
+base_url: https://hub.docker.com/v2/
+credential:
+  label: Docker Hub
+  fields:
+    - {name: username, label: Username, required: true}
+    - {name: token, label: Personal access token, secret: true, required: true, description: Account settings › Personal access tokens.}
+  auth:
+    type: login
+    request:
+      method: POST
+      path: users/login
+      body: {username: "{{credential.username}}", password: "{{credential.token}}"}
+    token_path: token
+    apply: {type: bearer, token: "{{auth.token}}"}
+  test: {method: GET, path: "namespaces/{{credential.username}}/repositories", query: {page_size: 1}}
+errors:
+  message_path: message
+actions:
+  - name: List Repositories
+    resource: Repository
+    description: Lists the repositories of a user or organization.
+    fields:
+      - {name: namespace, label: Namespace, required: true}
+      - {name: limit, label: Limit, type: number, default: 50}
+    request: {method: GET, path: "namespaces/{{fields.namespace}}/repositories", query: {page_size: "{{fields.limit}}", ordering: last_updated}}
+    output: {path: results}
+  - name: Get Repository
+    resource: Repository
+    description: Reads a repository with its pull count and description.
+    fields:
+      - {name: namespace, label: Namespace, required: true}
+      - {name: repository, label: Repository, required: true}
+    request: {method: GET, path: "namespaces/{{fields.namespace}}/repositories/{{fields.repository}}"}
+  - name: List Tags
+    resource: Tag
+    description: Lists the tags of a repository, newest first.
+    fields:
+      - {name: namespace, label: Namespace, required: true}
+      - {name: repository, label: Repository, required: true}
+      - {name: limit, label: Limit, type: number, default: 50}
+    request: {method: GET, path: "namespaces/{{fields.namespace}}/repositories/{{fields.repository}}/tags", query: {page_size: "{{fields.limit}}", ordering: last_updated}}
+    output: {path: results}
+  - name: Get Tag
+    resource: Tag
+    description: Reads a tag with its images and digests.
+    fields:
+      - {name: namespace, label: Namespace, required: true}
+      - {name: repository, label: Repository, required: true}
+      - {name: tag, label: Tag, required: true}
+    request: {method: GET, path: "namespaces/{{fields.namespace}}/repositories/{{fields.repository}}/tags/{{fields.tag}}"}
+  - name: Delete Tag
+    resource: Tag
+    description: Deletes a tag.
+    fields:
+      - {name: namespace, label: Namespace, required: true}
+      - {name: repository, label: Repository, required: true}
+      - {name: tag, label: Tag, required: true}
+    request: {method: DELETE, path: "repositories/{{fields.namespace}}/{{fields.repository}}/tags/{{fields.tag}}/"}
+
+i18n:
+  pt-BR:
+    description: "Liste e leia repositórios, e liste, leia e exclua tags no Docker Hub."
+    actions:
+      List Repositories: {name: "Listar repositórios", description: "Lista os repositórios de um usuário ou organização.", fields: {namespace: "Namespace", limit: "Limite"}}
+      Get Repository: {name: "Ler repositório", description: "Lê um repositório com o número de pulls e a descrição.", fields: {namespace: "Namespace", repository: "Repositório"}}
+      List Tags: {name: "Listar tags", description: "Lista as tags de um repositório, das mais novas para as mais antigas.", fields: {namespace: "Namespace", repository: "Repositório", limit: "Limite"}}
+      Get Tag: {name: "Ler tag", description: "Lê uma tag com imagens e digests.", fields: {namespace: "Namespace", repository: "Repositório", tag: "Tag"}}
+      Delete Tag: {name: "Excluir tag", description: "Exclui uma tag.", fields: {namespace: "Namespace", repository: "Repositório", tag: "Tag"}}

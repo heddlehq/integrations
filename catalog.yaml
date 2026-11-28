@@ -350,7 +350,7 @@ integrations:
   - {id: circleci, name: CircleCI, category: devops, phase: 3, origin: n8n, auth: header, n8n: CircleCi, kind: manifest, status: draft}
   - {id: cloudflare, name: Cloudflare, category: devops, phase: 3, origin: n8n, auth: bearer, n8n: Cloudflare, kind: manifest, status: draft}
   - {id: digitalocean, name: DigitalOcean, category: devops, phase: 3, origin: extra, auth: bearer, kind: manifest, status: draft}
-  - {id: docker_hub, name: Docker Hub, category: devops, phase: 3, origin: extra, auth: bearer, kind: manifest, status: planned}
+  - {id: docker_hub, name: Docker Hub, category: devops, phase: 3, origin: extra, auth: bearer, kind: manifest, status: draft}
   - {id: fly_io, name: Fly.io, category: devops, phase: 3, origin: extra, auth: bearer, kind: manifest, status: draft}
   - {id: heroku, name: Heroku, category: devops, phase: 3, origin: extra, auth: bearer, kind: manifest, status: draft}
   - {id: jenkins, name: Jenkins, category: devops, phase: 3, origin: n8n, auth: basic, n8n: Jenkins, host: true, kind: manifest, status: draft}
@@ -436,7 +436,7 @@ integrations:
   - {id: gusto, name: Gusto, category: hr, phase: 3, origin: extra, auth: oauth2, kind: manifest, status: draft}
   - {id: hibob, name: HiBob, category: hr, phase: 3, origin: extra, auth: basic, kind: manifest, status: draft}
   - {id: lattice, name: Lattice, category: hr, phase: 3, origin: extra, auth: bearer, kind: manifest, status: planned}
-  - {id: lever, name: Lever, category: hr, phase: 3, origin: extra, auth: basic, kind: manifest, status: planned}
+  - {id: lever, name: Lever, category: hr, phase: 3, origin: extra, auth: basic, kind: manifest, status: draft}
   - {id: personio, name: Personio, category: hr, phase: 3, origin: extra, auth: oauth2_cc, kind: manifest, status: draft}
   - {id: workable, name: Workable, category: hr, phase: 3, origin: n8n, auth: bearer, n8n: Workable, host: true, kind: manifest, status: draft}
   - {id: workday, name: Workday, category: hr, phase: 3, origin: extra, auth: oauth2, host: true, kind: manifest, status: planned}
@@ -491,13 +491,13 @@ integrations:
   - {id: twitch, name: Twitch, category: media, phase: 3, origin: extra, auth: oauth2_cc, kind: manifest, status: draft}
   - {id: vimeo, name: Vimeo, category: media, phase: 3, origin: extra, auth: bearer, kind: manifest, status: draft}
   - {id: wistia, name: Wistia, category: media, phase: 3, origin: extra, auth: bearer, kind: manifest, status: draft}
-  - {id: ably, name: Ably, category: messaging, phase: 3, origin: extra, auth: basic, kind: manifest, status: planned}
+  - {id: ably, name: Ably, category: messaging, phase: 3, origin: extra, auth: basic, kind: manifest, status: draft}
   - {id: amqp, name: AMQP 1.0, category: messaging, phase: 3, origin: n8n, auth: basic, n8n: Amqp, kind: package, lib: {name: amqp10_client, version: 4.3.7, released: 2026-10-25}, status: planned}
   - {id: aws_sns, name: AWS SNS, category: messaging, phase: 3, origin: n8n, auth: aws, n8n: Aws, kind: manifest, status: draft}
   - {id: aws_sqs, name: AWS SQS, category: messaging, phase: 3, origin: n8n, auth: aws, n8n: Aws/SQS, kind: manifest, status: draft}
   - {id: bird, name: Bird (MessageBird), category: messaging, phase: 3, origin: n8n, auth: header, n8n: MessageBird, kind: manifest, status: planned}
   - {id: clicksend, name: ClickSend, category: messaging, phase: 3, origin: extra, auth: basic, kind: manifest, status: planned}
-  - {id: expo_push, name: Expo Push, category: messaging, phase: 3, origin: extra, auth: bearer, kind: manifest, status: planned}
+  - {id: expo_push, name: Expo Push, category: messaging, phase: 3, origin: extra, auth: bearer, kind: manifest, status: draft}
   - {id: firebase_cloud_messaging, name: Firebase Cloud Messaging, category: messaging, phase: 3, origin: extra, auth: oauth2, kind: package, lib: {name: pigeon, version: 2.1.0, released: 2026-09-08}, status: planned}
   - {id: google_pubsub, name: Google Cloud Pub/Sub, category: messaging, phase: 3, origin: extra, auth: oauth2, kind: manifest, status: draft}
   - {id: gotify, name: Gotify, category: messaging, phase: 3, origin: n8n, auth: header, n8n: Gotify, host: true, kind: manifest, status: planned}
@@ -563,7 +563,7 @@ integrations:
   - {id: wrike, name: Wrike, category: project, phase: 3, origin: extra, auth: oauth2, kind: manifest, status: draft}
   - {id: youtrack, name: YouTrack, category: project, phase: 3, origin: extra, auth: bearer, host: true, kind: manifest, status: draft}
   - {id: zoho_projects, name: Zoho Projects, category: project, phase: 3, origin: extra, auth: oauth2, host: true, kind: manifest, status: planned}
-  - {id: gong, name: Gong, category: sales, phase: 3, origin: n8n, auth: basic, n8n: Gong, kind: manifest, status: planned}
+  - {id: gong, name: Gong, category: sales, phase: 3, origin: n8n, auth: basic, n8n: Gong, kind: manifest, status: draft}
   - {id: outreach, name: Outreach, category: sales, phase: 3, origin: extra, auth: oauth2, kind: manifest, status: planned}
   - {id: salesloft, name: Salesloft, category: sales, phase: 3, origin: extra, auth: oauth2, kind: manifest, status: planned}
   - {id: acuity_scheduling, name: Acuity Scheduling, category: scheduling, phase: 3, origin: n8n, auth: basic, n8n: AcuityScheduling, kind: manifest, status: planned}
