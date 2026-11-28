@@ -1,0 +1,101 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/heddlehq/Bobbin/main/priv/integration.schema.json
+#
+# Adyen Checkout API v71 with an API key: payment links, payment methods,
+# captures, refunds and cancels.
+id: adyen
+name: Adyen
+version: 1.0.0
+homepage: https://docs.adyen.com/api-explorer/Checkout/71/overview
+description: Create, read and expire payment links, list payment methods and capture, refund or cancel payments on Adyen.
+icon: hero-credit-card
+logo: |-
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><rect width="24" height="24" rx="5" fill="#FFFFFF"/><svg x="3.00" y="3.00" width="18.00" height="18.00" viewBox="0 0 24 24" fill="#0ABF53"><title>Adyen</title><path d="M11.64703 9.88245v2.93377c0 .13405.10867.24271.24272.24271h.46316V9.88245h1.76474v5.1503c0 .46916-.38033.8495-.8495.8495H9.94303v-1.23507h2.40991v-.52942h-1.62108c-.46917 0-.8495-.38033-.8495-.8495V9.88245h1.76467Zm-8.26124.00001c.46917 0 .8495.38034.8495.8495v3.3858H.8495c-.46916 0-.8495-.38033-.8495-.8495v-.94805c0-.46917.38034-.8495.8495-.8495h.91521v1.3455c0 .13406.10867.24272.24272.24272h.46316V11.184c0-.13405-.10867-.24271-.24272-.24271l-2.16719-.00002V9.88246Zm5.79068-1.76471v6.00001H5.79068c-.46917 0-.8495-.38033-.8495-.8495v-2.53631c0-.46917.38033-.8495.8495-.8495h.91515v2.93377c0 .13405.10867.24271.24272.24271h.46316l.00005-4.94118h1.76471Zm9.03286 1.76471a.8495.8495 0 0 1 .8495.8495v.94805c0 .46917-.38033.8495-.8495.8495h-.9152v-1.3455c0-.13404-.10868-.2427-.24272-.2427h-.46317v1.8749c0 .13406.10867.24272.24272.24272h2.16719v1.05883h-3.32511c-.46917 0-.8495-.38033-.8495-.8495v-3.3858Zm4.94117 0c.46916 0 .8495.38034.8495.8495v3.3858h-1.7647V11.184c-.0004-.13388-.10884-.24232-.24272-.24272h-.46316v3.1765H19.7647V9.88245Z"/></svg></svg>
+category: payments
+base_url: "{{credential.url}}/"
+credential:
+  label: Adyen
+  fields:
+    - {name: url, label: Checkout URL, required: true, default: "https://checkout-test.adyen.com/v71", description: "Test by default. Live is like https://PREFIX-checkout-live.adyenpayments.com/checkout/v71."}
+    - {name: merchant_account, label: Merchant account, required: true}
+    - {name: token, label: API key, secret: true, required: true, description: "Developers › API credentials."}
+  auth:
+    type: header
+    name: X-API-Key
+    value: "{{credential.token}}"
+errors:
+  message_path: message
+actions:
+  - name: Create Payment Link
+    resource: Payment Link
+    description: Creates a link where the customer pays.
+    fields:
+      - {name: value, label: Amount in cents, type: number, required: true}
+      - {name: currency, label: Currency, default: BRL}
+      - {name: reference, label: Reference, required: true}
+      - {name: description, label: Description}
+      - {name: shopperEmail, label: Customer email}
+      - {name: countryCode, label: Country, default: BR}
+    request: {method: POST, path: paymentLinks, body: {amount: {value: "{{fields.value}}", currency: "{{fields.currency}}"}, reference: "{{fields.reference}}", description: "{{fields.description}}", shopperEmail: "{{fields.shopperEmail}}", countryCode: "{{fields.countryCode}}", merchantAccount: "{{credential.merchant_account}}"}}
+  - name: Get Payment Link
+    resource: Payment Link
+    description: Reads a payment link and its status.
+    fields:
+      - {name: id, label: Link ID, required: true}
+    request: {method: GET, path: "paymentLinks/{{fields.id}}"}
+  - name: Expire Payment Link
+    resource: Payment Link
+    description: Stops a payment link from taking payments.
+    fields:
+      - {name: id, label: Link ID, required: true}
+    request: {method: PATCH, path: "paymentLinks/{{fields.id}}", body: {status: expired}}
+  - name: List Payment Methods
+    resource: Payment
+    description: Lists the payment methods available for an amount.
+    fields:
+      - {name: value, label: Amount in cents, type: number, required: true}
+      - {name: currency, label: Currency, default: BRL}
+      - {name: countryCode, label: Country, default: BR}
+    request: {method: POST, path: paymentMethods, body: {amount: {value: "{{fields.value}}", currency: "{{fields.currency}}"}, countryCode: "{{fields.countryCode}}", merchantAccount: "{{credential.merchant_account}}"}}
+    output: {path: paymentMethods}
+  - name: Capture Payment
+    resource: Payment
+    description: Captures an authorized payment.
+    fields:
+      - {name: psp_reference, label: PSP reference, required: true}
+      - {name: value, label: Amount in cents, type: number, required: true}
+      - {name: currency, label: Currency, default: BRL}
+    request: {method: POST, path: "payments/{{fields.psp_reference}}/captures", body: {amount: {value: "{{fields.value}}", currency: "{{fields.currency}}"}, merchantAccount: "{{credential.merchant_account}}"}}
+  - name: Refund Payment
+    resource: Payment
+    description: Refunds a captured payment, fully or partly.
+    fields:
+      - {name: psp_reference, label: PSP reference, required: true}
+      - {name: value, label: Amount in cents, type: number, required: true}
+      - {name: currency, label: Currency, default: BRL}
+      - {name: reference, label: Refund reference}
+    request: {method: POST, path: "payments/{{fields.psp_reference}}/refunds", body: {amount: {value: "{{fields.value}}", currency: "{{fields.currency}}"}, reference: "{{fields.reference}}", merchantAccount: "{{credential.merchant_account}}"}}
+  - name: Cancel Payment
+    resource: Payment
+    description: Cancels an authorized payment that is not captured.
+    fields:
+      - {name: psp_reference, label: PSP reference, required: true}
+    request: {method: POST, path: "payments/{{fields.psp_reference}}/cancels", body: {merchantAccount: "{{credential.merchant_account}}"}}
+  - name: Reverse Payment
+    resource: Payment
+    description: Refunds or cancels a payment, whichever applies.
+    fields:
+      - {name: psp_reference, label: PSP reference, required: true}
+    request: {method: POST, path: "payments/{{fields.psp_reference}}/reversals", body: {merchantAccount: "{{credential.merchant_account}}"}}
+
+i18n:
+  pt-BR:
+    description: "Crie, leia e expire links de pagamento, liste meios de pagamento e capture, estorne ou cancele pagamentos na Adyen."
+    actions:
+      Create Payment Link: {name: "Criar link de pagamento", description: "Cria um link onde o cliente paga.", fields: {value: "Valor em centavos", currency: "Moeda", reference: "Referência", description: "Descrição", shopperEmail: "E-mail do cliente", countryCode: "País"}}
+      Get Payment Link: {name: "Buscar link de pagamento", description: "Lê um link e o status dele.", fields: {id: "ID do link"}}
+      Expire Payment Link: {name: "Expirar link", description: "Impede o link de receber pagamentos.", fields: {id: "ID do link"}}
+      List Payment Methods: {name: "Meios de pagamento", description: "Lista os meios de pagamento disponíveis para um valor.", fields: {value: "Valor em centavos", currency: "Moeda", countryCode: "País"}}
+      Capture Payment: {name: "Capturar pagamento", description: "Captura um pagamento autorizado.", fields: {psp_reference: "Referência PSP", value: "Valor em centavos", currency: "Moeda"}}
+      Refund Payment: {name: "Estornar pagamento", description: "Estorna um pagamento capturado, total ou parcial.", fields: {psp_reference: "Referência PSP", value: "Valor em centavos", currency: "Moeda", reference: "Referência do estorno"}}
+      Cancel Payment: {name: "Cancelar pagamento", description: "Cancela um pagamento autorizado e não capturado.", fields: {psp_reference: "Referência PSP"}}
+      Reverse Payment: {name: "Reverter pagamento", description: "Estorna ou cancela, o que couber.", fields: {psp_reference: "Referência PSP"}}

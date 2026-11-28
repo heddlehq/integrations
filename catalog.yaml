@@ -427,7 +427,7 @@ integrations:
   - {id: surveymonkey, name: SurveyMonkey, category: forms, phase: 3, origin: n8n, auth: oauth2, n8n: SurveyMonkey, kind: manifest, status: draft}
   - {id: tally, name: Tally, category: forms, phase: 3, origin: extra, auth: bearer, kind: manifest, status: planned}
   - {id: wufoo, name: Wufoo, category: forms, phase: 3, origin: n8n, auth: basic, n8n: Wufoo, host: true, kind: manifest, status: planned}
-  - {id: fitbit, name: Fitbit, category: health, phase: 3, origin: extra, auth: oauth2, kind: manifest, status: planned}
+  - {id: fitbit, name: Fitbit, category: health, phase: 3, origin: extra, auth: oauth2, kind: manifest, status: draft}
   - {id: oura, name: Oura, category: health, phase: 3, origin: n8n, auth: bearer, n8n: Oura, kind: manifest, status: planned}
   - {id: strava, name: Strava, category: health, phase: 3, origin: n8n, auth: oauth2, n8n: Strava, kind: manifest, status: draft}
   - {id: bamboohr, name: BambooHR, category: hr, phase: 3, origin: n8n, auth: basic, n8n: BambooHr, host: true, kind: manifest, status: planned}
@@ -465,7 +465,7 @@ integrations:
   - {id: getresponse, name: GetResponse, category: marketing, phase: 3, origin: n8n, auth: header, n8n: GetResponse, kind: manifest, status: planned}
   - {id: google_ads, name: Google Ads, category: marketing, phase: 3, origin: n8n, auth: oauth2, n8n: Google/Ads, kind: manifest, status: planned}
   - {id: google_business_profile, name: Google Business Profile, category: marketing, phase: 3, origin: n8n, auth: oauth2, n8n: Google/BusinessProfile, kind: package, lib: {name: google_api_my_business_business_information, version: 0.5.2, released: 2025-04-15}, status: planned}
-  - {id: google_search_console, name: Google Search Console, category: marketing, phase: 3, origin: extra, auth: oauth2, kind: manifest, status: planned}
+  - {id: google_search_console, name: Google Search Console, category: marketing, phase: 3, origin: extra, auth: oauth2, kind: manifest, status: draft}
   - {id: iterable, name: Iterable, category: marketing, phase: 3, origin: n8n, auth: header, n8n: Iterable, kind: manifest, status: planned}
   - {id: kit, name: Kit (ConvertKit), category: marketing, phase: 3, origin: n8n, auth: header, n8n: ConvertKit, kind: manifest, status: planned}
   - {id: klaviyo, name: Klaviyo, category: marketing, phase: 3, origin: extra, auth: header, kind: manifest, status: planned}
@@ -529,7 +529,7 @@ integrations:
   - {id: splunk, name: Splunk, category: monitoring, phase: 3, origin: n8n, auth: bearer, n8n: Splunk, host: true, kind: manifest, status: draft}
   - {id: statuspage, name: Statuspage, category: monitoring, phase: 3, origin: extra, auth: header, kind: manifest, status: draft}
   - {id: uptimerobot, name: UptimeRobot, category: monitoring, phase: 3, origin: n8n, auth: body, n8n: UptimeRobot, kind: manifest, status: planned}
-  - {id: adyen, name: Adyen, category: payments, phase: 3, origin: extra, auth: header, kind: manifest, status: planned}
+  - {id: adyen, name: Adyen, category: payments, phase: 3, origin: extra, auth: header, kind: manifest, status: draft}
   - {id: braintree, name: Braintree, category: payments, phase: 3, origin: extra, auth: basic, kind: package, lib: {name: braintree, version: 0.17.0, released: 2026-07-08}, status: planned}
   - {id: chargebee, name: Chargebee, category: payments, phase: 3, origin: n8n, auth: basic, n8n: Chargebee, host: true, kind: package, lib: {name: chargebeex, version: 0.10.3, released: 2026-11-05}, status: planned}
   - {id: gocardless, name: GoCardless, category: payments, phase: 3, origin: extra, auth: bearer, kind: manifest, status: planned}
@@ -580,7 +580,7 @@ integrations:
   - {id: microsoft_graph_security, name: Microsoft Graph Security, category: security, phase: 3, origin: n8n, auth: oauth2, n8n: Microsoft/GraphSecurity, kind: manifest, status: planned}
   - {id: misp, name: MISP, category: security, phase: 3, origin: n8n, auth: header, n8n: Misp, host: true, kind: manifest, status: planned}
   - {id: okta, name: Okta, category: security, phase: 3, origin: n8n, auth: header, n8n: Okta, host: true, kind: manifest, status: draft}
-  - {id: securityscorecard, name: SecurityScorecard, category: security, phase: 3, origin: n8n, auth: header, n8n: SecurityScorecard, kind: manifest, status: planned}
+  - {id: securityscorecard, name: SecurityScorecard, category: security, phase: 3, origin: n8n, auth: header, n8n: SecurityScorecard, kind: manifest, status: draft}
   - {id: thehive, name: TheHive, category: security, phase: 3, origin: n8n, auth: bearer, n8n: TheHiveProject, host: true, kind: manifest, status: planned}
   - {id: urlscan, name: urlscan.io, category: security, phase: 3, origin: n8n, auth: header, n8n: UrlScanIo, kind: manifest, status: planned}
   - {id: venafi, name: Venafi, category: security, phase: 3, origin: n8n, auth: header, n8n: Venafi, host: true, kind: manifest, status: planned}

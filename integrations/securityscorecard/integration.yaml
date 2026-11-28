@@ -1,0 +1,93 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/heddlehq/Bobbin/main/priv/integration.schema.json
+#
+# SecurityScorecard API with an API token: company scores, factors, history
+# and portfolios, plus a poll for score changes.
+id: securityscorecard
+name: SecurityScorecard
+version: 1.0.0
+homepage: https://securityscorecard.readme.io/reference
+description: Read a company's security score, factors and score history, list portfolios and their companies, add or remove companies and react to score changes on SecurityScorecard.
+icon: hero-shield-exclamation
+logo: |-
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><rect width="24" height="24" rx="5" fill="#FFFFFF"/><svg x="3.00" y="3.00" width="18.00" height="18.00" viewBox="0 0 24 24" fill="#7033FD"><title>SecurityScorecard</title><path d="M16.3696 2.5006 12.0006 5 7.6303 7.5006v-5L12.0006 0Zm6.1177 3.499.0028 4.986-8.7282-4.9929 4.3564-2.4923Zm-4.369 9.5085-.0014 4.9972 4.3774-2.5007-.0028-5.018-4.3732-2.502zM7.6274 21.502 12.0006 24l4.369-2.4952v-4.9972zM7.6303 9.5v5.0014l4.3703 2.4992 4.369-2.4937V9.5001l-4.369-2.4993Zm-6.1248 8.5044.0028-5.0055 8.7464 5.0027-4.376 2.5008Zm4.376-14.504L1.5125 6.001l-.0028 4.9985 4.3718 2.502z"/></svg></svg>
+category: security
+base_url: https://api.securityscorecard.io/
+credential:
+  label: SecurityScorecard
+  fields:
+    - {name: token, label: API token, secret: true, required: true, description: "My settings › API."}
+  auth:
+    type: header
+    name: Authorization
+    value: "Token {{credential.token}}"
+errors:
+  message_path: error.message
+triggers:
+  - name: Score Changed
+    description: Starts the flow when a company's score changes.
+    fields:
+      - {name: domain, label: Domain, required: true}
+    request: {method: GET, path: "companies/{{fields.domain}}"}
+    poll: {every: 1440, id: score}
+actions:
+  - name: Get Company Score
+    resource: Company
+    description: Reads a company's score and grade.
+    fields:
+      - {name: domain, label: Domain, required: true}
+    request: {method: GET, path: "companies/{{fields.domain}}"}
+  - name: Get Factors
+    resource: Company
+    description: Reads a company's factor scores and issues.
+    fields:
+      - {name: domain, label: Domain, required: true}
+    request: {method: GET, path: "companies/{{fields.domain}}/factors"}
+    output: {path: entries}
+  - name: Get Score History
+    resource: Company
+    description: Reads a company's daily score history.
+    fields:
+      - {name: domain, label: Domain, required: true}
+      - {name: from, label: From, description: Like 2026-01-01.}
+    request: {method: GET, path: "companies/{{fields.domain}}/history/score", query: {from: "{{fields.from}}"}}
+    output: {path: entries}
+  - name: List Portfolios
+    resource: Portfolio
+    description: Lists your portfolios.
+    request: {method: GET, path: portfolios}
+    output: {path: entries}
+  - name: List Portfolio Companies
+    resource: Portfolio
+    description: Lists a portfolio's companies with scores.
+    fields:
+      - {name: portfolio_id, label: Portfolio ID, required: true}
+    request: {method: GET, path: "portfolios/{{fields.portfolio_id}}/companies"}
+    output: {path: entries}
+  - name: Add Company
+    resource: Portfolio
+    description: Adds a company to a portfolio.
+    fields:
+      - {name: portfolio_id, label: Portfolio ID, required: true}
+      - {name: domain, label: Domain, required: true}
+    request: {method: PUT, path: "portfolios/{{fields.portfolio_id}}/companies/{{fields.domain}}"}
+  - name: Remove Company
+    resource: Portfolio
+    description: Removes a company from a portfolio.
+    fields:
+      - {name: portfolio_id, label: Portfolio ID, required: true}
+      - {name: domain, label: Domain, required: true}
+    request: {method: DELETE, path: "portfolios/{{fields.portfolio_id}}/companies/{{fields.domain}}"}
+
+i18n:
+  pt-BR:
+    description: "Leia a nota de segurança, os fatores e o histórico de uma empresa, liste portfólios e empresas, adicione ou remova empresas e reaja a mudanças de nota no SecurityScorecard."
+    triggers:
+      Score Changed: {name: "Nota mudou", description: "Dispara quando a nota de uma empresa muda.", fields: {domain: "Domínio"}}
+    actions:
+      Get Company Score: {name: "Nota da empresa", description: "Lê a nota e o conceito de uma empresa.", fields: {domain: "Domínio"}}
+      Get Factors: {name: "Fatores", description: "Lê as notas por fator e os problemas.", fields: {domain: "Domínio"}}
+      Get Score History: {name: "Histórico da nota", description: "Lê a nota dia a dia.", fields: {domain: "Domínio", from: "De"}}
+      List Portfolios: {name: "Listar portfólios", description: "Lista os seus portfólios."}
+      List Portfolio Companies: {name: "Empresas do portfólio", description: "Lista as empresas de um portfólio com as notas.", fields: {portfolio_id: "ID do portfólio"}}
+      Add Company: {name: "Adicionar empresa", description: "Põe uma empresa no portfólio.", fields: {portfolio_id: "ID do portfólio", domain: "Domínio"}}
+      Remove Company: {name: "Remover empresa", description: "Tira uma empresa do portfólio.", fields: {portfolio_id: "ID do portfólio", domain: "Domínio"}}
