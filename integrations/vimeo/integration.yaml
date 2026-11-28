@@ -1,0 +1,121 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/heddlehq/Bobbin/main/priv/integration.schema.json
+#
+# Vimeo API with a personal access token: videos (upload by link, edit, delete),
+# folders, comments, and new videos by polling.
+id: vimeo
+name: Vimeo
+version: 1.0.0
+homepage: https://developer.vimeo.com/api/reference
+description: Upload videos from a link, edit, list and delete them, organize folders, comment and react to new videos on Vimeo.
+icon: hero-film
+logo: |-
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><rect width="24" height="24" rx="5" fill="#FFFFFF"/><svg x="3.00" y="3.00" width="18.00" height="18.00" viewBox="0 0 24 24" fill="#1AB7EA"><path d="M23.9765 6.4168c-.105 2.338-1.739 5.5429-4.894 9.6088-3.2679 4.247-6.0258 6.3699-8.2898 6.3699-1.409 0-2.578-1.294-3.553-3.881l-1.9179-7.1138c-.719-2.584-1.488-3.878-2.312-3.878-.179 0-.806.378-1.8809 1.132l-1.129-1.457a315.06 315.06 0 003.501-3.1279c1.579-1.368 2.765-2.085 3.5539-2.159 1.867-.18 3.016 1.1 3.447 3.838.465 2.953.789 4.789.971 5.5069.5389 2.45 1.1309 3.674 1.7759 3.674.502 0 1.256-.796 2.265-2.385 1.004-1.589 1.54-2.797 1.612-3.628.144-1.371-.395-2.061-1.614-2.061-.574 0-1.167.121-1.777.391 1.186-3.8679 3.434-5.7568 6.7619-5.6368 2.4729.06 3.6279 1.664 3.4929 4.7969z"/></svg></svg>
+category: media
+base_url: https://api.vimeo.com/
+headers:
+  Accept: application/vnd.vimeo.*+json;version=3.4
+credential:
+  label: Vimeo
+  fields:
+    - {name: token, label: Access token, secret: true, required: true, description: "developer.vimeo.com › My apps › Generate access token, with the scopes you need."}
+  auth:
+    type: bearer
+    token: "{{credential.token}}"
+errors:
+  message_path: error
+triggers:
+  - name: New Video
+    description: Starts the flow when you upload a video, checking every 15 minutes.
+    request: {method: GET, path: me/videos, query: {sort: date, direction: desc, per_page: 25}}
+    output: {path: data}
+    poll: {every: 15, id: uri}
+actions:
+  - name: Upload from Link
+    resource: Video
+    description: Uploads a video Vimeo fetches from a public link.
+    fields:
+      - {name: link, label: Video URL, required: true}
+      - {name: name, label: Title}
+      - {name: description, label: Description, type: textarea}
+      - {name: privacy, label: Who can watch, type: select, options: [{label: Anyone, value: anybody}, {label: Only me, value: nobody}, {label: With the link, value: unlisted}, {label: With a password, value: password}]}
+    request: {method: POST, path: me/videos, body: {upload: {approach: pull, link: "{{fields.link}}"}, name: "{{fields.name}}", description: "{{fields.description}}", privacy: {_if: "{{fields.privacy}}", view: "{{fields.privacy}}"}}}
+  - name: Get Video
+    resource: Video
+    description: Reads a video, with its links and status.
+    fields:
+      - {name: id, label: Video ID, required: true}
+    request: {method: GET, path: "videos/{{fields.id}}"}
+  - name: List My Videos
+    resource: Video
+    description: Lists your videos, by a search if you want.
+    fields:
+      - {name: query, label: Search}
+      - {name: per_page, label: Limit, type: number, default: 25}
+    request: {method: GET, path: me/videos, query: {query: "{{fields.query}}", per_page: "{{fields.per_page}}", sort: date, direction: desc}}
+  - name: Edit Video
+    resource: Video
+    description: Changes the title, description or privacy of a video.
+    fields:
+      - {name: id, label: Video ID, required: true}
+      - {name: name, label: Title}
+      - {name: description, label: Description, type: textarea}
+      - {name: privacy, label: Who can watch, type: select, options: [{label: Anyone, value: anybody}, {label: Only me, value: nobody}, {label: With the link, value: unlisted}]}
+    request: {method: PATCH, path: "videos/{{fields.id}}", body: {name: "{{fields.name}}", description: "{{fields.description}}", privacy: {_if: "{{fields.privacy}}", view: "{{fields.privacy}}"}}}
+  - name: Delete Video
+    resource: Video
+    description: Deletes a video.
+    fields:
+      - {name: id, label: Video ID, required: true}
+    request: {method: DELETE, path: "videos/{{fields.id}}"}
+  - name: List Folders
+    resource: Folder
+    description: Lists your folders.
+    request: {method: GET, path: me/projects}
+  - name: Create Folder
+    resource: Folder
+    description: Creates a folder.
+    fields:
+      - {name: name, label: Name, required: true}
+    request: {method: POST, path: me/projects, body: {name: "{{fields.name}}"}}
+  - name: Add to Folder
+    resource: Folder
+    description: Puts a video in a folder.
+    fields:
+      - {name: folder_id, label: Folder ID, required: true}
+      - {name: id, label: Video ID, required: true}
+    request: {method: PUT, path: "me/projects/{{fields.folder_id}}/videos/{{fields.id}}"}
+  - name: List Comments
+    resource: Comment
+    description: Lists the comments of a video.
+    fields:
+      - {name: id, label: Video ID, required: true}
+    request: {method: GET, path: "videos/{{fields.id}}/comments"}
+  - name: Add Comment
+    resource: Comment
+    description: Comments on a video.
+    fields:
+      - {name: id, label: Video ID, required: true}
+      - {name: text, label: Comment, type: textarea, required: true, default: "{{result}}"}
+    request: {method: POST, path: "videos/{{fields.id}}/comments", body: {text: "{{fields.text}}"}}
+  - name: Get Me
+    resource: User
+    description: Reads your account, with its upload quota.
+    request: {method: GET, path: me}
+
+i18n:
+  pt-BR:
+    description: "Envie vídeos a partir de um link, edite, liste e exclua, organize pastas, comente e reaja a novos vídeos no Vimeo."
+    triggers:
+      New Video: {name: "Novo vídeo", description: "Inicia o fluxo quando você envia um vídeo, verificando a cada 15 minutos."}
+    actions:
+      Upload from Link: {name: "Enviar por link", description: "Envia um vídeo que o Vimeo busca num link público.", fields: {link: "URL do vídeo", name: "Título", description: "Descrição", privacy: "Quem pode assistir"}}
+      Get Video: {name: "Ler vídeo", description: "Lê um vídeo, com links e status.", fields: {id: "ID do vídeo"}}
+      List My Videos: {name: "Listar meus vídeos", description: "Lista seus vídeos, por busca se quiser.", fields: {query: "Busca", per_page: "Limite"}}
+      Edit Video: {name: "Editar vídeo", description: "Muda título, descrição ou privacidade de um vídeo.", fields: {id: "ID do vídeo", name: "Título", description: "Descrição", privacy: "Quem pode assistir"}}
+      Delete Video: {name: "Excluir vídeo", description: "Exclui um vídeo.", fields: {id: "ID do vídeo"}}
+      List Folders: {name: "Listar pastas", description: "Lista suas pastas."}
+      Create Folder: {name: "Criar pasta", description: "Cria uma pasta.", fields: {name: "Título"}}
+      Add to Folder: {name: "Adicionar à pasta", description: "Coloca um vídeo numa pasta.", fields: {folder_id: "ID da pasta", id: "ID do vídeo"}}
+      List Comments: {name: "Listar comentários", description: "Lista os comentários de um vídeo.", fields: {id: "ID do vídeo"}}
+      Add Comment: {name: "Comentar", description: "Comenta num vídeo.", fields: {id: "ID do vídeo", text: "Comentário"}}
+      Get Me: {name: "Ler minha conta", description: "Lê sua conta, com a cota de envio."}

@@ -1,0 +1,126 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/heddlehq/Bobbin/main/priv/integration.schema.json
+#
+# Twitch Helix API with an app access token from client credentials: users, streams,
+# channels, games, videos, clips and schedules, and streams going live by polling.
+id: twitch
+name: Twitch
+version: 1.0.0
+homepage: https://dev.twitch.tv/docs/api/reference/
+description: Look up users, channels and live streams, search channels and games, list videos, clips and schedules, and react when a channel goes live on Twitch.
+icon: hero-video-camera
+logo: |-
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><rect width="24" height="24" rx="5" fill="#FFFFFF"/><svg x="3.00" y="3.00" width="18.00" height="18.00" viewBox="0 0 24 24" fill="#9146FF"><path d="M11.571 4.714h1.715v5.143H11.57zm4.715 0H18v5.143h-1.714zM6 0L1.714 4.286v15.428h5.143V24l4.286-4.286h3.428L22.286 12V0zm14.571 11.143l-3.428 3.428h-3.429l-3 3v-3H6.857V1.714h13.714Z"/></svg></svg>
+category: media
+base_url: https://api.twitch.tv/helix/
+headers:
+  Client-Id: "{{credential.client_id}}"
+credential:
+  label: Twitch
+  fields:
+    - {name: client_id, label: Client ID, required: true, description: dev.twitch.tv › Console › Applications.}
+    - {name: client_secret, label: Client secret, secret: true, required: true}
+  auth:
+    type: client_credentials
+    token_url: https://id.twitch.tv/oauth2/token
+    client_id: "{{credential.client_id}}"
+    client_secret: "{{credential.client_secret}}"
+    token_auth: body
+errors:
+  message_path: message
+triggers:
+  - name: Stream Went Live
+    description: Starts the flow when a channel goes live, checking every 5 minutes.
+    fields:
+      - {name: user_login, label: Channel, required: true, description: "Its login, like gaules."}
+    request: {method: GET, path: streams, query: {user_login: "{{fields.user_login}}"}}
+    output: {path: data}
+    poll: {every: 5, id: id}
+actions:
+  - name: Get Users
+    resource: User
+    description: Reads users by login or ID.
+    fields:
+      - {name: login, label: Logins, description: With commas.}
+      - {name: id, label: IDs, description: With commas.}
+    request: {method: GET, path: users, query: {"login[]": "{{fields.login}}", "id[]": "{{fields.id}}"}}
+  - name: Get Streams
+    resource: Stream
+    description: Lists live streams, by channel, game or language.
+    fields:
+      - {name: user_login, label: Channels, description: With commas.}
+      - {name: game_id, label: Game ID}
+      - {name: language, label: Language, description: "Like pt."}
+      - {name: first, label: Limit, type: number, default: 20}
+    request: {method: GET, path: streams, query: {"user_login[]": "{{fields.user_login}}", game_id: "{{fields.game_id}}", language: "{{fields.language}}", first: "{{fields.first}}"}}
+  - name: Get Channel
+    resource: Channel
+    description: Reads a channel's title, game and tags.
+    fields:
+      - {name: broadcaster_id, label: Channel ID, required: true}
+    request: {method: GET, path: channels, query: {broadcaster_id: "{{fields.broadcaster_id}}"}}
+  - name: Search Channels
+    resource: Channel
+    description: Finds channels by name, live ones only if you want.
+    fields:
+      - {name: query, label: Search, required: true}
+      - {name: live_only, label: Live only, type: boolean}
+      - {name: first, label: Limit, type: number, default: 20}
+    request: {method: GET, path: search/channels, query: {query: "{{fields.query}}", live_only: "{{fields.live_only}}", first: "{{fields.first}}"}}
+  - name: Search Games
+    resource: Game
+    description: Finds games and categories by name.
+    fields:
+      - {name: query, label: Search, required: true}
+    request: {method: GET, path: search/categories, query: {query: "{{fields.query}}"}}
+  - name: Top Games
+    resource: Game
+    description: Lists the most watched games now.
+    fields:
+      - {name: first, label: Limit, type: number, default: 20}
+    request: {method: GET, path: games/top, query: {first: "{{fields.first}}"}}
+  - name: Get Videos
+    resource: Video
+    description: Lists a channel's videos.
+    fields:
+      - {name: user_id, label: Channel ID, required: true}
+      - {name: type, label: Type, type: select, default: all, options: [{label: All, value: all}, {label: Past broadcasts, value: archive}, {label: Highlights, value: highlight}, {label: Uploads, value: upload}]}
+      - {name: first, label: Limit, type: number, default: 20}
+    request: {method: GET, path: videos, query: {user_id: "{{fields.user_id}}", type: "{{fields.type}}", first: "{{fields.first}}"}}
+  - name: Get Clips
+    resource: Clip
+    description: Lists a channel's clips, in a period if you want.
+    fields:
+      - {name: broadcaster_id, label: Channel ID, required: true}
+      - {name: started_at, label: From, type: datetime}
+      - {name: ended_at, label: To, type: datetime}
+      - {name: first, label: Limit, type: number, default: 20}
+    request: {method: GET, path: clips, query: {broadcaster_id: "{{fields.broadcaster_id}}", started_at: "{{fields.started_at}}", ended_at: "{{fields.ended_at}}", first: "{{fields.first}}"}}
+  - name: Get Schedule
+    resource: Schedule
+    description: Reads a channel's stream schedule.
+    fields:
+      - {name: broadcaster_id, label: Channel ID, required: true}
+    request: {method: GET, path: schedule, query: {broadcaster_id: "{{fields.broadcaster_id}}"}}
+  - name: Get Followers Count
+    resource: Channel
+    description: Reads how many followers a channel has.
+    fields:
+      - {name: broadcaster_id, label: Channel ID, required: true}
+    request: {method: GET, path: channels/followers, query: {broadcaster_id: "{{fields.broadcaster_id}}", first: 1}}
+
+i18n:
+  pt-BR:
+    description: "Encontre usuários, canais e transmissões ao vivo, busque canais e jogos, liste vídeos, clipes e agendas e reaja quando um canal entra ao vivo na Twitch."
+    triggers:
+      Stream Went Live: {name: "Canal ao vivo", description: "Inicia o fluxo quando um canal entra ao vivo, verificando a cada 5 minutos.", fields: {user_login: "Canais"}}
+    actions:
+      Get Users: {name: "Ler usuários", description: "Lê usuários por login ou ID.", fields: {login: "Logins", id: "IDs"}}
+      Get Streams: {name: "Listar transmissões", description: "Lista transmissões ao vivo, por canal, jogo ou idioma.", fields: {user_login: "Canais", game_id: "ID do jogo", language: "Idioma", first: "Limite"}}
+      Get Channel: {name: "Ler canal", description: "Lê o título, jogo e tags de um canal.", fields: {broadcaster_id: "ID do canal"}}
+      Search Channels: {name: "Buscar canais", description: "Acha canais pelo nome, só os ao vivo se quiser.", fields: {query: "Busca", live_only: "Só ao vivo", first: "Limite"}}
+      Search Games: {name: "Buscar jogos", description: "Acha jogos e categorias pelo nome.", fields: {query: "Busca"}}
+      Top Games: {name: "Jogos em alta", description: "Lista os jogos mais assistidos agora.", fields: {first: "Limite"}}
+      Get Videos: {name: "Listar vídeos", description: "Lista os vídeos de um canal.", fields: {user_id: "ID do canal", type: "Tipo", first: "Limite"}}
+      Get Clips: {name: "Listar clipes", description: "Lista os clipes de um canal, num período se quiser.", fields: {broadcaster_id: "ID do canal", started_at: "De", ended_at: "Até", first: "Limite"}}
+      Get Schedule: {name: "Ler agenda", description: "Lê a agenda de transmissões de um canal.", fields: {broadcaster_id: "ID do canal"}}
+      Get Followers Count: {name: "Contar seguidores", description: "Lê quantos seguidores um canal tem.", fields: {broadcaster_id: "ID do canal"}}

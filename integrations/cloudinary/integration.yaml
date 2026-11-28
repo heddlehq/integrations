@@ -1,0 +1,127 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/heddlehq/Bobbin/main/priv/integration.schema.json
+#
+# Cloudinary Upload and Admin APIs with an API key and secret over HTTP basic: upload
+# from a link or a file, search, tag, rename and delete assets, folders and usage.
+id: cloudinary
+name: Cloudinary
+version: 1.0.0
+homepage: https://cloudinary.com/documentation/admin_api
+description: Upload images and videos from a link or a file, search, tag, rename and delete assets, manage folders and read usage on Cloudinary.
+icon: hero-photo
+logo: |-
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><rect width="24" height="24" rx="5" fill="#FFFFFF"/><svg x="3.00" y="3.00" width="18.00" height="18.00" viewBox="0 0 24 24" fill="#3448C5"><path d="M24 14.8598c0 2.1729-1.3757 3.974-3.5903 4.6996l-.0995.0318V17.989c1.3777-.5805 2.1869-1.7275 2.1869-3.1291-.0072-2-1.6087-3.6288-3.6082-3.6699h-.5964l-.1432-.5686c-.7025-2.8996-3.2886-4.9489-6.2721-4.97a6.3915 6.3915 0 0 0-5.811 3.664l-.1828.3757-.4175.0437a4.4311 4.4311 0 0 0-3.3052 2.088c-1.2803 2.0856-.6274 4.8143 1.4583 6.0947v1.6897h-.01l-.149-.0675a5.9402 5.9402 0 0 1-3.3658-4.3494c-.5787-3.2291 1.57-6.3161 4.7991-6.8948a7.8766 7.8766 0 0 1 6.9839-4.149c3.4724.025 6.535 2.28 7.5901 5.5883 2.5789.3366 4.5138 2.5245 4.5327 5.1251zm-15.3176-1.322h.5647a.0656.0656 0 0 0 .0457-.1113L7.084 11.2158l-.0007-.0007a.0656.0656 0 0 0-.0927.0007L4.78 13.4265a.0656.0656 0 0 0 .0477.1113h.5566a.0656.0656 0 0 1 .0657.0656v5.0574c0 .6588.534 1.1928 1.1928 1.1928H9.247a.0656.0656 0 0 0 .0457-.1113l-.33-.33a1.1928 1.1928 0 0 1-.348-.839v-4.97a.0676.0676 0 0 1 .0676-.0655zm9.769 2.5466h.5667a.0655.0655 0 0 0 .0457-.1133l-2.2107-2.2087-.0015-.0015a.0636.0636 0 0 0-.0899.0015L14.551 15.971a.0657.0657 0 0 0 .0457.1133h.5567a.0656.0656 0 0 1 .0656.0656v2.5108c0 .6588.534 1.1928 1.1928 1.1928h2.6063a.0655.0655 0 0 0 .0457-.1113l-.33-.33a1.1928 1.1928 0 0 1-.348-.839V16.15a.0656.0656 0 0 1 .0657-.0656zm-4.8844-1.2743h.5646a.0656.0656 0 0 0 .0477-.1114l-2.2107-2.2027-.0006-.0006a.0656.0656 0 0 0-.0928.0006l-2.2087 2.2068a.0656.0656 0 0 0 .0457.1113h.5626a.0676.0676 0 0 1 .0657.0676v3.7791c0 .6588.534 1.1928 1.1928 1.1928h2.5983a.0656.0656 0 0 0 .0477-.1113l-.332-.33a1.193 1.193 0 0 1-.346-.839v-3.6956c0-.0366.0291-.0665.0657-.0676z"/></svg></svg>
+category: media
+base_url: "https://api.cloudinary.com/v1_1/{{credential.cloud_name}}/"
+credential:
+  label: Cloudinary
+  fields:
+    - {name: cloud_name, label: Cloud name, required: true, description: Settings › API Keys.}
+    - {name: api_key, label: API key, required: true}
+    - {name: api_secret, label: API secret, secret: true, required: true}
+  auth:
+    type: basic
+    username: "{{credential.api_key}}"
+    password: "{{credential.api_secret}}"
+errors:
+  message_path: error.message
+actions:
+  - name: Upload from Link
+    resource: Asset
+    description: Uploads an image, video or file from a link.
+    fields:
+      - {name: file, label: URL, required: true}
+      - {name: resource_type, label: Type, type: select, required: true, default: auto, options: [{label: Detect, value: auto}, {label: Image, value: image}, {label: Video, value: video}, {label: Other file, value: raw}]}
+      - {name: folder, label: Folder}
+      - {name: public_id, label: Public ID}
+      - {name: tags, label: Tags, description: With commas.}
+    request: {method: POST, path: "{{fields.resource_type}}/upload", body_type: form, body: {file: "{{fields.file}}", folder: "{{fields.folder}}", public_id: "{{fields.public_id}}", tags: "{{fields.tags}}"}}
+  - name: Upload File
+    resource: Asset
+    description: Uploads a file from the flow.
+    fields:
+      - {name: file, label: File, type: file, required: true, default: "{{result}}"}
+      - {name: resource_type, label: Type, type: select, required: true, default: auto, options: [{label: Detect, value: auto}, {label: Image, value: image}, {label: Video, value: video}, {label: Other file, value: raw}]}
+      - {name: folder, label: Folder}
+      - {name: public_id, label: Public ID}
+      - {name: tags, label: Tags, description: With commas.}
+    request: {method: POST, path: "{{fields.resource_type}}/upload", body_type: multipart, body: {file: "{{fields.file}}", folder: "{{fields.folder}}", public_id: "{{fields.public_id}}", tags: "{{fields.tags}}"}}
+  - name: Search Assets
+    resource: Asset
+    description: Searches assets by an expression, newest first.
+    fields:
+      - {name: expression, label: Expression, description: "Like folder:products AND tags:sale."}
+      - {name: max_results, label: Limit, type: number, default: 30}
+    request: {method: POST, path: resources/search, body: {expression: "{{fields.expression}}", max_results: "{{fields.max_results}}", sort_by: [{created_at: desc}]}}
+  - name: Get Asset
+    resource: Asset
+    description: Reads an asset, with its size and links.
+    fields:
+      - {name: public_id, label: Public ID, required: true}
+      - {name: resource_type, label: Type, type: select, default: image, options: [{label: Image, value: image}, {label: Video, value: video}, {label: Other file, value: raw}]}
+    request: {method: GET, path: "resources/{{fields.resource_type}}/upload/{{fields.public_id | path}}"}
+  - name: List Assets
+    resource: Asset
+    description: Lists assets, in a folder if you want.
+    fields:
+      - {name: resource_type, label: Type, type: select, default: image, options: [{label: Image, value: image}, {label: Video, value: video}, {label: Other file, value: raw}]}
+      - {name: prefix, label: Folder or prefix}
+      - {name: max_results, label: Limit, type: number, default: 30}
+    request: {method: GET, path: "resources/{{fields.resource_type}}/upload", query: {prefix: "{{fields.prefix}}", max_results: "{{fields.max_results}}"}}
+  - name: Delete Assets
+    resource: Asset
+    description: Deletes assets by public ID.
+    fields:
+      - {name: public_ids, label: Public IDs, required: true, description: With commas.}
+      - {name: resource_type, label: Type, type: select, default: image, options: [{label: Image, value: image}, {label: Video, value: video}, {label: Other file, value: raw}]}
+    request: {method: DELETE, path: "resources/{{fields.resource_type}}/upload", query: {"public_ids[]": "{{fields.public_ids}}"}}
+  - name: Rename Asset
+    resource: Asset
+    description: Changes the public ID of an asset.
+    fields:
+      - {name: from_public_id, label: Public ID, required: true}
+      - {name: to_public_id, label: New public ID, required: true}
+      - {name: resource_type, label: Type, type: select, default: image, options: [{label: Image, value: image}, {label: Video, value: video}, {label: Other file, value: raw}]}
+      - {name: overwrite, label: Overwrite, type: boolean}
+    request: {method: POST, path: "{{fields.resource_type}}/rename", body_type: form, body: {from_public_id: "{{fields.from_public_id}}", to_public_id: "{{fields.to_public_id}}", overwrite: "{{fields.overwrite}}"}}
+  - name: Tag Assets
+    resource: Asset
+    description: Adds, removes or replaces a tag on assets.
+    fields:
+      - {name: public_ids, label: Public IDs, required: true, description: With commas.}
+      - {name: tag, label: Tag, required: true}
+      - {name: command, label: Action, type: select, required: true, default: add, options: [{label: Add, value: add}, {label: Remove, value: remove}, {label: Replace all, value: replace}]}
+      - {name: resource_type, label: Type, type: select, default: image, options: [{label: Image, value: image}, {label: Video, value: video}, {label: Other file, value: raw}]}
+    request: {method: POST, path: "{{fields.resource_type}}/tags", body_type: form, body: {tag: "{{fields.tag}}", command: "{{fields.command}}", "public_ids[]": {_each: "{{fields.public_ids}}", _value: "{{item}}"}}}
+  - name: List Folders
+    resource: Folder
+    description: Lists the folders at the root, or inside a folder.
+    fields:
+      - {name: path, label: Folder}
+    request: {method: GET, path: "folders/{{fields.path | path}}"}
+  - name: Create Folder
+    resource: Folder
+    description: Creates a folder.
+    fields:
+      - {name: path, label: Folder, required: true}
+    request: {method: POST, path: "folders/{{fields.path | path}}"}
+  - name: Get Usage
+    resource: Account
+    description: Reads storage, bandwidth and credits used.
+    request: {method: GET, path: usage}
+
+
+i18n:
+  pt-BR:
+    description: "Envie imagens e vídeos por link ou arquivo, busque, marque, renomeie e exclua assets, gerencie pastas e veja o uso na Cloudinary."
+    actions:
+      Upload from Link: {name: "Enviar por link", description: "Envia uma imagem, vídeo ou arquivo a partir de um link.", fields: {file: "URL", resource_type: "Tipo", folder: "Pasta", public_id: "Public ID", tags: "Tags"}}
+      Upload File: {name: "Enviar arquivo", description: "Envia um arquivo do fluxo.", fields: {file: "Arquivo", resource_type: "Tipo", folder: "Pasta", public_id: "Public ID", tags: "Tags"}}
+      Search Assets: {name: "Buscar assets", description: "Busca assets por uma expressão, mais novos primeiro.", fields: {expression: "Expressão", max_results: "Limite"}}
+      Get Asset: {name: "Ler asset", description: "Lê um asset, com tamanho e links.", fields: {public_id: "Public ID", resource_type: "Tipo"}}
+      List Assets: {name: "Listar assets", description: "Lista assets, numa pasta se quiser.", fields: {resource_type: "Tipo", prefix: "Pasta ou prefixo", max_results: "Limite"}}
+      Delete Assets: {name: "Excluir assets", description: "Exclui assets por public ID.", fields: {public_ids: "Public IDs", resource_type: "Tipo"}}
+      Rename Asset: {name: "Renomear asset", description: "Muda o public ID de um asset.", fields: {from_public_id: "Public ID", to_public_id: "Novo public ID", resource_type: "Tipo", overwrite: "Sobrescrever"}}
+      Tag Assets: {name: "Marcar assets", description: "Adiciona, remove ou substitui uma tag em assets.", fields: {public_ids: "Public IDs", tag: "Tag", command: "Ação", resource_type: "Tipo"}}
+      List Folders: {name: "Listar pastas", description: "Lista as pastas na raiz, ou dentro de uma pasta.", fields: {path: "Pasta"}}
+      Create Folder: {name: "Criar pasta", description: "Cria uma pasta.", fields: {path: "Pasta"}}
+      Get Usage: {name: "Ler uso", description: "Lê armazenamento, banda e créditos usados."}
