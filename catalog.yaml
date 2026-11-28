@@ -216,7 +216,7 @@ integrations:
   - {id: weaviate, name: Weaviate, category: ai, phase: 3, origin: n8n, auth: bearer, n8n: "@n8n/nodes-langchain/vector_store", host: true, kind: manifest, status: planned}
   - {id: wolfram_alpha, name: Wolfram Alpha, category: ai, phase: 3, origin: n8n, auth: query, n8n: "@n8n/nodes-langchain/tools", kind: manifest, status: planned}
   - {id: zep, name: Zep, category: ai, phase: 3, origin: n8n, auth: header, n8n: "@n8n/nodes-langchain/memory", kind: package, lib: {name: zep, version: 1.0.0, released: 2026-07-27}, status: planned}
-  - {id: amplitude, name: Amplitude, category: analytics, phase: 3, origin: extra, auth: basic, kind: manifest, status: planned}
+  - {id: amplitude, name: Amplitude, category: analytics, phase: 3, origin: extra, auth: basic, kind: manifest, status: draft}
   - {id: hotjar, name: Hotjar, category: analytics, phase: 3, origin: extra, auth: oauth2_cc, kind: manifest, status: planned}
   - {id: looker_studio, name: Looker Studio, category: analytics, phase: 3, origin: extra, auth: oauth2, kind: manifest, status: planned}
   - {id: matomo, name: Matomo, category: analytics, phase: 3, origin: extra, auth: query, host: true, kind: manifest, status: draft}
@@ -226,7 +226,7 @@ integrations:
   - {id: plausible, name: Plausible Analytics, category: analytics, phase: 3, origin: extra, auth: bearer, host: true, kind: manifest, status: draft}
   - {id: posthog, name: PostHog, category: analytics, phase: 3, origin: n8n, auth: bearer, n8n: PostHog, host: true, kind: manifest, status: draft}
   - {id: profitwell, name: ProfitWell, category: analytics, phase: 3, origin: n8n, auth: header, n8n: ProfitWell, kind: manifest, status: planned}
-  - {id: segment, name: Segment, category: analytics, phase: 3, origin: n8n, auth: basic, n8n: Segment, kind: manifest, status: planned}
+  - {id: segment, name: Segment, category: analytics, phase: 3, origin: n8n, auth: basic, n8n: Segment, kind: manifest, status: draft}
   - {id: umami, name: Umami, category: analytics, phase: 3, origin: extra, auth: login, host: true, kind: manifest, status: draft}
   - {id: mercury, name: Mercury, category: banking, phase: 3, origin: extra, auth: bearer, kind: manifest, status: planned}
   - {id: revolut_business, name: Revolut Business, category: banking, phase: 3, origin: extra, auth: oauth2, kind: manifest, status: planned}
@@ -429,7 +429,7 @@ integrations:
   - {id: wufoo, name: Wufoo, category: forms, phase: 3, origin: n8n, auth: basic, n8n: Wufoo, host: true, kind: manifest, status: planned}
   - {id: fitbit, name: Fitbit, category: health, phase: 3, origin: extra, auth: oauth2, kind: manifest, status: planned}
   - {id: oura, name: Oura, category: health, phase: 3, origin: n8n, auth: bearer, n8n: Oura, kind: manifest, status: planned}
-  - {id: strava, name: Strava, category: health, phase: 3, origin: n8n, auth: oauth2, n8n: Strava, kind: manifest, status: planned}
+  - {id: strava, name: Strava, category: health, phase: 3, origin: n8n, auth: oauth2, n8n: Strava, kind: manifest, status: draft}
   - {id: bamboohr, name: BambooHR, category: hr, phase: 3, origin: n8n, auth: basic, n8n: BambooHr, host: true, kind: manifest, status: planned}
   - {id: deel, name: Deel, category: hr, phase: 3, origin: extra, auth: bearer, kind: manifest, status: planned}
   - {id: greenhouse, name: Greenhouse, category: hr, phase: 3, origin: extra, auth: basic, kind: manifest, status: planned}
@@ -567,7 +567,7 @@ integrations:
   - {id: outreach, name: Outreach, category: sales, phase: 3, origin: extra, auth: oauth2, kind: manifest, status: planned}
   - {id: salesloft, name: Salesloft, category: sales, phase: 3, origin: extra, auth: oauth2, kind: manifest, status: planned}
   - {id: acuity_scheduling, name: Acuity Scheduling, category: scheduling, phase: 3, origin: n8n, auth: basic, n8n: AcuityScheduling, kind: manifest, status: planned}
-  - {id: cal_com, name: Cal.com, category: scheduling, phase: 3, origin: n8n, auth: header, n8n: Cal, kind: manifest, status: planned}
+  - {id: cal_com, name: Cal.com, category: scheduling, phase: 3, origin: n8n, auth: header, n8n: Cal, kind: manifest, status: draft}
   - {id: microsoft_bookings, name: Microsoft Bookings, category: scheduling, phase: 3, origin: extra, auth: oauth2, kind: manifest, status: planned}
   - {id: aws_cognito, name: AWS Cognito, category: security, phase: 3, origin: n8n, auth: aws, n8n: Aws/Cognito, kind: package, lib: {name: aws, version: 1.0.16, released: 2026-11-16}, status: planned}
   - {id: aws_iam, name: AWS IAM, category: security, phase: 3, origin: n8n, auth: aws, n8n: Aws/IAM, kind: package, lib: {name: aws, version: 1.0.16, released: 2026-11-16}, status: planned}

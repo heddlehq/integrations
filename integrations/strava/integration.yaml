@@ -1,0 +1,127 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/heddlehq/Bobbin/main/priv/integration.schema.json
+#
+# Strava API v3 with OAuth2: athlete, activities, segments and clubs, plus a
+# poll for new activities.
+id: strava
+name: Strava
+version: 1.0.0
+homepage: https://developers.strava.com/docs/reference/
+description: Read the athlete, list, create and update activities, read laps, streams, segments and clubs and react to new activities on Strava.
+icon: hero-bolt
+logo: |-
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><rect width="24" height="24" rx="5" fill="#FFFFFF"/><svg x="3.00" y="3.00" width="18.00" height="18.00" viewBox="0 0 24 24" fill="#FC4C02"><title>Strava</title><path d="M15.387 17.944l-2.089-4.116h-3.065L15.387 24l5.15-10.172h-3.066m-7.008-5.599l2.836 5.598h4.172L10.463 0l-7 13.828h4.169"/></svg></svg>
+category: health
+base_url: https://www.strava.com/api/v3/
+credential:
+  label: Strava
+  fields:
+    - {name: client_id, label: Client ID, required: true, description: "strava.com/settings/api."}
+    - {name: client_secret, label: Client secret, secret: true, required: true}
+  auth:
+    type: oauth2
+    authorize_url: https://www.strava.com/oauth/authorize
+    token_url: https://www.strava.com/oauth/token
+    scopes: ["read,activity:read_all,activity:write,profile:read_all"]
+errors:
+  message_path: message
+triggers:
+  - name: New Activity
+    description: Starts the flow when you record a new activity.
+    request: {method: GET, path: athlete/activities, query: {per_page: 30}}
+    poll: {every: 5, id: id}
+actions:
+  - name: Get Athlete
+    resource: Athlete
+    description: Reads your profile.
+    request: {method: GET, path: athlete}
+  - name: Get Athlete Stats
+    resource: Athlete
+    description: Reads your totals of rides, runs and swims.
+    fields:
+      - {name: id, label: Athlete ID, required: true}
+    request: {method: GET, path: "athletes/{{fields.id}}/stats"}
+  - name: List Activities
+    resource: Activity
+    description: Lists your activities, newest first.
+    fields:
+      - {name: after, label: After, type: datetime, format: unix}
+      - {name: per_page, label: Limit, type: number, default: 30}
+    request: {method: GET, path: athlete/activities, query: {after: "{{fields.after}}", per_page: "{{fields.per_page}}"}}
+  - name: Get Activity
+    resource: Activity
+    description: Reads an activity.
+    fields:
+      - {name: id, label: Activity ID, required: true}
+    request: {method: GET, path: "activities/{{fields.id}}"}
+  - name: Create Activity
+    resource: Activity
+    description: Creates a manual activity.
+    fields:
+      - {name: name, label: Name, required: true}
+      - {name: sport_type, label: Sport, required: true, default: Run, description: "Like Run, Ride, Swim, Walk or WeightTraining."}
+      - {name: start_date_local, label: Start, type: datetime, required: true}
+      - {name: elapsed_time, label: Duration in seconds, type: number, required: true}
+      - {name: distance, label: Distance in meters, type: number}
+      - {name: description, label: Description, type: textarea}
+    request: {method: POST, path: activities, body: {name: "{{fields.name}}", sport_type: "{{fields.sport_type}}", start_date_local: "{{fields.start_date_local}}", elapsed_time: "{{fields.elapsed_time}}", distance: "{{fields.distance}}", description: "{{fields.description}}"}}
+  - name: Update Activity
+    resource: Activity
+    description: Changes an activity's name, sport or description.
+    fields:
+      - {name: id, label: Activity ID, required: true}
+      - {name: name, label: Name}
+      - {name: sport_type, label: Sport}
+      - {name: description, label: Description, type: textarea}
+    request: {method: PUT, path: "activities/{{fields.id}}", body: {name: "{{fields.name}}", sport_type: "{{fields.sport_type}}", description: "{{fields.description}}"}}
+  - name: Get Activity Laps
+    resource: Activity
+    description: Reads an activity's laps.
+    fields:
+      - {name: id, label: Activity ID, required: true}
+    request: {method: GET, path: "activities/{{fields.id}}/laps"}
+  - name: Get Activity Streams
+    resource: Activity
+    description: Reads an activity's heart rate, pace, altitude and more over time.
+    fields:
+      - {name: id, label: Activity ID, required: true}
+      - {name: keys, label: Streams, default: "time,distance,heartrate,altitude,velocity_smooth", description: With commas.}
+    request: {method: GET, path: "activities/{{fields.id}}/streams", query: {keys: "{{fields.keys}}", key_by_type: true}}
+  - name: Get Segment
+    resource: Segment
+    description: Reads a segment.
+    fields:
+      - {name: id, label: Segment ID, required: true}
+    request: {method: GET, path: "segments/{{fields.id}}"}
+  - name: List Starred Segments
+    resource: Segment
+    description: Lists your starred segments.
+    request: {method: GET, path: segments/starred}
+  - name: List Clubs
+    resource: Club
+    description: Lists your clubs.
+    request: {method: GET, path: athlete/clubs}
+  - name: List Club Activities
+    resource: Club
+    description: Lists recent activities of club members.
+    fields:
+      - {name: id, label: Club ID, required: true}
+    request: {method: GET, path: "clubs/{{fields.id}}/activities"}
+
+i18n:
+  pt-BR:
+    description: "Leia o atleta, liste, crie e altere atividades, leia voltas, séries, segmentos e clubes e reaja a novas atividades no Strava."
+    triggers:
+      New Activity: {name: "Nova atividade", description: "Dispara quando você registra uma atividade."}
+    actions:
+      Get Athlete: {name: "Buscar atleta", description: "Lê o seu perfil."}
+      Get Athlete Stats: {name: "Estatísticas do atleta", description: "Lê os seus totais de pedal, corrida e natação.", fields: {id: "ID do atleta"}}
+      List Activities: {name: "Listar atividades", description: "Lista as suas atividades, das mais novas.", fields: {after: "Depois de", per_page: "Limite"}}
+      Get Activity: {name: "Buscar atividade", description: "Lê uma atividade.", fields: {id: "ID da atividade"}}
+      Create Activity: {name: "Criar atividade", description: "Cria uma atividade manual.", fields: {name: "Nome", sport_type: "Esporte", start_date_local: "Início", elapsed_time: "Duração em segundos", distance: "Distância em metros", description: "Descrição"}}
+      Update Activity: {name: "Atualizar atividade", description: "Altera nome, esporte ou descrição.", fields: {id: "ID da atividade", name: "Nome", sport_type: "Esporte", description: "Descrição"}}
+      Get Activity Laps: {name: "Voltas da atividade", description: "Lê as voltas de uma atividade.", fields: {id: "ID da atividade"}}
+      Get Activity Streams: {name: "Séries da atividade", description: "Lê frequência cardíaca, ritmo, altitude e mais ao longo do tempo.", fields: {id: "ID da atividade", keys: "Séries"}}
+      Get Segment: {name: "Buscar segmento", description: "Lê um segmento.", fields: {id: "ID do segmento"}}
+      List Starred Segments: {name: "Segmentos favoritos", description: "Lista os seus segmentos favoritos."}
+      List Clubs: {name: "Listar clubes", description: "Lista os seus clubes."}
+      List Club Activities: {name: "Atividades do clube", description: "Lista as atividades recentes dos membros.", fields: {id: "ID do clube"}}
