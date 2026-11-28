@@ -1,0 +1,124 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/heddlehq/Bobbin/main/priv/integration.schema.json
+#
+# RabbitMQ management HTTP API with basic auth: publish and get messages,
+# manage queues and exchanges, read the broker overview.
+id: rabbitmq
+name: RabbitMQ
+version: 1.0.0
+homepage: https://www.rabbitmq.com/docs/management#http-api
+description: Publish messages to exchanges, get messages from queues, create, purge and delete queues, bind them and read the broker overview.
+icon: hero-queue-list
+logo: |-
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><rect width="24" height="24" rx="5" fill="#FFFFFF"/><svg x="3.00" y="3.00" width="18.00" height="18.00" viewBox="0 0 24 24" fill="#FF6600"><title>RabbitMQ</title><path d="M23.035 9.601h-7.677a.956.956 0 01-.962-.962V.962a.956.956 0 00-.962-.956H10.56a.956.956 0 00-.962.956V8.64a.956.956 0 01-.962.962H5.762a.956.956 0 01-.961-.962V.962A.956.956 0 003.839 0H.959a.956.956 0 00-.956.962v22.076A.956.956 0 00.965 24h22.07a.956.956 0 00.962-.962V10.58a.956.956 0 00-.962-.98zm-3.86 8.152a1.437 1.437 0 01-1.437 1.443h-1.924a1.437 1.437 0 01-1.436-1.443v-1.917a1.437 1.437 0 011.436-1.443h1.924a1.437 1.437 0 011.437 1.443z"/></svg></svg>
+category: messaging
+base_url: "{{credential.url}}/api/"
+credential:
+  label: RabbitMQ
+  fields:
+    - {name: url, label: Management URL, required: true, description: "Like https://rabbit.acme.com:15672, with the management plugin on."}
+    - {name: username, label: Username, required: true}
+    - {name: password, label: Password, secret: true, required: true}
+  auth:
+    type: basic
+    username: "{{credential.username}}"
+    password: "{{credential.password}}"
+  test: {method: GET, path: overview}
+errors:
+  message_path: reason
+actions:
+  - name: Publish
+    resource: Message
+    description: Publishes a message to an exchange. Leave the exchange empty to send straight to a queue named by the routing key.
+    fields:
+      - {name: vhost, label: Virtual host, required: true, default: "%2F", description: "URL-encoded; %2F is the default /."}
+      - {name: exchange, label: Exchange, default: amq.default}
+      - {name: routing_key, label: Routing key, required: true}
+      - {name: payload, label: Payload, type: textarea, required: true}
+      - {name: properties, label: Properties, type: json, description: "Like {delivery_mode: 2, headers: {}}."}
+    request: {method: POST, path: "exchanges/{{fields.vhost}}/{{fields.exchange}}/publish", body: {routing_key: "{{fields.routing_key}}", payload: "{{fields.payload}}", payload_encoding: string, properties: "{{fields.properties}}"}}
+  - name: Get Messages
+    resource: Message
+    description: Takes messages from a queue, acknowledging them or putting them back.
+    fields:
+      - {name: vhost, label: Virtual host, required: true, default: "%2F"}
+      - {name: queue, label: Queue, required: true}
+      - {name: count, label: Count, type: number, default: 1}
+      - {name: ackmode, label: Mode, type: select, default: ack_requeue_false, options: [{label: Remove from queue, value: ack_requeue_false}, {label: Peek and put back, value: ack_requeue_true}]}
+    request: {method: POST, path: "queues/{{fields.vhost}}/{{fields.queue}}/get", body: {count: "{{fields.count}}", ackmode: "{{fields.ackmode}}", encoding: auto}}
+  - name: List Queues
+    resource: Queue
+    description: Lists queues with their message counts.
+    request: {method: GET, path: queues}
+  - name: Get Queue
+    resource: Queue
+    description: Reads a queue and its message counts.
+    fields:
+      - {name: vhost, label: Virtual host, required: true, default: "%2F"}
+      - {name: queue, label: Queue, required: true}
+    request: {method: GET, path: "queues/{{fields.vhost}}/{{fields.queue}}"}
+  - name: Create Queue
+    resource: Queue
+    description: Declares a queue.
+    fields:
+      - {name: vhost, label: Virtual host, required: true, default: "%2F"}
+      - {name: queue, label: Queue, required: true}
+      - {name: durable, label: Durable, type: boolean, default: true}
+      - {name: auto_delete, label: Auto delete, type: boolean, default: false}
+      - {name: arguments, label: Arguments, type: json}
+    request: {method: PUT, path: "queues/{{fields.vhost}}/{{fields.queue}}", body: {durable: "{{fields.durable}}", auto_delete: "{{fields.auto_delete}}", arguments: "{{fields.arguments}}"}}
+  - name: Purge Queue
+    resource: Queue
+    description: Removes all messages from a queue.
+    fields:
+      - {name: vhost, label: Virtual host, required: true, default: "%2F"}
+      - {name: queue, label: Queue, required: true}
+    request: {method: DELETE, path: "queues/{{fields.vhost}}/{{fields.queue}}/contents"}
+  - name: Delete Queue
+    resource: Queue
+    description: Deletes a queue.
+    fields:
+      - {name: vhost, label: Virtual host, required: true, default: "%2F"}
+      - {name: queue, label: Queue, required: true}
+    request: {method: DELETE, path: "queues/{{fields.vhost}}/{{fields.queue}}"}
+  - name: Bind Queue
+    resource: Queue
+    description: Binds a queue to an exchange with a routing key.
+    fields:
+      - {name: vhost, label: Virtual host, required: true, default: "%2F"}
+      - {name: exchange, label: Exchange, required: true}
+      - {name: queue, label: Queue, required: true}
+      - {name: routing_key, label: Routing key}
+    request: {method: POST, path: "bindings/{{fields.vhost}}/e/{{fields.exchange}}/q/{{fields.queue}}", body: {routing_key: "{{fields.routing_key}}"}}
+  - name: List Exchanges
+    resource: Exchange
+    description: Lists exchanges.
+    request: {method: GET, path: exchanges}
+  - name: Create Exchange
+    resource: Exchange
+    description: Declares an exchange.
+    fields:
+      - {name: vhost, label: Virtual host, required: true, default: "%2F"}
+      - {name: exchange, label: Exchange, required: true}
+      - {name: type, label: Type, type: select, default: direct, options: [direct, fanout, topic, headers]}
+      - {name: durable, label: Durable, type: boolean, default: true}
+    request: {method: PUT, path: "exchanges/{{fields.vhost}}/{{fields.exchange}}", body: {type: "{{fields.type}}", durable: "{{fields.durable}}"}}
+  - name: Get Overview
+    resource: Broker
+    description: Reads the broker version, totals and rates.
+    request: {method: GET, path: overview}
+
+i18n:
+  pt-BR:
+    description: "Publique mensagens em exchanges, pegue mensagens de filas, crie, esvazie e exclua filas, faça bindings e veja o resumo do broker."
+    actions:
+      Publish: {name: "Publicar", description: "Publica uma mensagem numa exchange. Deixe a exchange vazia para mandar direto à fila com o nome da routing key.", fields: {vhost: "Virtual host", exchange: "Exchange", routing_key: "Routing key", payload: "Conteúdo", properties: "Propriedades"}}
+      Get Messages: {name: "Pegar mensagens", description: "Tira mensagens de uma fila, confirmando ou devolvendo.", fields: {vhost: "Virtual host", queue: "Fila", count: "Quantidade", ackmode: "Modo"}}
+      List Queues: {name: "Listar filas", description: "Lista as filas com a contagem de mensagens."}
+      Get Queue: {name: "Ler fila", description: "Lê uma fila e a contagem de mensagens.", fields: {vhost: "Virtual host", queue: "Fila"}}
+      Create Queue: {name: "Criar fila", description: "Declara uma fila.", fields: {vhost: "Virtual host", queue: "Fila", durable: "Durável", auto_delete: "Excluir automaticamente", arguments: "Argumentos"}}
+      Purge Queue: {name: "Esvaziar fila", description: "Remove todas as mensagens de uma fila.", fields: {vhost: "Virtual host", queue: "Fila"}}
+      Delete Queue: {name: "Excluir fila", description: "Exclui uma fila.", fields: {vhost: "Virtual host", queue: "Fila"}}
+      Bind Queue: {name: "Ligar fila", description: "Liga uma fila a uma exchange com uma routing key.", fields: {vhost: "Virtual host", exchange: "Exchange", queue: "Fila", routing_key: "Routing key"}}
+      List Exchanges: {name: "Listar exchanges", description: "Lista as exchanges."}
+      Create Exchange: {name: "Criar exchange", description: "Declara uma exchange.", fields: {vhost: "Virtual host", exchange: "Exchange", type: "Tipo", durable: "Durável"}}
+      Get Overview: {name: "Ver resumo", description: "Lê a versão, os totais e as taxas do broker."}

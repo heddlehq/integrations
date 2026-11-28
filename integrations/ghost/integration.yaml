@@ -167,6 +167,14 @@ actions:
     fields:
       - {name: id, label: Member ID, required: true}
     request: {method: DELETE, path: "members/{{fields.id}}/"}
+  - name: Upload Image
+    resource: Image
+    description: Uploads an image and returns its URL, for a post or feature image.
+    fields:
+      - {name: file, label: Image, type: file, required: true}
+      - {name: purpose, label: Purpose, type: select, default: image, options: [image, profile_image, icon]}
+    request: {method: POST, path: images/upload/, body_type: multipart, body: {file: "{{fields.file}}", purpose: "{{fields.purpose}}"}}
+    output: {path: images.0}
 
 i18n:
   pt-BR:
@@ -188,3 +196,4 @@ i18n:
       List Members: {name: "Listar membros", description: "Lista membros, com filtro se quiser.", fields: {filter: "Filtro", limit: "Limite"}}
       Update Member: {name: "Atualizar membro", description: "Muda um membro.", fields: {id: "ID", name: "Nome", labels: "Rótulos", note: "Nota"}}
       Delete Member: {name: "Excluir membro", description: "Exclui um membro.", fields: {id: "ID"}}
+      Upload Image: {name: "Enviar imagem", description: "Envia uma imagem e devolve a URL, para um post ou imagem de destaque.", fields: {file: "Imagem", purpose: "Uso"}}
