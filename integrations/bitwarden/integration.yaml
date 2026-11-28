@@ -1,0 +1,123 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/heddlehq/Bobbin/main/priv/integration.schema.json
+#
+# Bitwarden Public API for organizations with client credentials: members,
+# groups, collections and events.
+id: bitwarden
+name: Bitwarden
+version: 1.0.0
+homepage: https://bitwarden.com/help/api/
+description: List, invite, read, update and remove organization members, manage groups, list collections, read the event log and react to new events on Bitwarden.
+icon: hero-lock-closed
+logo: |-
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><rect width="24" height="24" rx="5" fill="#FFFFFF"/><svg x="3.00" y="3.00" width="18.00" height="18.00" viewBox="0 0 24 24" fill="#175DDC"><title>Bitwarden</title><path d="M21.722.296A.964.964 0 0 0 21.018 0H2.982a.959.959 0 0 0-.703.296.96.96 0 0 0-.297.702v12c0 .895.174 1.783.523 2.665.349.88.783 1.66 1.3 2.345.517.68 1.132 1.346 1.848 1.993a21.807 21.807 0 0 0 1.98 1.609c.605.427 1.235.83 1.893 1.212.657.381 1.125.638 1.4.772.276.134.5.241.664.311a.916.916 0 0 0 .814 0c.168-.073.389-.177.667-.311.275-.134.743-.394 1.401-.772a25.305 25.305 0 0 0 1.894-1.212A21.891 21.891 0 0 0 18.348 20c.716-.647 1.33-1.31 1.847-1.993s.949-1.463 1.3-2.345c.35-.879.524-1.767.524-2.665V1.001a.95.95 0 0 0-.297-.705zm-2.325 12.815c0 4.344-7.397 8.087-7.397 8.087V2.57h7.397v10.54z"/></svg></svg>
+category: security
+base_url: https://api.bitwarden.com/public/
+credential:
+  label: Bitwarden
+  fields:
+    - {name: client_id, label: Client ID, required: true, description: "Admin Console › Settings › Organization info › API key. Starts with organization."}
+    - {name: client_secret, label: Client secret, secret: true, required: true}
+  auth:
+    type: client_credentials
+    token_url: https://identity.bitwarden.com/connect/token
+    client_id: "{{credential.client_id}}"
+    client_secret: "{{credential.client_secret}}"
+    scopes: [api.organization]
+errors:
+  message_path: message
+triggers:
+  - name: New Event
+    description: Starts the flow on new events in the organization's log.
+    request: {method: GET, path: events, query: {start: "{{time.day_ago}}"}}
+    output: {path: data}
+    poll: {every: 15, id: date}
+actions:
+  - name: List Members
+    resource: Member
+    description: Lists the organization's members.
+    request: {method: GET, path: members}
+    output: {path: data}
+  - name: Get Member
+    resource: Member
+    description: Reads a member.
+    fields:
+      - {name: id, label: Member ID, required: true}
+    request: {method: GET, path: "members/{{fields.id}}"}
+  - name: Invite Member
+    resource: Member
+    description: Invites someone to the organization.
+    fields:
+      - {name: email, label: Email, required: true}
+      - name: type
+        label: Role
+        type: select
+        format: number
+        default: "2"
+        options:
+          - {label: User, value: "2"}
+          - {label: Admin, value: "1"}
+          - {label: Owner, value: "0"}
+          - {label: Custom, value: "4"}
+      - {name: collections, label: Collections, type: json, default: "[]", description: 'Like [{"id": "...", "readOnly": false}].'}
+    request: {method: POST, path: members, body: {email: "{{fields.email}}", type: "{{fields.type}}", collections: "{{fields.collections}}"}}
+  - name: Update Member Groups
+    resource: Member
+    description: Replaces a member's groups.
+    fields:
+      - {name: id, label: Member ID, required: true}
+      - {name: groupIds, label: Group IDs, type: json, required: true, default: "[]"}
+    request: {method: PUT, path: "members/{{fields.id}}/group-ids", body: {groupIds: "{{fields.groupIds}}"}}
+  - name: Reinvite Member
+    resource: Member
+    description: Sends the invitation again.
+    fields:
+      - {name: id, label: Member ID, required: true}
+    request: {method: POST, path: "members/{{fields.id}}/reinvite"}
+  - name: Remove Member
+    resource: Member
+    description: Removes a member.
+    fields:
+      - {name: id, label: Member ID, required: true}
+    request: {method: DELETE, path: "members/{{fields.id}}"}
+  - name: List Groups
+    resource: Group
+    description: Lists groups.
+    request: {method: GET, path: groups}
+    output: {path: data}
+  - name: Create Group
+    resource: Group
+    description: Creates a group.
+    fields:
+      - {name: name, label: Name, required: true}
+      - {name: collections, label: Collections, type: json, default: "[]"}
+    request: {method: POST, path: groups, body: {name: "{{fields.name}}", collections: "{{fields.collections}}"}}
+  - name: List Collections
+    resource: Collection
+    description: Lists collections.
+    request: {method: GET, path: collections}
+    output: {path: data}
+  - name: List Events
+    resource: Event
+    description: Reads the event log between two moments.
+    fields:
+      - {name: start, label: From, type: datetime, required: true}
+      - {name: end, label: To, type: datetime}
+    request: {method: GET, path: events, query: {start: "{{fields.start}}", end: "{{fields.end}}"}}
+    output: {path: data}
+
+i18n:
+  pt-BR:
+    description: "Liste, convide, leia, altere e remova membros da organização, gerencie grupos, liste coleções, leia o log de eventos e reaja a novos eventos no Bitwarden."
+    triggers:
+      New Event: {name: "Novo evento", description: "Dispara em novos eventos no log da organização."}
+    actions:
+      List Members: {name: "Listar membros", description: "Lista os membros da organização."}
+      Get Member: {name: "Buscar membro", description: "Lê um membro.", fields: {id: "ID do membro"}}
+      Invite Member: {name: "Convidar membro", description: "Convida alguém para a organização.", fields: {email: "E-mail", type: "Papel", collections: "Coleções"}}
+      Update Member Groups: {name: "Grupos do membro", description: "Troca os grupos de um membro.", fields: {id: "ID do membro", groupIds: "IDs dos grupos"}}
+      Reinvite Member: {name: "Reenviar convite", description: "Manda o convite de novo.", fields: {id: "ID do membro"}}
+      Remove Member: {name: "Remover membro", description: "Remove um membro.", fields: {id: "ID do membro"}}
+      List Groups: {name: "Listar grupos", description: "Lista os grupos."}
+      Create Group: {name: "Criar grupo", description: "Cria um grupo.", fields: {name: "Nome", collections: "Coleções"}}
+      List Collections: {name: "Listar coleções", description: "Lista as coleções."}
+      List Events: {name: "Log de eventos", description: "Lê o log de eventos entre dois momentos.", fields: {start: "De", end: "Até"}}

@@ -1,0 +1,113 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/heddlehq/Bobbin/main/priv/integration.schema.json
+#
+# Threads API with OAuth2: create and publish posts, read posts, replies and
+# insights, and hide replies.
+id: threads
+name: Threads
+version: 1.0.0
+homepage: https://developers.facebook.com/docs/threads
+description: Create and publish text and image posts, read your posts, replies and insights and hide replies on Threads.
+icon: hero-at-symbol
+logo: |-
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><rect width="24" height="24" rx="5" fill="#FFFFFF"/><svg x="3.00" y="3.00" width="18.00" height="18.00" viewBox="0 0 24 24" fill="#000000"><title>Threads</title><path d="M18.263 11.097c-.03-3.486-1.92-5.586-5.111-5.586-2.13 0-3.922.963-4.863 2.499l2.062 1.438c.535-.843 1.272-1.543 2.628-1.543 1.528 0 2.318.85 2.544 2.431a15 15 0 0 0-2.236-.173c-4.125 0-6.068 1.867-6.068 4.336s1.943 3.99 4.804 3.99c3.139 0 5.013-2.115 5.781-4.735.798.361 1.348 1.204 1.348 2.47 0 3.387-3.907 5.232-7.22 5.232-4.885 0-8.077-3.207-8.077-8.424 0-6.392 4.223-10.487 9.9-10.487 3.808 0 5.69 1.671 6.97 3.914l2.108-1.475C21.44 2.078 18.331 0 13.663 0 6.227 0 1.168 5.277 1.168 12.934c0 7 4.953 11.066 10.856 11.066 4.878 0 9.809-2.846 9.809-7.716 0-2.545-1.46-4.231-3.569-5.187m-6.33 4.855c-1.077 0-2.026-.512-2.026-1.453 0-1.483 1.822-1.934 3.606-1.934.678 0 1.34.045 1.927.173-.422 1.927-1.671 3.215-3.508 3.214Z"/></svg></svg>
+category: social
+base_url: https://graph.threads.net/v1.0/
+credential:
+  label: Threads
+  fields:
+    - {name: client_id, label: App ID, required: true, description: "developers.facebook.com › your app › Threads API."}
+    - {name: client_secret, label: App secret, secret: true, required: true}
+  auth:
+    type: oauth2
+    authorize_url: https://threads.net/oauth/authorize
+    token_url: https://graph.threads.net/oauth/access_token
+    scopes: ["threads_basic,threads_content_publish,threads_read_replies,threads_manage_replies,threads_manage_insights"]
+errors:
+  message_path: error.message
+triggers:
+  - name: New Post
+    description: Starts the flow when you post on Threads.
+    request: {method: GET, path: me/threads, query: {fields: "id,text,media_type,permalink,timestamp", limit: 25}}
+    output: {path: data}
+    poll: {every: 10, id: id}
+actions:
+  - name: Create Text Post
+    resource: Post
+    description: Prepares a text post. Publish it with Publish Post.
+    fields:
+      - {name: text, label: Text, type: textarea, required: true}
+      - {name: reply_to_id, label: Reply to post ID}
+    request: {method: POST, path: me/threads, query: {media_type: TEXT, text: "{{fields.text}}", reply_to_id: "{{fields.reply_to_id}}"}}
+  - name: Create Image Post
+    resource: Post
+    description: Prepares an image post. Publish it with Publish Post.
+    fields:
+      - {name: image_url, label: Image URL, required: true}
+      - {name: text, label: Text, type: textarea}
+    request: {method: POST, path: me/threads, query: {media_type: IMAGE, image_url: "{{fields.image_url}}", text: "{{fields.text}}"}}
+  - name: Publish Post
+    resource: Post
+    description: Publishes a prepared post.
+    fields:
+      - {name: creation_id, label: Prepared post ID, required: true}
+    request: {method: POST, path: me/threads_publish, query: {creation_id: "{{fields.creation_id}}"}}
+  - name: List Posts
+    resource: Post
+    description: Lists your posts.
+    fields:
+      - {name: limit, label: Limit, type: number, default: 25}
+    request: {method: GET, path: me/threads, query: {fields: "id,text,media_type,permalink,timestamp", limit: "{{fields.limit}}"}}
+    output: {path: data}
+  - name: Get Post
+    resource: Post
+    description: Reads a post.
+    fields:
+      - {name: id, label: Post ID, required: true}
+    request: {method: GET, path: "{{fields.id}}", query: {fields: "id,text,media_type,media_url,permalink,timestamp,username"}}
+  - name: List Replies
+    resource: Reply
+    description: Lists a post's replies.
+    fields:
+      - {name: id, label: Post ID, required: true}
+    request: {method: GET, path: "{{fields.id}}/replies", query: {fields: "id,text,username,timestamp,hide_status"}}
+    output: {path: data}
+  - name: Hide Reply
+    resource: Reply
+    description: Hides or shows a reply.
+    fields:
+      - {name: id, label: Reply ID, required: true}
+      - {name: hide, label: Hide, type: boolean, default: true}
+    request: {method: POST, path: "{{fields.id}}/manage_reply", query: {hide: "{{fields.hide}}"}}
+  - name: Post Insights
+    resource: Insights
+    description: Reads a post's views, likes, replies, reposts and quotes.
+    fields:
+      - {name: id, label: Post ID, required: true}
+    request: {method: GET, path: "{{fields.id}}/insights", query: {metric: "views,likes,replies,reposts,quotes"}}
+    output: {path: data}
+  - name: Account Insights
+    resource: Insights
+    description: Reads your account's views, likes and followers.
+    request: {method: GET, path: me/threads_insights, query: {metric: "views,likes,replies,reposts,followers_count"}}
+    output: {path: data}
+  - name: Get Me
+    resource: Account
+    description: Reads your profile.
+    request: {method: GET, path: me, query: {fields: "id,username,name,threads_profile_picture_url,threads_biography"}}
+
+i18n:
+  pt-BR:
+    description: "Crie e publique posts de texto e imagem, leia seus posts, respostas e métricas e oculte respostas no Threads."
+    triggers:
+      New Post: {name: "Novo post", description: "Dispara quando você posta no Threads."}
+    actions:
+      Create Text Post: {name: "Preparar post de texto", description: "Prepara um post de texto. Publique com Publicar post.", fields: {text: "Texto", reply_to_id: "Responder ao post"}}
+      Create Image Post: {name: "Preparar post com imagem", description: "Prepara um post com imagem. Publique com Publicar post.", fields: {image_url: "URL da imagem", text: "Texto"}}
+      Publish Post: {name: "Publicar post", description: "Publica um post preparado.", fields: {creation_id: "ID do post preparado"}}
+      List Posts: {name: "Listar posts", description: "Lista os seus posts.", fields: {limit: "Limite"}}
+      Get Post: {name: "Buscar post", description: "Lê um post.", fields: {id: "ID do post"}}
+      List Replies: {name: "Listar respostas", description: "Lista as respostas de um post.", fields: {id: "ID do post"}}
+      Hide Reply: {name: "Ocultar resposta", description: "Oculta ou mostra uma resposta.", fields: {id: "ID da resposta", hide: "Ocultar"}}
+      Post Insights: {name: "Métricas do post", description: "Lê visualizações, curtidas, respostas, reposts e citações.", fields: {id: "ID do post"}}
+      Account Insights: {name: "Métricas da conta", description: "Lê visualizações, curtidas e seguidores da conta."}
+      Get Me: {name: "Meu perfil", description: "Lê o seu perfil."}

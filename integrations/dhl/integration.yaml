@@ -1,0 +1,80 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/heddlehq/Bobbin/main/priv/integration.schema.json
+#
+# DHL Shipment Tracking (Unified) and Location Finder APIs with an API key,
+# plus a poll for tracking updates.
+id: dhl
+name: DHL
+version: 1.0.0
+homepage: https://developer.dhl.com/api-reference/shipment-tracking
+description: Track DHL shipments of any service, find DHL service points by address or coordinates and react to tracking updates.
+icon: hero-truck
+logo: |-
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><rect width="24" height="24" rx="5" fill="#FFCC00"/><svg x="3.00" y="3.00" width="18.00" height="18.00" viewBox="0 0 24 24" fill="#D40511"><title>DHL</title><path d="M4.22 10.303l-.767 1.043h4.18c.21 0 .208.078.105.218-.105.142-.28.39-.386.534-.054.073-.154.207.171.207h1.71l.505-.69c.314-.426.028-1.312-1.095-1.312H4.22zm7.204 0l-1.475 2.002h5.39l1.473-2.002H14.61l-.843 1.146h-.985l.846-1.146h-2.203zm6.105 0l-1.474 2.002h2.334l1.472-2.002H17.53zm-12.845 1.3l-1.54 2.094h3.754c1.24 0 1.932-.844 2.145-1.136h-2.56c-.326 0-.226-.133-.172-.207.107-.143.283-.388.388-.53.104-.14.107-.22-.105-.22h-1.91zM0 12.562v.242h3.398l.176-.242H0zm9.762 0l-.836 1.136h2.203l.836-1.136H9.762zm3.185 0l-.836 1.136h2.203l.836-1.136h-2.203zm2.918 0s-.159.22-.238.326c-.276.374-.033.81.87.81h3.538l.834-1.136h-5.004zm5.408 0l-.177.242H24v-.242h-2.727zM0 13.01v.24h3.068l.178-.24H0zm20.943 0l-.175.24H24v-.24h-3.057zM0 13.457v.24h2.74l.176-.24H0zm20.615 0l-.177.24H24v-.24h-3.385z"/></svg></svg>
+category: logistics
+base_url: https://api-eu.dhl.com/
+credential:
+  label: DHL
+  fields:
+    - {name: token, label: API key, secret: true, required: true, description: "developer.dhl.com › My apps."}
+  auth:
+    type: header
+    name: DHL-API-Key
+    value: "{{credential.token}}"
+errors:
+  message_path: detail
+triggers:
+  - name: Tracking Updated
+    description: Starts the flow when a shipment gets a new event.
+    fields:
+      - {name: trackingNumber, label: Tracking number, required: true}
+    request: {method: GET, path: track/shipments, query: {trackingNumber: "{{fields.trackingNumber}}", language: pt}}
+    output: {path: shipments.0.events}
+    poll: {every: 60, id: timestamp}
+actions:
+  - name: Track Shipment
+    resource: Shipment
+    description: Reads a shipment's status and events.
+    fields:
+      - {name: trackingNumber, label: Tracking number, required: true}
+      - name: service
+        label: Service
+        type: select
+        options:
+          - {label: Express, value: express}
+          - {label: Parcel DE, value: parcel-de}
+          - {label: eCommerce, value: ecommerce}
+          - {label: Freight, value: freight}
+          - {label: Global Forwarding, value: dgf}
+      - {name: language, label: Language, default: pt}
+    request: {method: GET, path: track/shipments, query: {trackingNumber: "{{fields.trackingNumber}}", service: "{{fields.service}}", language: "{{fields.language}}"}}
+    output: {path: shipments}
+  - name: Find Locations by Address
+    resource: Location
+    description: Finds DHL service points near an address.
+    fields:
+      - {name: countryCode, label: Country, required: true, default: DE}
+      - {name: postalCode, label: Postal code}
+      - {name: addressLocality, label: City}
+      - {name: streetAddress, label: Street}
+      - {name: limit, label: Limit, type: number, default: 10}
+    request: {method: GET, path: location-finder/v1/find-by-address, query: {countryCode: "{{fields.countryCode}}", postalCode: "{{fields.postalCode}}", addressLocality: "{{fields.addressLocality}}", streetAddress: "{{fields.streetAddress}}", limit: "{{fields.limit}}"}}
+    output: {path: locations}
+  - name: Find Locations by Coordinates
+    resource: Location
+    description: Finds DHL service points near coordinates.
+    fields:
+      - {name: latitude, label: Latitude, type: number, required: true}
+      - {name: longitude, label: Longitude, type: number, required: true}
+      - {name: radius, label: Radius in meters, type: number, default: 5000}
+    request: {method: GET, path: location-finder/v1/find-by-geo, query: {latitude: "{{fields.latitude}}", longitude: "{{fields.longitude}}", radius: "{{fields.radius}}"}}
+    output: {path: locations}
+
+i18n:
+  pt-BR:
+    description: "Rastreie envios da DHL de qualquer serviço, ache pontos de atendimento por endereço ou coordenadas e reaja a atualizações de rastreio."
+    triggers:
+      Tracking Updated: {name: "Rastreio atualizado", description: "Dispara quando o envio ganha um evento novo.", fields: {trackingNumber: "Código de rastreio"}}
+    actions:
+      Track Shipment: {name: "Rastrear envio", description: "Lê o status e os eventos de um envio.", fields: {trackingNumber: "Código de rastreio", service: "Serviço", language: "Idioma"}}
+      Find Locations by Address: {name: "Pontos por endereço", description: "Acha pontos da DHL perto de um endereço.", fields: {countryCode: "País", postalCode: "CEP", addressLocality: "Cidade", streetAddress: "Rua", limit: "Limite"}}
+      Find Locations by Coordinates: {name: "Pontos por coordenadas", description: "Acha pontos da DHL perto de coordenadas.", fields: {latitude: "Latitude", longitude: "Longitude", radius: "Raio em metros"}}

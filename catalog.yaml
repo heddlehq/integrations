@@ -409,7 +409,7 @@ integrations:
   - {id: google_cloud_storage, name: Google Cloud Storage, category: files, phase: 3, origin: n8n, auth: oauth2, n8n: Google/CloudStorage, kind: package, lib: {name: google_api_storage, version: 0.46.1, released: 2025-04-15}, status: planned}
   - {id: nextcloud, name: Nextcloud, category: files, phase: 3, origin: n8n, auth: basic, n8n: NextCloud, host: true, kind: manifest, status: planned}
   - {id: alpha_vantage, name: Alpha Vantage, category: finance, phase: 3, origin: extra, auth: query, kind: manifest, status: planned}
-  - {id: binance, name: Binance, category: finance, phase: 3, origin: extra, auth: hmac, kind: manifest, status: planned}
+  - {id: binance, name: Binance, category: finance, phase: 3, origin: extra, auth: hmac, kind: manifest, status: draft}
   - {id: brex, name: Brex, category: finance, phase: 3, origin: extra, auth: bearer, kind: manifest, status: draft}
   - {id: coinbase, name: Coinbase, category: finance, phase: 3, origin: extra, auth: jwt, kind: manifest, status: planned}
   - {id: coingecko, name: CoinGecko, category: finance, phase: 3, origin: n8n, auth: header, n8n: CoinGecko, kind: manifest, status: planned}
@@ -446,7 +446,7 @@ integrations:
   - {id: mqtt, name: MQTT, category: iot, phase: 3, origin: n8n, auth: basic, n8n: MQTT, kind: package, lib: {name: emqtt, version: 1.16.2, released: 2026-11-17}, status: planned}
   - {id: philips_hue, name: Philips Hue, category: iot, phase: 3, origin: n8n, auth: oauth2, n8n: PhilipsHue, kind: manifest, status: planned}
   - {id: aftership, name: AfterShip, category: logistics, phase: 3, origin: extra, auth: header, kind: manifest, status: draft}
-  - {id: dhl, name: DHL, category: logistics, phase: 3, origin: n8n, auth: header, n8n: Dhl, kind: manifest, status: planned}
+  - {id: dhl, name: DHL, category: logistics, phase: 3, origin: n8n, auth: header, n8n: Dhl, kind: manifest, status: draft}
   - {id: easypost, name: EasyPost, category: logistics, phase: 3, origin: extra, auth: basic, kind: manifest, status: planned}
   - {id: onfleet, name: Onfleet, category: logistics, phase: 3, origin: n8n, auth: basic, n8n: Onfleet, kind: manifest, status: planned}
   - {id: shippo, name: Shippo, category: logistics, phase: 3, origin: extra, auth: header, kind: manifest, status: planned}
@@ -571,7 +571,7 @@ integrations:
   - {id: microsoft_bookings, name: Microsoft Bookings, category: scheduling, phase: 3, origin: extra, auth: oauth2, kind: manifest, status: planned}
   - {id: aws_cognito, name: AWS Cognito, category: security, phase: 3, origin: n8n, auth: aws, n8n: Aws/Cognito, kind: package, lib: {name: aws, version: 1.0.16, released: 2026-11-16}, status: planned}
   - {id: aws_iam, name: AWS IAM, category: security, phase: 3, origin: n8n, auth: aws, n8n: Aws/IAM, kind: package, lib: {name: aws, version: 1.0.16, released: 2026-11-16}, status: planned}
-  - {id: bitwarden, name: Bitwarden, category: security, phase: 3, origin: n8n, auth: oauth2_cc, n8n: Bitwarden, kind: manifest, status: planned}
+  - {id: bitwarden, name: Bitwarden, category: security, phase: 3, origin: n8n, auth: oauth2_cc, n8n: Bitwarden, kind: manifest, status: draft}
   - {id: cortex, name: Cortex, category: security, phase: 3, origin: n8n, auth: bearer, n8n: Cortex, host: true, kind: manifest, status: planned}
   - {id: elastic_security, name: Elastic Security, category: security, phase: 3, origin: n8n, auth: basic, n8n: Elastic/ElasticSecurity, host: true, kind: manifest, status: planned}
   - {id: google_workspace_admin, name: Google Workspace Admin, category: security, phase: 3, origin: n8n, auth: oauth2, n8n: Google/GSuiteAdmin, kind: manifest, status: planned}
@@ -591,7 +591,7 @@ integrations:
   - {id: medium, name: Medium, category: social, phase: 3, origin: n8n, auth: bearer, n8n: Medium, kind: manifest, status: planned}
   - {id: pinterest, name: Pinterest, category: social, phase: 3, origin: extra, auth: oauth2, kind: manifest, status: draft}
   - {id: reddit, name: Reddit, category: social, phase: 3, origin: n8n, auth: oauth2, n8n: Reddit, kind: manifest, status: draft}
-  - {id: threads, name: Threads, category: social, phase: 3, origin: extra, auth: oauth2, kind: manifest, status: planned}
+  - {id: threads, name: Threads, category: social, phase: 3, origin: extra, auth: oauth2, kind: manifest, status: draft}
   - {id: tiktok, name: TikTok, category: social, phase: 3, origin: extra, auth: oauth2, kind: manifest, status: planned}
   - {id: chatwoot, name: Chatwoot, category: support, phase: 3, origin: extra, auth: header, host: true, kind: manifest, status: draft}
   - {id: crisp, name: Crisp, category: support, phase: 3, origin: extra, auth: basic, kind: manifest, status: planned}
