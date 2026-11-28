@@ -1,0 +1,121 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/heddlehq/Bobbin/main/priv/integration.schema.json
+#
+# Bitly API v4 with a bearer access token. A bitlink's ID is its domain and back-half,
+# like bit.ly/3abc.
+id: bitly
+name: Bitly
+version: 1.0.0
+homepage: https://dev.bitly.com/api-reference
+description: Shorten links, change and expand bitlinks and read their clicks on Bitly.
+icon: hero-link
+logo: |-
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><rect width="24" height="24" rx="5" fill="#FFFFFF"/><svg x="3.00" y="3.00" width="18.00" height="18.00" viewBox="0 0 24 24"><path d="M13.055 21.26c-1.345.022-2.325-.41-2.386-1.585-.025-.44-.018-.91.002-1.192.137-1.716 1.333-2.95 2.53-3.19 1.482-.294 2.455.38 2.455 2.31 0 1.303-.36 3.618-2.59 3.657h-.016zM11.923 0C5.32 0 0 5.297 0 12.224c0 3.594 1.92 7.062 4.623 9.147.52.4 1.138.367 1.497.02.297-.285.272-.984-.285-1.475-2.16-1.886-3.652-4.76-3.652-7.635 0-5.15 4.58-9.49 9.74-9.49 6.28 0 9.636 5.102 9.636 9.43 0 2.65-1.29 5.84-3.626 7.874.015 0 .493-.942.493-2.784 0-3.13-1.976-4.836-4.28-4.836-1.663 0-2.667.598-3.34 1.152 0-1.272.045-3.652.045-3.652 0-1.572-.54-2.83-2.47-2.86-1.11-.015-1.932.493-2.44 1.647-.18.436-.12.916.254 1.125.3.18.81.046 1.046-.284.165-.21.254-.254.404-.24.24.03.257.405.257.66.014.193.193 2.903.088 9.865C7.98 21.798 9.493 24 13.1 24c1.56 0 2.756-.435 4.493-1.422C20.243 21.08 24 17.758 24 12.128 23.953 5.045 18.265 0 11.933 0"/></svg></svg>
+category: marketing
+base_url: https://api-ssl.bitly.com/v4/
+credential:
+  label: Bitly
+  fields:
+    - {name: token, label: Access token, secret: true, required: true, description: Settings › Developer settings › API.}
+  auth:
+    type: bearer
+    token: "{{credential.token}}"
+errors:
+  message_path: description
+actions:
+  - name: Shorten Link
+    resource: Bitlink
+    description: Shortens a long link.
+    fields:
+      - {name: long_url, label: Long URL, required: true, default: "{{result}}"}
+      - {name: domain, label: Domain, default: bit.ly}
+      - {name: group_guid, label: Group ID}
+    request: {method: POST, path: shorten, body: {long_url: "{{fields.long_url}}", domain: "{{fields.domain}}", group_guid: "{{fields.group_guid}}"}}
+  - name: Create Bitlink
+    resource: Bitlink
+    description: Shortens a link with a title and tags.
+    fields:
+      - {name: long_url, label: Long URL, required: true}
+      - {name: title, label: Title}
+      - {name: tags, label: Tags, description: With commas.}
+      - {name: domain, label: Domain, default: bit.ly}
+      - {name: group_guid, label: Group ID}
+    request: {method: POST, path: bitlinks, body: {long_url: "{{fields.long_url}}", title: "{{fields.title}}", tags: {_each: "{{fields.tags}}", _value: "{{item}}"}, domain: "{{fields.domain}}", group_guid: "{{fields.group_guid}}"}}
+  - name: Get Bitlink
+    resource: Bitlink
+    description: Reads a bitlink.
+    fields:
+      - {name: bitlink, label: Bitlink, required: true, description: "Like bit.ly/3abc."}
+    request: {method: GET, path: "bitlinks/{{fields.bitlink}}"}
+  - name: Update Bitlink
+    resource: Bitlink
+    description: Changes the title or tags of a bitlink, or archives it.
+    fields:
+      - {name: bitlink, label: Bitlink, required: true}
+      - {name: title, label: Title}
+      - {name: tags, label: Tags, description: With commas.}
+      - {name: archived, label: Archived, type: boolean}
+    request: {method: PATCH, path: "bitlinks/{{fields.bitlink}}", body: {title: "{{fields.title}}", tags: {_each: "{{fields.tags}}", _value: "{{item}}"}, archived: "{{fields.archived}}"}}
+  - name: Expand Bitlink
+    resource: Bitlink
+    description: Finds the long link behind a bitlink.
+    fields:
+      - {name: bitlink, label: Bitlink, required: true}
+    request: {method: POST, path: expand, body: {bitlink_id: "{{fields.bitlink}}"}}
+  - name: List Bitlinks
+    resource: Bitlink
+    description: Lists the bitlinks of a group, newest first.
+    fields:
+      - {name: group_guid, label: Group, type: select, required: true, options_from: {request: {method: GET, path: groups}, path: groups, label: name, value: guid}}
+      - {name: query, label: Search}
+      - {name: size, label: Page size, type: number, default: 50}
+    request: {method: GET, path: "groups/{{fields.group_guid}}/bitlinks", query: {query: "{{fields.query}}", size: "{{fields.size}}"}}
+    output: {path: links}
+  - name: Get Clicks
+    resource: Clicks
+    description: Reads the clicks of a bitlink per minute, hour, day, week or month.
+    fields:
+      - {name: bitlink, label: Bitlink, required: true}
+      - {name: unit, label: Unit, type: select, default: day, options: [{label: Minute, value: minute}, {label: Hour, value: hour}, {label: Day, value: day}, {label: Week, value: week}, {label: Month, value: month}]}
+      - {name: units, label: How many, type: number, default: -1, description: -1 for all.}
+    request: {method: GET, path: "bitlinks/{{fields.bitlink}}/clicks", query: {unit: "{{fields.unit}}", units: "{{fields.units}}"}}
+    output: {path: link_clicks}
+  - name: Get Clicks Summary
+    resource: Clicks
+    description: Reads the total clicks of a bitlink.
+    fields:
+      - {name: bitlink, label: Bitlink, required: true}
+      - {name: unit, label: Unit, type: select, default: day, options: [{label: Day, value: day}, {label: Week, value: week}, {label: Month, value: month}]}
+      - {name: units, label: How many, type: number, default: -1}
+    request: {method: GET, path: "bitlinks/{{fields.bitlink}}/clicks/summary", query: {unit: "{{fields.unit}}", units: "{{fields.units}}"}}
+  - name: Get Clicks by Country
+    resource: Clicks
+    description: Reads the clicks of a bitlink by country.
+    fields:
+      - {name: bitlink, label: Bitlink, required: true}
+    request: {method: GET, path: "bitlinks/{{fields.bitlink}}/countries"}
+    output: {path: metrics}
+  - name: List Groups
+    resource: Account
+    description: Lists the groups of the user.
+    request: {method: GET, path: groups}
+    output: {path: groups}
+  - name: Get User
+    resource: Account
+    description: Reads the user of the token.
+    request: {method: GET, path: user}
+
+i18n:
+  pt-BR:
+    description: "Encurte links, altere e expanda bitlinks e leia os cliques no Bitly."
+    actions:
+      Shorten Link: {name: "Encurtar link", description: "Encurta um link longo.", fields: {long_url: "URL longa", domain: "Domínio", group_guid: "ID do grupo"}}
+      Create Bitlink: {name: "Criar bitlink", description: "Encurta um link com título e tags.", fields: {long_url: "URL longa", title: "Título", tags: "Tags", domain: "Domínio", group_guid: "ID do grupo"}}
+      Get Bitlink: {name: "Ler bitlink", description: "Lê um bitlink.", fields: {bitlink: "Bitlink"}}
+      Update Bitlink: {name: "Alterar bitlink", description: "Muda o título ou as tags de um bitlink, ou o arquiva.", fields: {bitlink: "Bitlink", title: "Título", tags: "Tags", archived: "Arquivado"}}
+      Expand Bitlink: {name: "Expandir bitlink", description: "Encontra o link longo por trás de um bitlink.", fields: {bitlink: "Bitlink"}}
+      List Bitlinks: {name: "Listar bitlinks", description: "Lista os bitlinks de um grupo, dos mais novos aos mais antigos.", fields: {group_guid: "Grupo", query: "Busca", size: "Itens por página"}}
+      Get Clicks: {name: "Ler cliques", description: "Lê os cliques de um bitlink por minuto, hora, dia, semana ou mês.", fields: {bitlink: "Bitlink", unit: "Unidade", units: "Quantas"}}
+      Get Clicks Summary: {name: "Ler total de cliques", description: "Lê o total de cliques de um bitlink.", fields: {bitlink: "Bitlink", unit: "Unidade", units: "Quantas"}}
+      Get Clicks by Country: {name: "Ler cliques por país", description: "Lê os cliques de um bitlink por país.", fields: {bitlink: "Bitlink"}}
+      List Groups: {name: "Listar grupos", description: "Lista os grupos do usuário."}
+      Get User: {name: "Ler usuário", description: "Lê o usuário do token."}

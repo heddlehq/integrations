@@ -1,0 +1,112 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/heddlehq/Bobbin/main/priv/integration.schema.json
+#
+# Pushbullet API v2 with the access token in Access-Token. A push goes to all your
+# devices, or to one device, an email or a channel.
+id: pushbullet
+name: Pushbullet
+version: 1.0.0
+homepage: https://docs.pushbullet.com
+description: Push notes, links and files to your devices, friends or channels, and read, dismiss and delete pushes on Pushbullet.
+icon: hero-device-phone-mobile
+logo: |-
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><rect width="24" height="24" rx="5" fill="#FFFFFF"/><svg x="3.00" y="3.00" width="18.00" height="18.00" viewBox="0 0 24 24"><path d="M12 0A12 12 0 0 0 0 12a12 12 0 0 0 12 12 12 12 0 0 0 12-12A12 12 0 0 0 12 0zm0 1.688A10.312 10.312 0 0 1 22.312 12 10.312 10.312 0 0 1 12 22.312 10.312 10.312 0 0 1 1.688 12 10.312 10.312 0 0 1 12 1.688zM7.258 6.92a.659.772 0 0 0-.659.772v8.643a.603.603 0 0 0 .603.603h1.733a.603.603 0 0 0 .603-.603V7.692a.659.772 0 0 0-.658-.772zm6.94.001c-.975.005-1.93.005-2.867.002-.28 0-.474.254-.534.499a1.7 1.7 0 0 0-.043.405c.004 2.854.007 5.677.007 8.47 0 .397.21.643.589.641 1.002-.004 1.967-.003 2.895 0 .058 0 .129.022.176.02.824-.018 1.552-.251 2.182-.698 2.02-1.43 2.554-4.264 1.662-6.47-.574-1.417-1.743-2.573-3.27-2.82a5.027 5.027 0 0 0-.797-.049z"/></svg></svg>
+category: messaging
+base_url: https://api.pushbullet.com/v2/
+credential:
+  label: Pushbullet
+  fields:
+    - {name: token, label: Access token, secret: true, required: true, description: Settings › Account › Create Access Token.}
+  auth:
+    type: header
+    name: Access-Token
+    value: "{{credential.token}}"
+errors:
+  message_path: error.message
+actions:
+  - name: Push Note
+    resource: Push
+    description: Pushes a note with a title and text.
+    fields:
+      - {name: title, label: Title}
+      - {name: body, label: Text, type: textarea, required: true, default: "{{result}}"}
+      - {name: device_iden, label: Device, type: select, description: Empty for all devices., options_from: {request: {method: GET, path: devices, query: {active: "true"}}, path: devices, label: nickname, value: iden}}
+      - {name: email, label: To email}
+      - {name: channel_tag, label: To channel}
+    request: {method: POST, path: pushes, body: {type: note, title: "{{fields.title}}", body: "{{fields.body}}", device_iden: "{{fields.device_iden}}", email: "{{fields.email}}", channel_tag: "{{fields.channel_tag}}"}}
+  - name: Push Link
+    resource: Push
+    description: Pushes a link.
+    fields:
+      - {name: url, label: URL, required: true}
+      - {name: title, label: Title}
+      - {name: body, label: Text, type: textarea}
+      - {name: device_iden, label: Device, type: select, options_from: {request: {method: GET, path: devices, query: {active: "true"}}, path: devices, label: nickname, value: iden}}
+      - {name: email, label: To email}
+      - {name: channel_tag, label: To channel}
+    request: {method: POST, path: pushes, body: {type: link, url: "{{fields.url}}", title: "{{fields.title}}", body: "{{fields.body}}", device_iden: "{{fields.device_iden}}", email: "{{fields.email}}", channel_tag: "{{fields.channel_tag}}"}}
+  - name: Push File Link
+    resource: Push
+    description: Pushes a file that is already online, by its URL.
+    fields:
+      - {name: file_url, label: File URL, required: true}
+      - {name: file_name, label: File name, required: true}
+      - {name: file_type, label: File type, required: true, default: application/octet-stream, description: "Like image/png."}
+      - {name: body, label: Text}
+      - {name: device_iden, label: Device, type: select, options_from: {request: {method: GET, path: devices, query: {active: "true"}}, path: devices, label: nickname, value: iden}}
+      - {name: email, label: To email}
+    request: {method: POST, path: pushes, body: {type: file, file_url: "{{fields.file_url}}", file_name: "{{fields.file_name}}", file_type: "{{fields.file_type}}", body: "{{fields.body}}", device_iden: "{{fields.device_iden}}", email: "{{fields.email}}"}}
+  - name: List Pushes
+    resource: Push
+    description: Lists pushes, newest first, changed after a moment if you want.
+    fields:
+      - {name: modified_after, label: Changed after, description: Unix timestamp in seconds.}
+      - {name: limit, label: Limit, type: number, default: 20}
+    request: {method: GET, path: pushes, query: {active: "true", modified_after: "{{fields.modified_after}}", limit: "{{fields.limit}}"}}
+    output: {path: pushes}
+  - name: Dismiss Push
+    resource: Push
+    description: Marks a push as dismissed.
+    fields:
+      - {name: iden, label: Push ID, required: true}
+    request: {method: POST, path: "pushes/{{fields.iden}}", body: {dismissed: true}}
+  - name: Delete Push
+    resource: Push
+    description: Deletes a push.
+    fields:
+      - {name: iden, label: Push ID, required: true}
+    request: {method: DELETE, path: "pushes/{{fields.iden}}"}
+  - name: List Devices
+    resource: Device
+    description: Lists your devices.
+    request: {method: GET, path: devices, query: {active: "true"}}
+    output: {path: devices}
+  - name: List Chats
+    resource: Chat
+    description: Lists the people you push with.
+    request: {method: GET, path: chats, query: {active: "true"}}
+    output: {path: chats}
+  - name: Create Chat
+    resource: Chat
+    description: Starts pushing with someone by email.
+    fields:
+      - {name: email, label: Email, required: true}
+    request: {method: POST, path: chats, body: {email: "{{fields.email}}"}}
+  - name: Get User
+    resource: Account
+    description: Reads the user of the token.
+    request: {method: GET, path: users/me}
+
+i18n:
+  pt-BR:
+    description: "Envie notas, links e arquivos para seus dispositivos, amigos ou canais, e leia, dispense e exclua pushes no Pushbullet."
+    actions:
+      Push Note: {name: "Enviar nota", description: "Envia uma nota com título e texto.", fields: {title: "Título", body: "Texto", device_iden: "Dispositivo", email: "Para o email", channel_tag: "Para o canal"}}
+      Push Link: {name: "Enviar link", description: "Envia um link.", fields: {url: "URL", title: "Título", body: "Texto", device_iden: "Dispositivo", email: "Para o email", channel_tag: "Para o canal"}}
+      Push File Link: {name: "Enviar arquivo por link", description: "Envia um arquivo que já está online, pela URL.", fields: {file_url: "URL do arquivo", file_name: "Nome do arquivo", file_type: "Tipo do arquivo", body: "Texto", device_iden: "Dispositivo", email: "Para o email"}}
+      List Pushes: {name: "Listar pushes", description: "Lista os pushes, dos mais novos aos mais antigos, alterados depois de um momento se quiser.", fields: {modified_after: "Alterados depois de", limit: "Limite"}}
+      Dismiss Push: {name: "Dispensar push", description: "Marca um push como dispensado.", fields: {iden: "ID do push"}}
+      Delete Push: {name: "Excluir push", description: "Exclui um push.", fields: {iden: "ID do push"}}
+      List Devices: {name: "Listar dispositivos", description: "Lista seus dispositivos."}
+      List Chats: {name: "Listar contatos", description: "Lista as pessoas com quem você troca pushes."}
+      Create Chat: {name: "Adicionar contato", description: "Começa a trocar pushes com alguém pelo email.", fields: {email: "Email"}}
+      Get User: {name: "Ler usuário", description: "Lê o usuário do token."}

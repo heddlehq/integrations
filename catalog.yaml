@@ -354,12 +354,12 @@ integrations:
   - {id: fly_io, name: Fly.io, category: devops, phase: 3, origin: extra, auth: bearer, kind: manifest, status: planned}
   - {id: heroku, name: Heroku, category: devops, phase: 3, origin: extra, auth: bearer, kind: manifest, status: planned}
   - {id: jenkins, name: Jenkins, category: devops, phase: 3, origin: n8n, auth: basic, n8n: Jenkins, host: true, kind: manifest, status: planned}
-  - {id: netlify, name: Netlify, category: devops, phase: 3, origin: n8n, auth: bearer, n8n: Netlify, kind: manifest, status: planned}
+  - {id: netlify, name: Netlify, category: devops, phase: 3, origin: n8n, auth: bearer, n8n: Netlify, kind: manifest, status: draft}
   - {id: netscaler, name: NetScaler ADC, category: devops, phase: 3, origin: n8n, auth: header, n8n: Netscaler, host: true, kind: manifest, status: planned}
   - {id: rundeck, name: Rundeck, category: devops, phase: 3, origin: n8n, auth: header, n8n: Rundeck, host: true, kind: manifest, status: planned}
   - {id: ssh, name: SSH, category: devops, phase: 3, origin: n8n, auth: basic, n8n: Ssh, kind: package, status: planned}
   - {id: travis_ci, name: Travis CI, category: devops, phase: 3, origin: n8n, auth: header, n8n: TravisCi, kind: manifest, status: planned}
-  - {id: vercel, name: Vercel, category: devops, phase: 3, origin: extra, auth: bearer, kind: manifest, status: planned}
+  - {id: vercel, name: Vercel, category: devops, phase: 3, origin: extra, auth: bearer, kind: manifest, status: draft}
   - {id: apitemplate_io, name: APITemplate.io, category: documents, phase: 3, origin: n8n, auth: header, n8n: ApiTemplateIo, kind: manifest, status: planned}
   - {id: bannerbear, name: Bannerbear, category: documents, phase: 3, origin: n8n, auth: bearer, n8n: Bannerbear, kind: manifest, status: planned}
   - {id: cloudconvert, name: CloudConvert, category: documents, phase: 3, origin: extra, auth: bearer, kind: manifest, status: planned}
@@ -455,7 +455,7 @@ integrations:
   - {id: autopilot, name: Ortto (Autopilot), category: marketing, phase: 3, origin: n8n, auth: header, n8n: Autopilot, kind: manifest, status: planned}
   - {id: aweber, name: AWeber, category: marketing, phase: 3, origin: extra, auth: oauth2, kind: manifest, status: planned}
   - {id: beehiiv, name: beehiiv, category: marketing, phase: 3, origin: extra, auth: bearer, kind: manifest, status: planned}
-  - {id: bitly, name: Bitly, category: marketing, phase: 3, origin: n8n, auth: bearer, n8n: Bitly, kind: manifest, status: planned}
+  - {id: bitly, name: Bitly, category: marketing, phase: 3, origin: n8n, auth: bearer, n8n: Bitly, kind: manifest, status: draft}
   - {id: campaign_monitor, name: Campaign Monitor, category: marketing, phase: 3, origin: extra, auth: basic, kind: manifest, status: planned}
   - {id: constant_contact, name: Constant Contact, category: marketing, phase: 3, origin: extra, auth: oauth2, kind: manifest, status: planned}
   - {id: customer_io, name: Customer.io, category: marketing, phase: 3, origin: n8n, auth: bearer, n8n: CustomerIo, kind: manifest, status: planned}
@@ -508,7 +508,7 @@ integrations:
   - {id: msg91, name: MSG91, category: messaging, phase: 3, origin: n8n, auth: header, n8n: Msg91, kind: manifest, status: planned}
   - {id: onesignal, name: OneSignal, category: messaging, phase: 3, origin: extra, auth: header, kind: manifest, status: planned}
   - {id: plivo, name: Plivo, category: messaging, phase: 3, origin: extra, auth: basic, kind: manifest, status: planned}
-  - {id: pushbullet, name: Pushbullet, category: messaging, phase: 3, origin: n8n, auth: header, n8n: Pushbullet, kind: manifest, status: planned}
+  - {id: pushbullet, name: Pushbullet, category: messaging, phase: 3, origin: n8n, auth: header, n8n: Pushbullet, kind: manifest, status: draft}
   - {id: pushcut, name: Pushcut, category: messaging, phase: 3, origin: n8n, auth: header, n8n: Pushcut, kind: manifest, status: planned}
   - {id: pusher, name: Pusher Channels, category: messaging, phase: 3, origin: extra, auth: hmac, kind: manifest, status: planned}
   - {id: pushover, name: Pushover, category: messaging, phase: 3, origin: n8n, auth: body, n8n: Pushover, kind: manifest, status: planned}
