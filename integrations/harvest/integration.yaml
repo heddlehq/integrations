@@ -1,0 +1,101 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/heddlehq/Bobbin/main/priv/integration.schema.json
+#
+# Harvest API v2 with a personal access token and the account ID.
+id: harvest
+name: Harvest
+version: 1.0.0
+homepage: https://help.getharvest.com/api-v2/
+description: Create, list and update time entries, list projects, tasks and users, and create clients in Harvest, and start flows with new time entries.
+icon: hero-clock
+logo: |-
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><rect width="24" height="24" rx="5" fill="#FFFFFF"/><svg x="3.00" y="3.00" width="18.00" height="18.00" viewBox="0 0 70 70" fill="none"><rect width="70" height="70" rx="16" fill="#FA5D00"/> <path d="M55.6916 55.7791C55.6916 57.2818 54.4734 58.5 52.9707 58.5H49.353C47.8503 58.5 46.6321 57.2818 46.6321 55.7791V14.2209C46.6321 12.7182 47.8503 11.5 49.353 11.5H52.9707C54.4734 11.5 55.6916 12.7182 55.6916 14.2209L55.6916 55.7791Z" fill="white"/> <path d="M39.5008 27.4713C39.5008 29.4833 38.122 31.2332 36.1658 31.7039L30.4542 33.0781V17.8389C30.4542 16.3362 31.6724 15.118 33.1751 15.118H36.78C38.2827 15.118 39.5008 16.3362 39.5008 17.8389V27.4713Z" fill="white"/> <path d="M23.3553 47.3555C23.3552 48.8581 22.1371 50.0761 20.6345 50.0761H17.0296C15.5268 50.0761 14.3086 48.8578 14.3087 47.355L14.3108 25.2504C14.311 23.7478 15.5291 22.5298 17.0317 22.5298H20.6366C22.1394 22.5298 23.3576 23.7481 23.3574 25.2509L23.3553 47.3555Z" fill="white"/> <path d="M39.5037 53.165C39.5041 54.668 38.2859 55.8867 36.7829 55.8867H33.1779C31.6755 55.8867 30.4575 54.669 30.457 53.1667L30.4537 42.7934C30.4531 40.7809 31.832 39.0302 33.7887 38.5594L39.4993 37.1854L39.5037 53.165Z" fill="white"/></svg></svg>
+category: productivity
+base_url: https://api.harvestapp.com/v2/
+headers:
+  Harvest-Account-Id: "{{credential.account_id}}"
+  User-Agent: Heddle
+credential:
+  label: Harvest
+  fields:
+    - {name: token, label: Personal access token, secret: true, required: true, description: id.getharvest.com › Developers.}
+    - {name: account_id, label: Account ID, required: true}
+  auth: {type: bearer, token: "{{credential.token}}"}
+  test: {method: GET, path: users/me}
+errors:
+  message_path: message
+triggers:
+  - name: New Time Entry
+    description: Starts the flow with new time entries, checking every 5 minutes.
+    request: {method: GET, path: time_entries, query: {per_page: 100}}
+    output: {path: time_entries}
+    poll: {every: 5, id: id}
+actions:
+  - name: Create Time Entry
+    resource: Time Entry
+    description: Logs hours on a project task.
+    fields:
+      - {name: project_id, label: Project ID, type: number, required: true}
+      - {name: task_id, label: Task ID, type: number, required: true}
+      - {name: spent_date, label: Date, required: true, description: Like 2026-11-28.}
+      - {name: hours, label: Hours, type: number}
+      - {name: notes, label: Notes, type: textarea}
+      - {name: user_id, label: User ID, type: number, description: Empty for you.}
+    request: {method: POST, path: time_entries, body: {project_id: "{{fields.project_id}}", task_id: "{{fields.task_id}}", spent_date: "{{fields.spent_date}}", hours: "{{fields.hours}}", notes: "{{fields.notes}}", user_id: "{{fields.user_id}}"}}
+  - name: List Time Entries
+    resource: Time Entry
+    description: Lists time entries, optionally by project, user or period.
+    fields:
+      - {name: project_id, label: Project ID}
+      - {name: user_id, label: User ID}
+      - {name: from, label: From, description: Like 2026-11-01.}
+      - {name: to, label: To}
+    request: {method: GET, path: time_entries, query: {project_id: "{{fields.project_id}}", user_id: "{{fields.user_id}}", from: "{{fields.from}}", to: "{{fields.to}}", per_page: 100}}
+    output: {path: time_entries}
+  - name: Update Time Entry
+    resource: Time Entry
+    description: Changes the hours or notes of a time entry.
+    fields:
+      - {name: id, label: Time entry ID, required: true}
+      - {name: hours, label: Hours, type: number}
+      - {name: notes, label: Notes, type: textarea}
+    request: {method: PATCH, path: "time_entries/{{fields.id}}", body: {hours: "{{fields.hours}}", notes: "{{fields.notes}}"}}
+  - name: List Projects
+    resource: Project
+    description: Lists projects.
+    fields:
+      - {name: is_active, label: Only active, type: boolean, default: true}
+    request: {method: GET, path: projects, query: {is_active: "{{fields.is_active}}", per_page: 100}}
+    output: {path: projects}
+  - name: List Task Assignments
+    resource: Project
+    description: Lists the tasks of a project.
+    fields:
+      - {name: project_id, label: Project ID, required: true}
+    request: {method: GET, path: "projects/{{fields.project_id}}/task_assignments"}
+    output: {path: task_assignments}
+  - name: List Users
+    resource: User
+    description: Lists users.
+    request: {method: GET, path: users, query: {per_page: 100}}
+    output: {path: users}
+  - name: Create Client
+    resource: Client
+    description: Creates a client.
+    fields:
+      - {name: name, label: Name, required: true}
+      - {name: currency, label: Currency, description: Like BRL.}
+    request: {method: POST, path: clients, body: {name: "{{fields.name}}", currency: "{{fields.currency}}"}}
+
+i18n:
+  pt-BR:
+    description: "Crie, liste e atualize lançamentos de horas, liste projetos, tarefas e usuários, crie clientes no Harvest e inicie fluxos com novos lançamentos."
+    triggers:
+      New Time Entry: {name: "Novo lançamento de horas", description: "Inicia o fluxo com novos lançamentos de horas, verificando a cada 5 minutos."}
+    actions:
+      Create Time Entry: {name: "Criar lançamento de horas", description: "Lança horas numa tarefa de projeto.", fields: {project_id: "ID do projeto", task_id: "ID da tarefa", spent_date: "Data", hours: "Horas", notes: "Observações", user_id: "ID do usuário"}}
+      List Time Entries: {name: "Listar lançamentos de horas", description: "Lista lançamentos, opcionalmente por projeto, usuário ou período.", fields: {project_id: "ID do projeto", user_id: "ID do usuário", from: "De", to: "Até"}}
+      Update Time Entry: {name: "Atualizar lançamento de horas", description: "Muda as horas ou as observações de um lançamento.", fields: {id: "ID do lançamento", hours: "Horas", notes: "Observações"}}
+      List Projects: {name: "Listar projetos", description: "Lista os projetos.", fields: {is_active: "Só ativos"}}
+      List Task Assignments: {name: "Listar tarefas do projeto", description: "Lista as tarefas de um projeto.", fields: {project_id: "ID do projeto"}}
+      List Users: {name: "Listar usuários", description: "Lista os usuários."}
+      Create Client: {name: "Criar cliente", description: "Cria um cliente.", fields: {name: "Nome", currency: "Moeda"}}

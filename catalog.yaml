@@ -210,7 +210,7 @@ integrations:
   - {id: replicate, name: Replicate, category: ai, phase: 3, origin: ai, auth: bearer, kind: manifest, status: draft}
   - {id: runway, name: Runway, category: ai, phase: 3, origin: ai, auth: bearer, kind: manifest, status: draft}
   - {id: searxng, name: SearXNG, category: ai, phase: 3, origin: n8n, auth: none, n8n: "@n8n/nodes-langchain/tools", host: true, kind: manifest, status: draft}
-  - {id: serpapi, name: SerpApi, category: ai, phase: 3, origin: n8n, auth: query, n8n: "@n8n/nodes-langchain/tools", kind: manifest, status: planned}
+  - {id: serpapi, name: SerpApi, category: ai, phase: 3, origin: n8n, auth: query, n8n: "@n8n/nodes-langchain/tools", kind: manifest, status: draft}
   - {id: stability_ai, name: Stability AI, category: ai, phase: 3, origin: ai, auth: bearer, kind: manifest, status: draft}
   - {id: tavily, name: Tavily, category: ai, phase: 3, origin: ai, auth: bearer, kind: manifest, status: draft}
   - {id: weaviate, name: Weaviate, category: ai, phase: 3, origin: n8n, auth: bearer, n8n: "@n8n/nodes-langchain/vector_store", host: true, kind: manifest, status: draft}
@@ -289,7 +289,7 @@ integrations:
   - {id: neverbounce, name: NeverBounce, category: data, phase: 3, origin: extra, auth: query, kind: manifest, status: planned}
   - {id: one_simple_api, name: One Simple API, category: data, phase: 3, origin: n8n, auth: query, n8n: OneSimpleApi, kind: manifest, status: planned}
   - {id: openthesaurus, name: OpenThesaurus, category: data, phase: 3, origin: n8n, auth: none, n8n: OpenThesaurus, kind: manifest, status: planned}
-  - {id: openweathermap, name: OpenWeatherMap, category: data, phase: 3, origin: n8n, auth: query, n8n: OpenWeatherMap, kind: manifest, status: planned}
+  - {id: openweathermap, name: OpenWeatherMap, category: data, phase: 3, origin: n8n, auth: query, n8n: OpenWeatherMap, kind: manifest, status: draft}
   - {id: peekalink, name: Peekalink, category: data, phase: 3, origin: n8n, auth: header, n8n: Peekalink, kind: manifest, status: planned}
   - {id: people_data_labs, name: People Data Labs, category: data, phase: 3, origin: extra, auth: header, kind: manifest, status: planned}
   - {id: phantombuster, name: PhantomBuster, category: data, phase: 3, origin: n8n, auth: header, n8n: Phantombuster, kind: manifest, status: planned}
@@ -382,7 +382,7 @@ integrations:
   - {id: squarespace, name: Squarespace Commerce, category: ecommerce, phase: 3, origin: extra, auth: bearer, kind: manifest, status: draft}
   - {id: aws_ses, name: AWS SES, category: email, phase: 3, origin: n8n, auth: aws, n8n: Aws/SES, kind: manifest, status: draft}
   - {id: loops, name: Loops, category: email, phase: 3, origin: extra, auth: bearer, kind: package, lib: {name: swoosh, version: 1.30.0, released: 2026-11-18}, status: planned}
-  - {id: mailersend, name: MailerSend, category: email, phase: 3, origin: extra, auth: bearer, kind: package, lib: {name: swoosh, version: 1.30.0, released: 2026-11-18}, status: planned}
+  - {id: mailersend, name: MailerSend, category: email, phase: 3, origin: extra, auth: bearer, kind: manifest, status: draft}
   - {id: mailjet, name: Mailjet, category: email, phase: 3, origin: n8n, auth: basic, n8n: Mailjet, kind: manifest, status: draft}
   - {id: mandrill, name: Mandrill, category: email, phase: 3, origin: n8n, auth: body, n8n: Mandrill, kind: manifest, status: draft}
   - {id: smtp2go, name: SMTP2GO, category: email, phase: 3, origin: extra, auth: header, kind: manifest, status: draft}
@@ -425,7 +425,7 @@ integrations:
   - {id: kobotoolbox, name: KoBoToolbox, category: forms, phase: 3, origin: n8n, auth: header, n8n: KoBoToolbox, host: true, kind: manifest, status: planned}
   - {id: qualtrics, name: Qualtrics, category: forms, phase: 3, origin: extra, auth: header, host: true, kind: manifest, status: draft}
   - {id: surveymonkey, name: SurveyMonkey, category: forms, phase: 3, origin: n8n, auth: oauth2, n8n: SurveyMonkey, kind: manifest, status: draft}
-  - {id: tally, name: Tally, category: forms, phase: 3, origin: extra, auth: bearer, kind: manifest, status: planned}
+  - {id: tally, name: Tally, category: forms, phase: 3, origin: extra, auth: bearer, kind: manifest, status: draft}
   - {id: wufoo, name: Wufoo, category: forms, phase: 3, origin: n8n, auth: basic, n8n: Wufoo, host: true, kind: manifest, status: draft}
   - {id: fitbit, name: Fitbit, category: health, phase: 3, origin: extra, auth: oauth2, kind: manifest, status: draft}
   - {id: oura, name: Oura, category: health, phase: 3, origin: n8n, auth: bearer, n8n: Oura, kind: manifest, status: planned}
@@ -505,7 +505,7 @@ integrations:
   - {id: kafka, name: Kafka, category: messaging, phase: 3, origin: n8n, auth: basic, n8n: Kafka, kind: package, lib: {name: brod, version: 4.7.0, released: 2026-09-25}, status: planned}
   - {id: line, name: LINE Messaging, category: messaging, phase: 3, origin: n8n, auth: bearer, n8n: Line, kind: manifest, status: draft}
   - {id: mocean, name: Mocean, category: messaging, phase: 3, origin: n8n, auth: query, n8n: Mocean, kind: manifest, status: planned}
-  - {id: msg91, name: MSG91, category: messaging, phase: 3, origin: n8n, auth: header, n8n: Msg91, kind: manifest, status: planned}
+  - {id: msg91, name: MSG91, category: messaging, phase: 3, origin: n8n, auth: header, n8n: Msg91, kind: manifest, status: draft}
   - {id: onesignal, name: OneSignal, category: messaging, phase: 3, origin: extra, auth: header, kind: manifest, status: draft}
   - {id: plivo, name: Plivo, category: messaging, phase: 3, origin: extra, auth: basic, kind: manifest, status: planned}
   - {id: pushbullet, name: Pushbullet, category: messaging, phase: 3, origin: n8n, auth: header, n8n: Pushbullet, kind: manifest, status: draft}
@@ -543,7 +543,7 @@ integrations:
   - {id: clockify, name: Clockify, category: productivity, phase: 3, origin: n8n, auth: header, n8n: Clockify, kind: manifest, status: draft}
   - {id: coda, name: Coda, category: productivity, phase: 3, origin: n8n, auth: bearer, n8n: Coda, kind: manifest, status: draft}
   - {id: evernote, name: Evernote, category: productivity, phase: 3, origin: extra, auth: oauth1, kind: manifest, status: planned}
-  - {id: harvest, name: Harvest, category: productivity, phase: 3, origin: n8n, auth: bearer, n8n: Harvest, kind: manifest, status: planned}
+  - {id: harvest, name: Harvest, category: productivity, phase: 3, origin: n8n, auth: bearer, n8n: Harvest, kind: manifest, status: draft}
   - {id: microsoft_onenote, name: Microsoft OneNote, category: productivity, phase: 3, origin: extra, auth: oauth2, kind: manifest, status: draft}
   - {id: quickbooks_time, name: QuickBooks Time, category: productivity, phase: 3, origin: extra, auth: oauth2, kind: manifest, status: planned}
   - {id: raindrop, name: Raindrop.io, category: productivity, phase: 3, origin: n8n, auth: oauth2, n8n: Raindrop, kind: manifest, status: draft}

@@ -1,0 +1,72 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/heddlehq/Bobbin/main/priv/integration.schema.json
+#
+# MSG91 API v5 with an auth key.
+id: msg91
+name: MSG91
+version: 1.0.0
+homepage: https://docs.msg91.com
+description: Send SMS from a flow template, send, verify and resend OTPs, and send template emails with MSG91.
+icon: hero-chat-bubble-left
+logo: |-
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><rect width="24" height="24" rx="5" fill="#FFFFFF"/><svg x="3.00" y="3.93" width="18.00" height="16.14" viewBox="0 0 2.41986 2.16995"> <g id="Layer_x0020_1">  <path fill="#156BB3" d="M0.0175302 0.826661l2.37047 -0.825277c0.0158899,-0.00551022 0.0318568,0.00633034 0.0318568,0.022861l0 2.12192c0,0.0147879 -0.0120712,0.0244756 -0.0263978,0.0237324l-2.3707 -0.114997c-0.0137627,-0.000691981 -0.0227585,-0.0117124 -0.0227585,-0.0250395l0 -1.18021c0,-0.0109435 0.00740676,-0.02017 0.0175302,-0.0229891zm0.263465 0.236145l0.81582 0.235274 0.841269 -0.691827c0.0217077,-0.017684 0.0531031,-0.0153005 0.0714534,0.00592028 0.0182222,0.0216821 0.0161718,0.0532825 -0.00543333,0.0717866l-0.86026 0.707486c-0.00643286,0.00607405 -0.0144035,0.0104053 -0.0230148,0.0125325 -0.00845754,0.00210157 -0.0176327,0.00207594 -0.0265259,-0.000461321l-0.841731 -0.242911c-0.0270641,-0.00779119 -0.0427234,-0.0361368 -0.034881,-0.0630728 0.00781682,-0.026936 0.0362649,-0.0424928 0.0633034,-0.0347272z"/> </g></svg></svg>
+category: messaging
+base_url: https://control.msg91.com/api/v5/
+credential:
+  label: MSG91
+  fields:
+    - {name: authkey, label: Auth key, secret: true, required: true, description: Profile › Authkey.}
+  auth: {type: header, name: authkey, value: "{{credential.authkey}}"}
+errors:
+  message_path: message
+actions:
+  - name: Send SMS
+    resource: SMS
+    description: Sends an SMS from a flow template, filling its variables.
+    fields:
+      - {name: template_id, label: Template ID, required: true}
+      - {name: recipients, label: Recipients, type: json, required: true, description: 'A list like [{"mobiles": "5511999999999", "VAR1": "Ana"}].'}
+      - {name: short_url, label: Short URLs, type: boolean, default: false}
+    request: {method: POST, path: flow, body: {template_id: "{{fields.template_id}}", short_url: "{{fields.short_url}}", recipients: "{{fields.recipients}}"}}
+  - name: Send OTP
+    resource: OTP
+    description: Sends an OTP to a mobile number.
+    fields:
+      - {name: template_id, label: Template ID, required: true}
+      - {name: mobile, label: Mobile, required: true, description: With country code, like 5511999999999.}
+      - {name: otp_length, label: OTP length, type: number}
+      - {name: otp_expiry, label: Expiry in minutes, type: number}
+    request: {method: POST, path: otp, query: {template_id: "{{fields.template_id}}", mobile: "{{fields.mobile}}", otp_length: "{{fields.otp_length}}", otp_expiry: "{{fields.otp_expiry}}"}}
+  - name: Verify OTP
+    resource: OTP
+    description: Checks the OTP a user typed.
+    fields:
+      - {name: mobile, label: Mobile, required: true}
+      - {name: otp, label: OTP, required: true}
+    request: {method: GET, path: otp/verify, query: {mobile: "{{fields.mobile}}", otp: "{{fields.otp}}"}}
+  - name: Resend OTP
+    resource: OTP
+    description: Resends the OTP by text or voice.
+    fields:
+      - {name: mobile, label: Mobile, required: true}
+      - {name: retrytype, label: Channel, type: select, options: [text, voice], default: text}
+    request: {method: GET, path: otp/retry, query: {mobile: "{{fields.mobile}}", retrytype: "{{fields.retrytype}}"}}
+  - name: Send Email
+    resource: Email
+    description: Sends an email from a template.
+    fields:
+      - {name: from_email, label: From email, required: true}
+      - {name: domain, label: Domain, required: true}
+      - {name: to, label: To, type: json, required: true, description: 'A list like [{"email": "ana@acme.com", "name": "Ana"}].'}
+      - {name: template_id, label: Template ID, required: true}
+      - {name: variables, label: Variables, type: json}
+    request: {method: POST, path: email/send, body: {from: {email: "{{fields.from_email}}"}, domain: "{{fields.domain}}", template_id: "{{fields.template_id}}", recipients: [{to: "{{fields.to}}", variables: "{{fields.variables}}"}]}}
+
+i18n:
+  pt-BR:
+    description: "Envie SMS de um template de flow, envie, verifique e reenvie códigos OTP, e envie e-mails com template pelo MSG91."
+    actions:
+      Send SMS: {name: "Enviar SMS", description: "Envia um SMS de um template de flow, preenchendo as variáveis.", fields: {template_id: "ID do template", recipients: "Destinatários", short_url: "Encurtar links"}}
+      Send OTP: {name: "Enviar OTP", description: "Envia um código OTP para um celular.", fields: {template_id: "ID do template", mobile: "Celular", otp_length: "Tamanho do código", otp_expiry: "Validade em minutos"}}
+      Verify OTP: {name: "Verificar OTP", description: "Confere o código OTP que o usuário digitou.", fields: {mobile: "Celular", otp: "Código"}}
+      Resend OTP: {name: "Reenviar OTP", description: "Reenvia o código por SMS ou voz.", fields: {mobile: "Celular", retrytype: "Canal"}}
+      Send Email: {name: "Enviar e-mail", description: "Envia um e-mail de um template.", fields: {from_email: "E-mail do remetente", domain: "Domínio", to: "Para", template_id: "ID do template", variables: "Variáveis"}}
