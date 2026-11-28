@@ -1,0 +1,92 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/heddlehq/Bobbin/main/priv/integration.schema.json
+#
+# EBANX Direct API: the integration key goes in every request body.
+id: ebanx
+name: EBANX
+version: 1.0.0
+homepage: https://docs.ebanx.com/docs/payments/guides/accept-payments/api/
+description: Create Pix and boleto payments, read, cancel and refund payments, and read exchange rates in EBANX.
+icon: hero-banknotes
+logo: |-
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><rect width="24" height="24" rx="5" fill="#FFFFFF"/><svg x="3.00" y="10.35" width="18.00" height="3.30" viewBox="0 0 512 94"><title>Ebanx</title> <g> <path d="M355.586382,0 C362.252295,0 369.354455,2.28898476 376.148447,6.3615491 L377.277798,7.05673779 L425.650126,37.8487107 L480.891792,0.931138016 L508.893279,0.931138016 L439.989065,46.9785482 L512,92.8180628 L481.231452,92.8180628 L423.623876,56.1640197 L368.833138,92.8180628 L340.784801,92.8180628 L409.252727,47.0166136 L366.26226,19.6622383 C363.045637,17.6043647 359.956549,15.8857351 356.166527,15.6657306 L355.343349,15.6419474 C348.789744,15.6419474 343.153513,19.8972398 342.836793,28.5017725 L342.822764,29.2722854 L342.822764,68.4972063 C342.822764,85.1669193 335.154052,93.699423 321.225047,93.699423 C313.036805,93.699423 306.065606,90.0537393 299.442425,82.8883937 L298.707904,82.0777664 L241.826498,18.2391783 C239.934941,16.2304969 238.479672,15.5921696 236.877997,15.5921696 C234.198082,15.5921696 232.091837,17.2813089 231.897319,20.8745871 L231.882647,21.4278868 L231.882647,72.567275 C231.882647,86.6866068 224.600445,93.699423 212.469298,93.699423 C205.768325,93.699423 200.008566,90.9080525 195.823995,85.7093043 L195.287166,85.0175858 L185.346243,71.6829867 L139.137787,71.6829867 L139.137787,92.8209909 L122.784309,92.8209909 L122.784309,21.6709197 C122.784309,7.59843758 130.403244,0 142.387986,0 C147.601905,0 153.452025,1.79068519 159.495164,9.50399772 L160.100105,10.2952241 L209.219099,76.1483498 C210.235152,77.4718541 211.350761,78.0633318 212.469298,78.0633318 C214.05438,78.0633318 215.34358,76.9512237 215.508428,74.7698595 L215.526241,74.2860738 L215.526241,23.3867903 C215.526241,7.74777104 225.086511,0 236.491487,0 C244.051071,0 250.66855,3.76300729 255.781658,9.19614842 L256.387974,9.85600805 L313.895995,74.4793288 C316.323396,77.1263375 318.557541,78.1570312 320.595504,78.1570312 C323.796816,78.1570312 326.245322,75.8691446 326.452184,71.8930068 L326.466358,71.3403982 L326.466358,30.8915285 C326.466358,9.90578587 338.210995,0 355.586382,0 Z M141.85507,15.6360912 C140.534677,15.6360912 139.301784,16.5419743 139.15283,18.7976747 L139.137787,19.2669438 L139.137787,56.9751054 L174.380482,56.9751054 L144.912014,17.4515175 C144.0505,16.3193162 143.265333,15.7655063 142.248039,15.6564152 L141.85507,15.6360912 Z M80.3179741,0.934066123 C98.3726817,0.934066123 107.930023,10.7373682 107.930023,24.3208565 C107.930023,32.5878785 103.390247,39.5935891 95.9931779,43.9210996 L95.7637384,44.0504412 L96.0534388,44.1694827 C105.978843,48.3923984 110.940117,55.677954 110.940117,65.2118703 C110.940117,80.3618957 100.167611,92.8180628 80.8538177,92.8180628 L47.2684308,92.8180628 L47.2684308,0.934066123 L80.3179741,0.934066123 Z M76.6314874,53.297403 L63.671686,53.297403 L63.671686,77.1761153 L76.6314874,77.1761153 C89.1520728,77.1761153 94.1005736,71.5365813 94.1005736,64.6233208 C94.1005736,57.7100602 89.0525172,53.297403 76.6314874,53.297403 Z M77.0179976,16.5233076 L63.671686,16.5233076 L63.671686,38.5865936 L75.5129506,38.5865936 C85.898946,38.5865936 91.8693561,33.9777532 91.8693561,27.1142705 C91.8693561,20.7895595 87.403993,16.5233076 77.0179976,16.5233076 Z M34.5516622,0.931138016 L34.5516622,16.5233076 L16.3564055,16.5233076 L16.3564055,38.5865936 L32.7567326,38.5865936 L32.7567326,53.297403 L16.3564055,53.297403 L16.3564055,77.1761153 L34.5516622,77.1761153 L34.5516622,92.8151347 L0,92.8151347 L0,0.931138016 L34.5516622,0.931138016 Z" fill="#0051FF"></path> </g></svg></svg>
+category: payments
+base_url: "https://{{credential.host}}/ws/"
+credential:
+  label: EBANX
+  fields:
+    - {name: integration_key, label: Integration key, secret: true, required: true}
+    - {name: host, label: Environment, type: select, required: true, default: api.ebanx.com, options: [{label: Production, value: api.ebanx.com}, {label: Sandbox, value: sandbox.ebanx.com}]}
+  auth: {type: none}
+  test: {method: POST, path: exchange, body: {integration_key: "{{credential.integration_key}}", currency_code: USD, currency_base_code: BRL}}
+errors:
+  message_path: status_message
+actions:
+  - name: Create Pix Payment
+    resource: Payment
+    description: Creates a Pix payment with its QR code.
+    fields:
+      - {name: merchant_payment_code, label: Your payment code, required: true}
+      - {name: amount, label: Amount, type: number, required: true}
+      - {name: currency, label: Currency, default: BRL}
+      - {name: name, label: Customer name, required: true}
+      - {name: email, label: Customer email, required: true}
+      - {name: document, label: CPF or CNPJ, required: true}
+    request: {method: POST, path: direct, body: {integration_key: "{{credential.integration_key}}", operation: request, payment: {merchant_payment_code: "{{fields.merchant_payment_code}}", amount_total: "{{fields.amount}}", currency_code: "{{fields.currency}}", name: "{{fields.name}}", email: "{{fields.email}}", document: "{{fields.document}}", country: br, payment_type_code: pix}}}
+    output: {path: payment}
+  - name: Create Boleto Payment
+    resource: Payment
+    description: Creates a boleto payment.
+    fields:
+      - {name: merchant_payment_code, label: Your payment code, required: true}
+      - {name: amount, label: Amount, type: number, required: true}
+      - {name: currency, label: Currency, default: BRL}
+      - {name: name, label: Customer name, required: true}
+      - {name: email, label: Customer email, required: true}
+      - {name: document, label: CPF or CNPJ, required: true}
+      - {name: due_date, label: Due date, description: "DD/MM/YYYY."}
+      - {name: address, label: Address, required: true}
+      - {name: street_number, label: Number, required: true}
+      - {name: city, label: City, required: true}
+      - {name: state, label: State, required: true}
+      - {name: zipcode, label: CEP, required: true}
+    request: {method: POST, path: direct, body: {integration_key: "{{credential.integration_key}}", operation: request, payment: {merchant_payment_code: "{{fields.merchant_payment_code}}", amount_total: "{{fields.amount}}", currency_code: "{{fields.currency}}", name: "{{fields.name}}", email: "{{fields.email}}", document: "{{fields.document}}", due_date: "{{fields.due_date}}", address: "{{fields.address}}", street_number: "{{fields.street_number}}", city: "{{fields.city}}", state: "{{fields.state}}", zipcode: "{{fields.zipcode}}", country: br, payment_type_code: boleto}}}
+    output: {path: payment}
+  - name: Get Payment
+    resource: Payment
+    description: Reads a payment by its EBANX hash.
+    fields:
+      - {name: hash, label: Payment hash, required: true}
+    request: {method: POST, path: query, body: {integration_key: "{{credential.integration_key}}", hash: "{{fields.hash}}"}}
+    output: {path: payment}
+  - name: Cancel Payment
+    resource: Payment
+    description: Cancels a pending payment.
+    fields:
+      - {name: hash, label: Payment hash, required: true}
+    request: {method: POST, path: cancel, body: {integration_key: "{{credential.integration_key}}", hash: "{{fields.hash}}"}}
+    output: {path: payment}
+  - name: Refund Payment
+    resource: Payment
+    description: Refunds a confirmed payment, in whole or in part.
+    fields:
+      - {name: hash, label: Payment hash, required: true}
+      - {name: amount, label: Amount, type: number, required: true}
+      - {name: description, label: Reason, required: true}
+    request: {method: POST, path: refund, body: {integration_key: "{{credential.integration_key}}", operation: request, hash: "{{fields.hash}}", amount: "{{fields.amount}}", description: "{{fields.description}}"}}
+  - name: Get Exchange Rate
+    resource: Exchange
+    description: Reads the rate between a currency and the real.
+    fields:
+      - {name: currency, label: Currency, default: USD}
+    request: {method: POST, path: exchange, body: {integration_key: "{{credential.integration_key}}", currency_code: "{{fields.currency}}", currency_base_code: BRL}}
+
+i18n:
+  pt-BR:
+    description: "Crie pagamentos por Pix e boleto, leia, cancele e reembolse pagamentos, e consulte câmbio no EBANX."
+    actions:
+      Create Pix Payment: {name: "Criar pagamento Pix", description: "Cria um pagamento Pix com o QR code.", fields: {merchant_payment_code: "Seu código do pagamento", amount: "Valor", currency: "Moeda", name: "Nome do cliente", email: "E-mail do cliente", document: "CPF ou CNPJ"}}
+      Create Boleto Payment: {name: "Criar boleto", description: "Cria um pagamento por boleto.", fields: {merchant_payment_code: "Seu código do pagamento", amount: "Valor", currency: "Moeda", name: "Nome do cliente", email: "E-mail do cliente", document: "CPF ou CNPJ", due_date: "Vencimento", address: "Endereço", street_number: "Número", city: "Cidade", state: "Estado", zipcode: "CEP"}}
+      Get Payment: {name: "Ler pagamento", description: "Lê um pagamento pelo hash do EBANX.", fields: {hash: "Hash do pagamento"}}
+      Cancel Payment: {name: "Cancelar pagamento", description: "Cancela um pagamento pendente.", fields: {hash: "Hash do pagamento"}}
+      Refund Payment: {name: "Reembolsar pagamento", description: "Reembolsa um pagamento confirmado, total ou parcial.", fields: {hash: "Hash do pagamento", amount: "Valor", description: "Motivo"}}
+      Get Exchange Rate: {name: "Consultar câmbio", description: "Lê a cotação entre uma moeda e o real.", fields: {currency: "Moeda"}}
