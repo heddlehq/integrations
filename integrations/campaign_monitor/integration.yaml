@@ -1,0 +1,110 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/heddlehq/Bobbin/main/priv/integration.schema.json
+#
+# Campaign Monitor API v3.3 with an API key: clients, lists, subscribers,
+# campaigns and smart transactional emails, plus a poll for new subscribers.
+id: campaign_monitor
+name: Campaign Monitor
+version: 1.0.0
+homepage: https://www.campaignmonitor.com/api/v3-3/
+description: Add, read, unsubscribe and delete subscribers, list clients, lists and campaigns, read campaign summaries, send smart emails and react to new subscribers on Campaign Monitor.
+icon: hero-envelope-open
+logo: |-
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><rect width="24" height="24" rx="5" fill="#FFFFFF"/><svg x="3.00" y="3.00" width="18.00" height="18.00" viewBox="0 0 24 24" fill="#111324"><title>Campaign Monitor</title><path d="M23.836 4.27c-.29-.413-.86-.515-1.273-.226L.163 19.73c.167.235.437.39.747.39h22.18c.503 0 .91-.41.91-.914V4.78c-.004-.176-.058-.352-.164-.51zm-22.4-.226c-.413-.29-.982-.19-1.272.226-.107.154-.162.332-.164.51v14.45l10.664-8.736-9.227-6.45v-.002z"/></svg></svg>
+category: marketing
+base_url: https://api.createsend.com/api/v3.3/
+credential:
+  label: Campaign Monitor
+  fields:
+    - {name: token, label: API key, secret: true, required: true, description: "Account settings › API keys."}
+  auth:
+    type: basic
+    username: "{{credential.token}}"
+    password: x
+errors:
+  message_path: Message
+triggers:
+  - name: New Subscriber
+    description: Starts the flow when someone joins a list.
+    fields:
+      - {name: list_id, label: List ID, required: true}
+    request: {method: GET, path: "lists/{{fields.list_id}}/active.json", query: {date: "{{time.day_ago}}", orderdirection: desc, pagesize: 100}}
+    output: {path: Results}
+    poll: {every: 5, id: EmailAddress}
+actions:
+  - name: List Clients
+    resource: Client
+    description: Lists your clients.
+    request: {method: GET, path: clients.json}
+  - name: List Lists
+    resource: List
+    description: Lists a client's subscriber lists.
+    fields:
+      - {name: client_id, label: Client ID, required: true}
+    request: {method: GET, path: "clients/{{fields.client_id}}/lists.json"}
+  - name: Add Subscriber
+    resource: Subscriber
+    description: Adds or updates a subscriber.
+    fields:
+      - {name: list_id, label: List ID, required: true}
+      - {name: email, label: Email, required: true}
+      - {name: name, label: Name}
+      - {name: custom_fields, label: Custom fields, type: json, default: "[]", description: 'Like [{"Key": "City", "Value": "Recife"}].'}
+    request: {method: POST, path: "subscribers/{{fields.list_id}}.json", body: {EmailAddress: "{{fields.email}}", Name: "{{fields.name}}", CustomFields: "{{fields.custom_fields}}", Resubscribe: true, ConsentToTrack: "Yes"}}
+  - name: Get Subscriber
+    resource: Subscriber
+    description: Reads a subscriber.
+    fields:
+      - {name: list_id, label: List ID, required: true}
+      - {name: email, label: Email, required: true}
+    request: {method: GET, path: "subscribers/{{fields.list_id}}.json", query: {email: "{{fields.email}}"}}
+  - name: Unsubscribe
+    resource: Subscriber
+    description: Unsubscribes an address from a list.
+    fields:
+      - {name: list_id, label: List ID, required: true}
+      - {name: email, label: Email, required: true}
+    request: {method: POST, path: "subscribers/{{fields.list_id}}/unsubscribe.json", body: {EmailAddress: "{{fields.email}}"}}
+  - name: Delete Subscriber
+    resource: Subscriber
+    description: Deletes a subscriber from a list.
+    fields:
+      - {name: list_id, label: List ID, required: true}
+      - {name: email, label: Email, required: true}
+    request: {method: DELETE, path: "subscribers/{{fields.list_id}}.json", query: {email: "{{fields.email}}"}}
+  - name: List Campaigns
+    resource: Campaign
+    description: Lists a client's sent campaigns.
+    fields:
+      - {name: client_id, label: Client ID, required: true}
+    request: {method: GET, path: "clients/{{fields.client_id}}/campaigns.json"}
+    output: {path: Results}
+  - name: Campaign Summary
+    resource: Campaign
+    description: Reads a campaign's opens, clicks and bounces.
+    fields:
+      - {name: campaign_id, label: Campaign ID, required: true}
+    request: {method: GET, path: "campaigns/{{fields.campaign_id}}/summary.json"}
+  - name: Send Smart Email
+    resource: Transactional
+    description: Sends a smart transactional email.
+    fields:
+      - {name: smart_email_id, label: Smart email ID, required: true}
+      - {name: to, label: To, required: true}
+      - {name: data, label: Data, type: json, default: "{}"}
+    request: {method: POST, path: "transactional/smartEmail/{{fields.smart_email_id}}/send", body: {To: ["{{fields.to}}"], Data: "{{fields.data}}", ConsentToTrack: "Yes"}}
+
+i18n:
+  pt-BR:
+    description: "Adicione, leia, descadastre e exclua inscritos, liste clientes, listas e campanhas, leia resumos de campanha, envie smart emails e reaja a novos inscritos no Campaign Monitor."
+    triggers:
+      New Subscriber: {name: "Novo inscrito", description: "Dispara quando alguém entra numa lista.", fields: {list_id: "ID da lista"}}
+    actions:
+      List Clients: {name: "Listar clientes", description: "Lista os seus clientes."}
+      List Lists: {name: "Listar listas", description: "Lista as listas de um cliente.", fields: {client_id: "ID do cliente"}}
+      Add Subscriber: {name: "Adicionar inscrito", description: "Adiciona ou atualiza um inscrito.", fields: {list_id: "ID da lista", email: "E-mail", name: "Nome", custom_fields: "Campos personalizados"}}
+      Get Subscriber: {name: "Buscar inscrito", description: "Lê um inscrito.", fields: {list_id: "ID da lista", email: "E-mail"}}
+      Unsubscribe: {name: "Descadastrar", description: "Tira um endereço da lista.", fields: {list_id: "ID da lista", email: "E-mail"}}
+      Delete Subscriber: {name: "Excluir inscrito", description: "Exclui um inscrito da lista.", fields: {list_id: "ID da lista", email: "E-mail"}}
+      List Campaigns: {name: "Listar campanhas", description: "Lista as campanhas enviadas de um cliente.", fields: {client_id: "ID do cliente"}}
+      Campaign Summary: {name: "Resumo da campanha", description: "Lê aberturas, cliques e devoluções.", fields: {campaign_id: "ID da campanha"}}
+      Send Smart Email: {name: "Enviar smart email", description: "Envia um e-mail transacional.", fields: {smart_email_id: "ID do smart email", to: "Para", data: "Dados"}}
