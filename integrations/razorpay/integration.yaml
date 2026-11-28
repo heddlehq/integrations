@@ -1,0 +1,145 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/heddlehq/Bobbin/main/priv/integration.schema.json
+#
+# Razorpay API with a key ID and secret over HTTP basic: orders, payments, refunds,
+# payment links, customers, subscriptions and settlements.
+id: razorpay
+name: Razorpay
+version: 1.0.0
+homepage: https://razorpay.com/docs/api/
+description: Create orders and payment links, capture and refund payments, manage customers and subscriptions and read settlements on Razorpay.
+icon: hero-credit-card
+logo: |-
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><rect width="24" height="24" rx="5" fill="#FFFFFF"/><svg x="3.00" y="3.00" width="18.00" height="18.00" viewBox="0 0 24 24" fill="#0C2451"><path d="M22.436 0l-11.91 7.773-1.174 4.276 6.625-4.297L11.65 24h4.391l6.395-24zM14.26 10.098L3.389 17.166 1.564 24h9.008l3.688-13.902Z"/></svg></svg>
+category: payments
+base_url: https://api.razorpay.com/v1/
+credential:
+  label: Razorpay
+  fields:
+    - {name: key_id, label: Key ID, required: true, description: Dashboard › Account & Settings › API keys.}
+    - {name: key_secret, label: Key secret, secret: true, required: true}
+  auth:
+    type: basic
+    username: "{{credential.key_id}}"
+    password: "{{credential.key_secret}}"
+errors:
+  message_path: error.description
+actions:
+  - name: Create Order
+    resource: Order
+    description: Creates an order to collect a payment for.
+    fields:
+      - {name: amount, label: Amount (paise), type: number, required: true}
+      - {name: currency, label: Currency, required: true, default: INR}
+      - {name: receipt, label: Receipt}
+      - {name: notes, label: Notes, type: json}
+    request: {method: POST, path: orders, body: {amount: "{{fields.amount}}", currency: "{{fields.currency}}", receipt: "{{fields.receipt}}", notes: "{{fields.notes}}"}}
+  - name: Get Order
+    resource: Order
+    description: Reads an order.
+    fields:
+      - {name: id, label: Order ID, required: true}
+    request: {method: GET, path: "orders/{{fields.id}}"}
+  - name: Get Payment
+    resource: Payment
+    description: Reads a payment.
+    fields:
+      - {name: id, label: Payment ID, required: true}
+    request: {method: GET, path: "payments/{{fields.id}}"}
+  - name: List Payments
+    resource: Payment
+    description: Lists payments, in a period if you want.
+    fields:
+      - {name: from, label: From (Unix seconds), type: number}
+      - {name: to, label: To (Unix seconds), type: number}
+      - {name: count, label: Limit, type: number, default: 25}
+    request: {method: GET, path: payments, query: {from: "{{fields.from}}", to: "{{fields.to}}", count: "{{fields.count}}"}}
+  - name: Capture Payment
+    resource: Payment
+    description: Captures an authorized payment.
+    fields:
+      - {name: id, label: Payment ID, required: true}
+      - {name: amount, label: Amount (paise), type: number, required: true}
+      - {name: currency, label: Currency, required: true, default: INR}
+    request: {method: POST, path: "payments/{{fields.id}}/capture", body: {amount: "{{fields.amount}}", currency: "{{fields.currency}}"}}
+  - name: Refund Payment
+    resource: Refund
+    description: Refunds all or part of a payment.
+    fields:
+      - {name: id, label: Payment ID, required: true}
+      - {name: amount, label: Amount (paise), type: number, description: Empty for the whole payment.}
+      - {name: speed, label: Speed, type: select, options: [{label: Normal, value: normal}, {label: Instant, value: optimum}]}
+    request: {method: POST, path: "payments/{{fields.id}}/refund", body: {amount: "{{fields.amount}}", speed: "{{fields.speed}}"}}
+  - name: Create Payment Link
+    resource: Payment Link
+    description: Creates a payment link and sends it by SMS or email if you want.
+    fields:
+      - {name: amount, label: Amount (paise), type: number, required: true}
+      - {name: currency, label: Currency, required: true, default: INR}
+      - {name: description, label: Description}
+      - {name: name, label: Customer name}
+      - {name: email, label: Customer email}
+      - {name: contact, label: Customer phone}
+      - {name: notify_sms, label: Send by SMS, type: boolean}
+      - {name: notify_email, label: Send by email, type: boolean}
+      - {name: expire_by, label: Expires at (Unix seconds), type: number}
+    request: {method: POST, path: payment_links, body: {amount: "{{fields.amount}}", currency: "{{fields.currency}}", description: "{{fields.description}}", customer: {name: "{{fields.name}}", email: "{{fields.email}}", contact: "{{fields.contact}}"}, notify: {sms: "{{fields.notify_sms}}", email: "{{fields.notify_email}}"}, expire_by: "{{fields.expire_by}}"}}
+  - name: Get Payment Link
+    resource: Payment Link
+    description: Reads a payment link, with its status.
+    fields:
+      - {name: id, label: Payment link ID, required: true}
+    request: {method: GET, path: "payment_links/{{fields.id}}"}
+  - name: Cancel Payment Link
+    resource: Payment Link
+    description: Cancels a payment link.
+    fields:
+      - {name: id, label: Payment link ID, required: true}
+    request: {method: POST, path: "payment_links/{{fields.id}}/cancel"}
+  - name: Create Customer
+    resource: Customer
+    description: Adds a customer.
+    fields:
+      - {name: name, label: Name, required: true}
+      - {name: email, label: Email}
+      - {name: contact, label: Phone}
+      - {name: gstin, label: GSTIN}
+    request: {method: POST, path: customers, body: {name: "{{fields.name}}", email: "{{fields.email}}", contact: "{{fields.contact}}", gstin: "{{fields.gstin}}", fail_existing: "0"}}
+  - name: Create Subscription
+    resource: Subscription
+    description: Subscribes to a plan for a number of cycles.
+    fields:
+      - {name: plan_id, label: Plan ID, required: true}
+      - {name: total_count, label: Cycles, type: number, required: true, default: 12}
+      - {name: customer_notify, label: Notify customer, type: boolean, default: true}
+    request: {method: POST, path: subscriptions, body: {plan_id: "{{fields.plan_id}}", total_count: "{{fields.total_count}}", customer_notify: "{{fields.customer_notify}}"}}
+  - name: Cancel Subscription
+    resource: Subscription
+    description: Cancels a subscription, now or at the end of the cycle.
+    fields:
+      - {name: id, label: Subscription ID, required: true}
+      - {name: cancel_at_cycle_end, label: At cycle end, type: boolean}
+    request: {method: POST, path: "subscriptions/{{fields.id}}/cancel", body: {cancel_at_cycle_end: "{{fields.cancel_at_cycle_end}}"}}
+  - name: List Settlements
+    resource: Settlement
+    description: Lists settlements to your bank account.
+    fields:
+      - {name: count, label: Limit, type: number, default: 25}
+    request: {method: GET, path: settlements, query: {count: "{{fields.count}}"}}
+
+i18n:
+  pt-BR:
+    description: "Crie pedidos e links de pagamento, capture e reembolse pagamentos, gerencie clientes e assinaturas e veja repasses na Razorpay."
+    actions:
+      Create Order: {name: "Criar pedido", description: "Cria um pedido para receber um pagamento.", fields: {amount: "Valor (paise)", currency: "Moeda", receipt: "Recibo", notes: "Notas"}}
+      Get Order: {name: "Ler pedido", description: "Lê um pedido.", fields: {id: "ID"}}
+      Get Payment: {name: "Ler pagamento", description: "Lê um pagamento.", fields: {id: "ID"}}
+      List Payments: {name: "Listar pagamentos", description: "Lista pagamentos, num período se quiser.", fields: {from: "De (segundos Unix)", to: "Até (segundos Unix)", count: "Limite"}}
+      Capture Payment: {name: "Capturar pagamento", description: "Captura um pagamento autorizado.", fields: {id: "ID", amount: "Valor (paise)", currency: "Moeda"}}
+      Refund Payment: {name: "Reembolsar pagamento", description: "Reembolsa todo ou parte de um pagamento.", fields: {id: "ID", amount: "Valor (paise)", speed: "Velocidade"}}
+      Create Payment Link: {name: "Criar link de pagamento", description: "Cria um link de pagamento e envia por SMS ou email se quiser.", fields: {amount: "Valor (paise)", currency: "Moeda", description: "Descrição", name: "Nome do cliente", email: "Email", contact: "Telefone do cliente", notify_sms: "Enviar por SMS", notify_email: "Enviar por email", expire_by: "Expira em (segundos Unix)"}}
+      Get Payment Link: {name: "Ler link de pagamento", description: "Lê um link de pagamento, com o status.", fields: {id: "ID"}}
+      Cancel Payment Link: {name: "Cancelar link de pagamento", description: "Cancela um link de pagamento.", fields: {id: "ID"}}
+      Create Customer: {name: "Criar cliente", description: "Adiciona um cliente.", fields: {name: "Nome", email: "Email", contact: "Telefone do cliente", gstin: "GSTIN"}}
+      Create Subscription: {name: "Criar assinatura", description: "Assina um plano por um número de ciclos.", fields: {plan_id: "ID do plano", total_count: "Ciclos", customer_notify: "Avisar cliente"}}
+      Cancel Subscription: {name: "Cancelar assinatura", description: "Cancela uma assinatura, agora ou no fim do ciclo.", fields: {id: "ID", cancel_at_cycle_end: "No fim do ciclo"}}
+      List Settlements: {name: "Listar repasses", description: "Lista os repasses para sua conta bancária.", fields: {count: "Limite"}}

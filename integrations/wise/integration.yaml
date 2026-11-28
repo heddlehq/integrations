@@ -1,0 +1,135 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/heddlehq/Bobbin/main/priv/integration.schema.json
+#
+# Wise Platform API with a personal API token: profiles, balances, exchange rates,
+# quotes, recipients and transfers, plus webhooks for transfer and balance events.
+id: wise
+name: Wise
+version: 1.0.0
+homepage: https://docs.wise.com/api-docs/api-reference
+description: Read balances and exchange rates, create quotes, recipients and transfers, fund and cancel transfers, and react to transfer and balance events on Wise.
+icon: hero-banknotes
+logo: |-
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><rect width="24" height="24" rx="5" fill="#FFFFFF"/><svg x="3.00" y="3.00" width="18.00" height="18.00" viewBox="0 0 24 24" fill="#9FE870"><path d="M6.488 7.469 0 15.05h11.585l1.301-3.576H7.922l3.033-3.507.01-.092L8.993 4.48h8.873l-6.878 18.925h4.706L24 .595H2.543l3.945 6.874Z"/></svg></svg>
+category: banking
+base_url: "https://{{credential.host}}/"
+credential:
+  label: Wise
+  fields:
+    - {name: token, label: API token, secret: true, required: true, description: Settings › Developer tools › API tokens.}
+    - {name: host, label: Environment, type: select, required: true, default: api.wise.com, options: [{label: Production, value: api.wise.com}, {label: Sandbox, value: api.sandbox.transferwise.tech}]}
+  auth:
+    type: bearer
+    token: "{{credential.token}}"
+errors:
+  message_path: errors.0.message
+triggers:
+  - name: Event
+    description: Starts the flow when a transfer changes state or money reaches a balance.
+    fields:
+      - {name: profile_id, label: Profile ID, required: true}
+      - {name: trigger_on, label: Event, type: select, required: true, default: transfers#state-change, options: [{label: Transfer state changed, value: "transfers#state-change"}, {label: Balance deposit, value: "balances#credit"}, {label: Balance update, value: "balances#update"}, {label: Transfer refunded, value: "transfers#refund"}]}
+    webhook:
+      register:
+        request: {method: POST, path: "v3/profiles/{{fields.profile_id}}/subscriptions", body: {name: Heddle, trigger_on: "{{fields.trigger_on}}", delivery: {version: "2.0.0", url: "{{webhook.url}}"}}}
+        id_path: id
+      unregister:
+        request: {method: DELETE, path: "v3/profiles/{{fields.profile_id}}/subscriptions/{{webhook.id}}"}
+actions:
+  - name: List Profiles
+    resource: Profile
+    description: Lists your personal and business profiles.
+    request: {method: GET, path: v2/profiles}
+  - name: Get Balances
+    resource: Balance
+    description: Reads the balances of a profile, by currency.
+    fields:
+      - {name: profile_id, label: Profile ID, required: true}
+    request: {method: GET, path: "v4/profiles/{{fields.profile_id}}/balances", query: {types: STANDARD}}
+  - name: Get Exchange Rate
+    resource: Rate
+    description: Reads the current rate between two currencies.
+    fields:
+      - {name: source, label: From, required: true, default: USD}
+      - {name: target, label: To, required: true, default: BRL}
+    request: {method: GET, path: v1/rates, query: {source: "{{fields.source}}", target: "{{fields.target}}"}}
+  - name: Create Quote
+    resource: Quote
+    description: Quotes a transfer, with the rate and fee, for an amount to send or receive.
+    fields:
+      - {name: profile_id, label: Profile ID, required: true}
+      - {name: sourceCurrency, label: From, required: true, default: USD}
+      - {name: targetCurrency, label: To, required: true, default: BRL}
+      - {name: sourceAmount, label: Amount to send, type: number}
+      - {name: targetAmount, label: Amount to receive, type: number}
+    request: {method: POST, path: "v3/profiles/{{fields.profile_id}}/quotes", body: {sourceCurrency: "{{fields.sourceCurrency}}", targetCurrency: "{{fields.targetCurrency}}", sourceAmount: "{{fields.sourceAmount}}", targetAmount: "{{fields.targetAmount}}"}}
+  - name: List Recipients
+    resource: Recipient
+    description: Lists saved recipients, by currency if you want.
+    fields:
+      - {name: profile_id, label: Profile ID, required: true}
+      - {name: currency, label: Currency}
+    request: {method: GET, path: v2/accounts, query: {profileId: "{{fields.profile_id}}", currency: "{{fields.currency}}"}}
+  - name: Create Recipient
+    resource: Recipient
+    description: Saves a recipient account. The details depend on the currency.
+    fields:
+      - {name: profile_id, label: Profile ID, required: true}
+      - {name: currency, label: Currency, required: true}
+      - {name: type, label: Type, required: true, description: "Like iban, sort_code, aba or brazil."}
+      - {name: accountHolderName, label: Account holder, required: true}
+      - {name: details, label: Details, type: json, required: true, description: "Like {\"iban\": \"DE89...\"}."}
+    request: {method: POST, path: v1/accounts, body: {profile: "{{fields.profile_id}}", currency: "{{fields.currency}}", type: "{{fields.type}}", accountHolderName: "{{fields.accountHolderName}}", details: "{{fields.details}}"}}
+  - name: Create Transfer
+    resource: Transfer
+    description: Creates a transfer from a quote to a recipient, to fund after.
+    fields:
+      - {name: targetAccount, label: Recipient ID, required: true}
+      - {name: quoteUuid, label: Quote ID, required: true, default: "{{result.id}}"}
+      - {name: reference, label: Reference}
+      - {name: customerTransactionId, label: Your unique ID, required: true, description: "A UUID, so a retry doesn't send twice."}
+    request: {method: POST, path: v1/transfers, body: {targetAccount: "{{fields.targetAccount}}", quoteUuid: "{{fields.quoteUuid}}", customerTransactionId: "{{fields.customerTransactionId}}", details: {reference: "{{fields.reference}}"}}}
+  - name: Fund Transfer
+    resource: Transfer
+    description: Pays a transfer from your balance.
+    fields:
+      - {name: profile_id, label: Profile ID, required: true}
+      - {name: id, label: Transfer ID, required: true, default: "{{result.id}}"}
+    request: {method: POST, path: "v3/profiles/{{fields.profile_id}}/transfers/{{fields.id}}/payments", body: {type: BALANCE}}
+  - name: Get Transfer
+    resource: Transfer
+    description: Reads a transfer, with its status.
+    fields:
+      - {name: id, label: Transfer ID, required: true}
+    request: {method: GET, path: "v1/transfers/{{fields.id}}"}
+  - name: List Transfers
+    resource: Transfer
+    description: Lists transfers, by status if you want.
+    fields:
+      - {name: profile_id, label: Profile ID, required: true}
+      - {name: status, label: Status, description: "Like outgoing_payment_sent."}
+      - {name: limit, label: Limit, type: number, default: 20}
+    request: {method: GET, path: v1/transfers, query: {profile: "{{fields.profile_id}}", status: "{{fields.status}}", limit: "{{fields.limit}}"}}
+  - name: Cancel Transfer
+    resource: Transfer
+    description: Cancels a transfer that has not been sent.
+    fields:
+      - {name: id, label: Transfer ID, required: true}
+    request: {method: PUT, path: "v1/transfers/{{fields.id}}/cancel"}
+
+i18n:
+  pt-BR:
+    description: "Veja saldos e câmbio, crie cotações, destinatários e transferências, pague e cancele transferências e reaja a eventos de transferência e saldo na Wise."
+    triggers:
+      Event: {name: "Evento", description: "Inicia o fluxo quando uma transferência muda de estado ou entra dinheiro num saldo.", fields: {profile_id: "ID do perfil", trigger_on: "Evento"}}
+    actions:
+      List Profiles: {name: "Listar perfis", description: "Lista seus perfis pessoal e empresarial."}
+      Get Balances: {name: "Ler saldos", description: "Lê os saldos de um perfil, por moeda.", fields: {profile_id: "ID do perfil"}}
+      Get Exchange Rate: {name: "Ler câmbio", description: "Lê a cotação atual entre duas moedas.", fields: {source: "De", target: "Para"}}
+      Create Quote: {name: "Criar cotação", description: "Cota uma transferência, com câmbio e tarifa, para um valor a enviar ou receber.", fields: {profile_id: "ID do perfil", sourceCurrency: "De", targetCurrency: "Para", sourceAmount: "Valor a enviar", targetAmount: "Valor a receber"}}
+      List Recipients: {name: "Listar destinatários", description: "Lista destinatários salvos, por moeda se quiser.", fields: {profile_id: "ID do perfil", currency: "Moeda"}}
+      Create Recipient: {name: "Criar destinatário", description: "Salva uma conta de destinatário. Os detalhes dependem da moeda.", fields: {profile_id: "ID do perfil", currency: "Moeda", type: "Tipo", accountHolderName: "Titular", details: "Detalhes"}}
+      Create Transfer: {name: "Criar transferência", description: "Cria uma transferência a partir de uma cotação para um destinatário, para pagar depois.", fields: {targetAccount: "ID do destinatário", quoteUuid: "ID da cotação", reference: "Referência", customerTransactionId: "Seu ID único"}}
+      Fund Transfer: {name: "Pagar transferência", description: "Paga uma transferência com seu saldo.", fields: {profile_id: "ID do perfil", id: "ID"}}
+      Get Transfer: {name: "Ler transferência", description: "Lê uma transferência, com o status.", fields: {id: "ID"}}
+      List Transfers: {name: "Listar transferências", description: "Lista transferências, por status se quiser.", fields: {profile_id: "ID do perfil", status: "Status", limit: "Limite"}}
+      Cancel Transfer: {name: "Cancelar transferência", description: "Cancela uma transferência ainda não enviada.", fields: {id: "ID"}}
