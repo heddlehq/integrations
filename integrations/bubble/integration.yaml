@@ -1,0 +1,85 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/heddlehq/Bobbin/main/priv/integration.schema.json
+#
+# Bubble Data API and Workflow API with an API token: things and backend
+# workflows of a Bubble app.
+id: bubble
+name: Bubble
+version: 1.0.0
+homepage: https://manual.bubble.io/core-resources/api/the-bubble-api
+description: Create, search, read, update and delete things of a data type and run backend workflows in a Bubble app.
+icon: hero-cube
+logo: |-
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><rect width="24" height="24" rx="5" fill="#FFFFFF"/><svg x="3.65" y="3.00" width="16.70" height="18.00" viewBox="0 0 256 276"><title>Bubble</title> <g> <path d="M156.687886,71.5306475 C131.928045,71.5306475 107.524298,82.1604077 88.8931172,103.059013 L88.8931172,0 L52.0240423,0 L52.0240423,173.506229 C52.0240423,173.510361 52.0240423,173.514494 52.0240423,173.519315 C52.0240423,229.845404 97.6852437,275.506605 154.012021,275.506605 C210.33811,275.506605 256,229.845404 256,173.519315 C256,117.193226 213.013974,71.5306475 156.687886,71.5306475 M154.012021,236.224775 C119.380066,236.224775 91.3051835,208.149893 91.3051835,173.518626 C91.3051835,138.886671 119.380066,110.811789 154.012021,110.811789 C188.643288,110.811789 216.71817,138.886671 216.71817,173.518626 C216.71817,208.150582 188.643288,236.224775 154.012021,236.224775" fill="#262626"></path> <path d="M25.2199377,225.066041 C11.2909777,225.066041 1.0658141e-14,236.357707 1.0658141e-14,250.285979 C1.0658141e-14,264.21425 11.2909777,275.505916 25.2199377,275.505916 C39.1488977,275.505916 50.4398754,264.21425 50.4398754,250.285979 C50.4398754,236.357707 39.1488977,225.066041 25.2199377,225.066041" fill="#0000FF"></path> </g></svg></svg>
+category: database
+base_url: "{{credential.url}}/api/1.1/"
+credential:
+  label: Bubble
+  fields:
+    - {name: url, label: App URL, required: true, description: "Like https://myapp.bubbleapps.io, or https://myapp.bubbleapps.io/version-test for development."}
+    - {name: token, label: API token, secret: true, required: true, description: Settings › API.}
+  auth:
+    type: bearer
+    token: "{{credential.token}}"
+errors:
+  message_path: body.message
+actions:
+  - name: Create Thing
+    resource: Thing
+    description: Creates a thing of a data type.
+    fields:
+      - {name: type, label: Data type, required: true}
+      - {name: data, label: Fields, type: json, required: true}
+    request: {method: POST, path: "obj/{{fields.type}}", body: "{{fields.data}}"}
+  - name: Get Thing
+    resource: Thing
+    description: Reads a thing by unique ID.
+    fields:
+      - {name: type, label: Data type, required: true}
+      - {name: id, label: Unique ID, required: true}
+    request: {method: GET, path: "obj/{{fields.type}}/{{fields.id}}"}
+    output: {path: response}
+  - name: Search Things
+    resource: Thing
+    description: Lists things of a data type, with optional constraints.
+    fields:
+      - {name: type, label: Data type, required: true}
+      - {name: constraints, label: Constraints, type: json, description: "A list like [{key: status, constraint_type: equals, value: open}]."}
+      - {name: limit, label: Limit, type: number, default: 100}
+      - {name: sort_field, label: Sort field}
+      - {name: descending, label: Descending, type: boolean, default: false}
+    request: {method: GET, path: "obj/{{fields.type}}", query: {constraints: "{{fields.constraints}}", limit: "{{fields.limit}}", sort_field: "{{fields.sort_field}}", descending: "{{fields.descending}}"}}
+    output: {path: response.results}
+  - name: Update Thing
+    resource: Thing
+    description: Changes some fields of a thing.
+    fields:
+      - {name: type, label: Data type, required: true}
+      - {name: id, label: Unique ID, required: true}
+      - {name: data, label: Fields, type: json, required: true}
+    request: {method: PATCH, path: "obj/{{fields.type}}/{{fields.id}}", body: "{{fields.data}}"}
+  - name: Delete Thing
+    resource: Thing
+    description: Deletes a thing.
+    fields:
+      - {name: type, label: Data type, required: true}
+      - {name: id, label: Unique ID, required: true}
+    request: {method: DELETE, path: "obj/{{fields.type}}/{{fields.id}}"}
+  - name: Run Workflow
+    resource: Workflow
+    description: Runs a backend workflow with parameters.
+    fields:
+      - {name: name, label: Workflow name, required: true}
+      - {name: params, label: Parameters, type: json}
+    request: {method: POST, path: "wf/{{fields.name}}", body: "{{fields.params}}"}
+    output: {path: response}
+
+i18n:
+  pt-BR:
+    description: "Crie, busque, leia, atualize e exclua registros de um tipo de dado e rode workflows de backend num app Bubble."
+    actions:
+      Create Thing: {name: "Criar registro", description: "Cria um registro de um tipo de dado.", fields: {type: "Tipo de dado", data: "Campos"}}
+      Get Thing: {name: "Ler registro", description: "Lê um registro pelo ID único.", fields: {type: "Tipo de dado", id: "ID único"}}
+      Search Things: {name: "Buscar registros", description: "Lista registros de um tipo, com restrições opcionais.", fields: {type: "Tipo de dado", constraints: "Restrições", limit: "Limite", sort_field: "Campo de ordenação", descending: "Decrescente"}}
+      Update Thing: {name: "Atualizar registro", description: "Muda alguns campos de um registro.", fields: {type: "Tipo de dado", id: "ID único", data: "Campos"}}
+      Delete Thing: {name: "Excluir registro", description: "Exclui um registro.", fields: {type: "Tipo de dado", id: "ID único"}}
+      Run Workflow: {name: "Rodar workflow", description: "Roda um workflow de backend com parâmetros.", fields: {name: "Nome do workflow", params: "Parâmetros"}}

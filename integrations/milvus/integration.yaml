@@ -1,0 +1,114 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/heddlehq/Bobbin/main/priv/integration.schema.json
+#
+# Milvus / Zilliz Cloud RESTful API v2 with a token: collections and
+# entities (insert, search, query, delete).
+id: milvus
+name: Milvus / Zilliz
+version: 1.0.0
+homepage: https://milvus.io/api-reference/restful/v2.5.x/About.md
+description: Insert, upsert, search, query, get and delete entities, and list, describe and create collections on Milvus or Zilliz Cloud.
+icon: hero-cube-transparent
+logo: |-
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><rect width="24" height="24" rx="5" fill="#FFFFFF"/><svg x="3.00" y="5.85" width="18.00" height="12.30" viewBox="0 0 256 175"><title>milvus</title> <g> <path d="M180.882009,25.5520289 C214.882939,59.6213281 214.882939,114.85858 180.882009,148.871861 C146.936298,182.885143 91.8897686,182.885143 57.943549,148.815916 L2.45986885,93.1321917 C-0.819956284,89.8372323 -0.819956284,84.5311488 2.45986885,81.2354628 L57.943549,25.5520289 C91.8897686,-8.51734297 146.936298,-8.51734297 180.882009,25.5520289 Z M77.4035721,41.9164613 L36.6246892,82.7997511 C34.2194778,85.2569844 34.2194778,89.1666154 36.6246892,91.5686299 L77.4587908,132.507502 C102.384959,157.52885 142.836308,157.52885 167.763203,132.507502 C192.689371,107.486154 192.689371,66.9378818 167.707984,41.9164613 C142.781816,16.8950407 102.330467,16.8950407 77.4035721,41.9164613 Z M122.882731,43.536259 C146.521431,43.536259 165.684508,63.1155836 165.684508,87.2681084 C165.684508,111.420488 146.521431,130.999159 122.882731,130.999159 C99.2440308,130.999159 80.0809537,111.420488 80.0809537,87.2681084 C80.0809537,63.1155836 99.2440308,43.536259 122.882731,43.536259 Z M229.146807,56.3257148 L253.581093,81.2914081 C256.806302,84.5863675 256.806302,89.892451 253.581093,93.2433557 L229.146807,118.208758 C227.724925,119.661156 225.265512,118.320649 225.702903,116.254306 C229.911877,97.208932 229.911877,77.3258317 225.702903,58.2805303 C225.21102,56.2140422 227.670433,54.817735 229.146807,56.3257148 Z" fill="#00B3FF"></path> </g></svg></svg>
+category: ai
+base_url: "{{credential.url}}/v2/vectordb/"
+credential:
+  label: Milvus / Zilliz
+  fields:
+    - {name: url, label: URL, required: true, description: "Like https://in03-xxx.zillizcloud.com or http://localhost:19530."}
+    - {name: token, label: Token, secret: true, description: "An API key, or user:password."}
+    - {name: database, label: Database, default: default}
+  auth:
+    type: bearer
+    token: "{{credential.token}}"
+  test: {method: POST, path: collections/list, body: {dbName: "{{credential.database}}"}}
+errors:
+  message_path: message
+actions:
+  - name: Insert
+    resource: Entity
+    description: Inserts entities into a collection.
+    fields:
+      - {name: collection, label: Collection, required: true}
+      - {name: data, label: Data, type: json, required: true, description: "A list of objects with the vector field and others."}
+    request: {method: POST, path: entities/insert, body: {dbName: "{{credential.database}}", collectionName: "{{fields.collection}}", data: "{{fields.data}}"}}
+    output: {path: data}
+  - name: Upsert
+    resource: Entity
+    description: Inserts entities or replaces the ones with the same primary key.
+    fields:
+      - {name: collection, label: Collection, required: true}
+      - {name: data, label: Data, type: json, required: true}
+    request: {method: POST, path: entities/upsert, body: {dbName: "{{credential.database}}", collectionName: "{{fields.collection}}", data: "{{fields.data}}"}}
+    output: {path: data}
+  - name: Search
+    resource: Entity
+    description: Finds the entities nearest to a vector.
+    fields:
+      - {name: collection, label: Collection, required: true}
+      - {name: vector, label: Vector, type: json, required: true, description: "A list of numbers."}
+      - {name: anns_field, label: Vector field, default: vector}
+      - {name: limit, label: Limit, type: number, default: 10}
+      - {name: filter, label: Filter, description: "Like color == \"red\"."}
+      - {name: output_fields, label: Output fields, type: json, description: "A list of field names."}
+    request: {method: POST, path: entities/search, body: {dbName: "{{credential.database}}", collectionName: "{{fields.collection}}", data: ["{{fields.vector}}"], annsField: "{{fields.anns_field}}", limit: "{{fields.limit}}", filter: "{{fields.filter}}", outputFields: "{{fields.output_fields}}"}}
+    output: {path: data}
+  - name: Query
+    resource: Entity
+    description: Reads entities that match a filter.
+    fields:
+      - {name: collection, label: Collection, required: true}
+      - {name: filter, label: Filter, required: true}
+      - {name: limit, label: Limit, type: number, default: 100}
+      - {name: output_fields, label: Output fields, type: json}
+    request: {method: POST, path: entities/query, body: {dbName: "{{credential.database}}", collectionName: "{{fields.collection}}", filter: "{{fields.filter}}", limit: "{{fields.limit}}", outputFields: "{{fields.output_fields}}"}}
+    output: {path: data}
+  - name: Get
+    resource: Entity
+    description: Reads entities by primary key.
+    fields:
+      - {name: collection, label: Collection, required: true}
+      - {name: ids, label: IDs, type: json, required: true}
+    request: {method: POST, path: entities/get, body: {dbName: "{{credential.database}}", collectionName: "{{fields.collection}}", id: "{{fields.ids}}"}}
+    output: {path: data}
+  - name: Delete
+    resource: Entity
+    description: Deletes the entities that match a filter.
+    fields:
+      - {name: collection, label: Collection, required: true}
+      - {name: filter, label: Filter, required: true, description: "Like id in [1, 2]."}
+    request: {method: POST, path: entities/delete, body: {dbName: "{{credential.database}}", collectionName: "{{fields.collection}}", filter: "{{fields.filter}}"}}
+  - name: List Collections
+    resource: Collection
+    description: Lists collections.
+    request: {method: POST, path: collections/list, body: {dbName: "{{credential.database}}"}}
+    output: {path: data}
+  - name: Describe Collection
+    resource: Collection
+    description: Reads the schema and indexes of a collection.
+    fields:
+      - {name: collection, label: Collection, required: true}
+    request: {method: POST, path: collections/describe, body: {dbName: "{{credential.database}}", collectionName: "{{fields.collection}}"}}
+    output: {path: data}
+  - name: Create Collection
+    resource: Collection
+    description: Creates a quick collection with an ID and a vector field.
+    fields:
+      - {name: collection, label: Collection, required: true}
+      - {name: dimension, label: Dimension, type: number, required: true}
+      - {name: metric_type, label: Metric, type: select, default: COSINE, options: [COSINE, L2, IP]}
+    request: {method: POST, path: collections/create, body: {dbName: "{{credential.database}}", collectionName: "{{fields.collection}}", dimension: "{{fields.dimension}}", metricType: "{{fields.metric_type}}"}}
+
+i18n:
+  pt-BR:
+    description: "Insira, grave, busque, consulte, leia e exclua entidades e liste, descreva e crie coleções no Milvus ou Zilliz Cloud."
+    actions:
+      Insert: {name: "Inserir", description: "Insere entidades numa coleção.", fields: {collection: "Coleção", data: "Dados"}}
+      Upsert: {name: "Gravar", description: "Insere entidades ou substitui as de mesma chave primária.", fields: {collection: "Coleção", data: "Dados"}}
+      Search: {name: "Buscar", description: "Acha as entidades mais próximas de um vetor.", fields: {collection: "Coleção", vector: "Vetor", anns_field: "Campo de vetor", limit: "Limite", filter: "Filtro", output_fields: "Campos de saída"}}
+      Query: {name: "Consultar", description: "Lê entidades que batem com um filtro.", fields: {collection: "Coleção", filter: "Filtro", limit: "Limite", output_fields: "Campos de saída"}}
+      Get: {name: "Ler", description: "Lê entidades pela chave primária.", fields: {collection: "Coleção", ids: "IDs"}}
+      Delete: {name: "Excluir", description: "Exclui as entidades que batem com um filtro.", fields: {collection: "Coleção", filter: "Filtro"}}
+      List Collections: {name: "Listar coleções", description: "Lista coleções."}
+      Describe Collection: {name: "Descrever coleção", description: "Lê o esquema e os índices de uma coleção.", fields: {collection: "Coleção"}}
+      Create Collection: {name: "Criar coleção", description: "Cria uma coleção rápida com ID e campo de vetor.", fields: {collection: "Coleção", dimension: "Dimensão", metric_type: "Métrica"}}
