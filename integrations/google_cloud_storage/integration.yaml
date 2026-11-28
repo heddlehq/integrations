@@ -1,0 +1,115 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/heddlehq/Bobbin/main/priv/integration.schema.json
+#
+# Cloud Storage JSON API with OAuth: buckets and objects.
+id: google_cloud_storage
+name: Google Cloud Storage
+version: 1.0.0
+homepage: https://cloud.google.com/storage/docs/json_api
+description: List, create and delete buckets, upload, download, copy and delete objects, and list objects by prefix in Google Cloud Storage.
+icon: hero-archive-box
+logo: |-
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><rect width="24" height="24" rx="5" fill="#FFFFFF"/><svg x="3.00" y="3.00" width="18.00" height="18.00" viewBox="0 0 24 24" fill="#4285F4"><title>Google Cloud Storage</title><path d="M24 2.4v8.4h-2.4V2.4H24zM0 10.8h2.4V2.4H0v8.4zm3-8.4h18v8.4H3V2.4zm12.6 4.2a1.8 1.8 0 1 0 3.6 0 1.8 1.8 0 0 0-3.6 0zm-10.8.6H12V6H4.8v1.2zm16.8 14.4H24v-8.4h-2.4v8.4zM0 21.6h2.4v-8.4H0v8.4zm3-8.4h18v8.4H3v-8.4zm12.6 4.2a1.8 1.8 0 1 0 3.6 0 1.8 1.8 0 0 0-3.6 0zM4.8 18H12v-1.2H4.8V18z"/></svg></svg>
+category: files
+base_url: https://storage.googleapis.com/
+credential:
+  label: Google Cloud Storage
+  auth:
+    type: oauth2
+    authorize_url: https://accounts.google.com/o/oauth2/v2/auth
+    token_url: https://oauth2.googleapis.com/token
+    scopes: [https://www.googleapis.com/auth/devstorage.read_write]
+    authorize_params: {access_type: offline, prompt: consent}
+errors:
+  message_path: error.message
+actions:
+  - name: List Buckets
+    resource: Bucket
+    description: Lists the buckets of a project.
+    fields:
+      - {name: project, label: Project ID, required: true}
+    request: {method: GET, path: storage/v1/b, query: {project: "{{fields.project}}"}}
+    output: {path: items}
+  - name: Get Bucket
+    resource: Bucket
+    description: Reads a bucket.
+    fields:
+      - {name: bucket, label: Bucket, required: true}
+    request: {method: GET, path: "storage/v1/b/{{fields.bucket}}"}
+  - name: Create Bucket
+    resource: Bucket
+    description: Creates a bucket.
+    fields:
+      - {name: project, label: Project ID, required: true}
+      - {name: bucket, label: Name, required: true}
+      - {name: location, label: Location, default: US}
+      - {name: storage_class, label: Storage class, type: select, default: STANDARD, options: [STANDARD, NEARLINE, COLDLINE, ARCHIVE]}
+    request: {method: POST, path: storage/v1/b, query: {project: "{{fields.project}}"}, body: {name: "{{fields.bucket}}", location: "{{fields.location}}", storageClass: "{{fields.storage_class}}"}}
+  - name: Delete Bucket
+    resource: Bucket
+    description: Deletes an empty bucket.
+    fields:
+      - {name: bucket, label: Bucket, required: true}
+    request: {method: DELETE, path: "storage/v1/b/{{fields.bucket}}"}
+  - name: List Objects
+    resource: Object
+    description: Lists the objects in a bucket, optionally by prefix.
+    fields:
+      - {name: bucket, label: Bucket, required: true}
+      - {name: prefix, label: Prefix}
+      - {name: max_results, label: Limit, type: number, default: 100}
+    request: {method: GET, path: "storage/v1/b/{{fields.bucket}}/o", query: {prefix: "{{fields.prefix}}", maxResults: "{{fields.max_results}}"}}
+    output: {path: items}
+  - name: Get Object Metadata
+    resource: Object
+    description: Reads the metadata of an object.
+    fields:
+      - {name: bucket, label: Bucket, required: true}
+      - {name: object, label: Object name, required: true, description: "URL-encoded, like folder%2Ffile.txt."}
+    request: {method: GET, path: "storage/v1/b/{{fields.bucket}}/o/{{fields.object}}"}
+  - name: Download Object
+    resource: Object
+    description: Downloads the content of an object.
+    fields:
+      - {name: bucket, label: Bucket, required: true}
+      - {name: object, label: Object name, required: true, description: "URL-encoded, like folder%2Ffile.txt."}
+    request: {method: GET, path: "storage/v1/b/{{fields.bucket}}/o/{{fields.object}}", query: {alt: media}}
+  - name: Upload Object
+    resource: Object
+    description: Uploads a file as an object.
+    fields:
+      - {name: bucket, label: Bucket, required: true}
+      - {name: name, label: Object name, required: true}
+      - {name: file, label: File, type: file, required: true}
+      - {name: content_type, label: Content type, required: true, default: application/octet-stream}
+    request: {method: POST, path: "upload/storage/v1/b/{{fields.bucket}}/o", query: {uploadType: media, name: "{{fields.name}}"}, body_type: binary, headers: {Content-Type: "{{fields.content_type}}"}, body: "{{fields.file}}"}
+  - name: Copy Object
+    resource: Object
+    description: Copies an object to another bucket or name.
+    fields:
+      - {name: bucket, label: Source bucket, required: true}
+      - {name: object, label: Source object, required: true}
+      - {name: dest_bucket, label: Destination bucket, required: true}
+      - {name: dest_object, label: Destination object, required: true}
+    request: {method: POST, path: "storage/v1/b/{{fields.bucket}}/o/{{fields.object}}/copyTo/b/{{fields.dest_bucket}}/o/{{fields.dest_object}}"}
+  - name: Delete Object
+    resource: Object
+    description: Deletes an object.
+    fields:
+      - {name: bucket, label: Bucket, required: true}
+      - {name: object, label: Object name, required: true}
+    request: {method: DELETE, path: "storage/v1/b/{{fields.bucket}}/o/{{fields.object}}"}
+
+i18n:
+  pt-BR:
+    description: "Liste, crie e exclua buckets, envie, baixe, copie e exclua objetos e liste objetos por prefixo no Google Cloud Storage."
+    actions:
+      List Buckets: {name: "Listar buckets", description: "Lista os buckets de um projeto.", fields: {project: "ID do projeto"}}
+      Get Bucket: {name: "Ler bucket", description: "Lê um bucket.", fields: {bucket: "Bucket"}}
+      Create Bucket: {name: "Criar bucket", description: "Cria um bucket.", fields: {project: "ID do projeto", bucket: "Nome", location: "Local", storage_class: "Classe de armazenamento"}}
+      Delete Bucket: {name: "Excluir bucket", description: "Exclui um bucket vazio.", fields: {bucket: "Bucket"}}
+      List Objects: {name: "Listar objetos", description: "Lista os objetos de um bucket, opcionalmente por prefixo.", fields: {bucket: "Bucket", prefix: "Prefixo", max_results: "Limite"}}
+      Get Object Metadata: {name: "Ler metadados do objeto", description: "Lê os metadados de um objeto.", fields: {bucket: "Bucket", object: "Nome do objeto"}}
+      Download Object: {name: "Baixar objeto", description: "Baixa o conteúdo de um objeto.", fields: {bucket: "Bucket", object: "Nome do objeto"}}
+      Upload Object: {name: "Enviar objeto", description: "Envia um arquivo como objeto.", fields: {bucket: "Bucket", name: "Nome do objeto", file: "Arquivo", content_type: "Tipo de conteúdo"}}
+      Copy Object: {name: "Copiar objeto", description: "Copia um objeto para outro bucket ou nome.", fields: {bucket: "Bucket de origem", object: "Objeto de origem", dest_bucket: "Bucket de destino", dest_object: "Objeto de destino"}}
+      Delete Object: {name: "Excluir objeto", description: "Exclui um objeto.", fields: {bucket: "Bucket", object: "Nome do objeto"}}

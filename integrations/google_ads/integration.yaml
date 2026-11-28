@@ -1,0 +1,86 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/heddlehq/Bobbin/main/priv/integration.schema.json
+#
+# Google Ads API with OAuth and a developer token: GAQL reports, campaigns
+# and customer lists.
+id: google_ads
+name: Google Ads
+version: 1.0.0
+homepage: https://developers.google.com/google-ads/api/rest/overview
+description: Run GAQL reports, list and read campaigns, pause or enable them, change budgets and list the accounts you can reach in Google Ads.
+icon: hero-megaphone
+logo: |-
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><rect width="24" height="24" rx="5" fill="#FFFFFF"/><svg x="3.00" y="3.00" width="18.00" height="18.00" viewBox="0 0 24 24" fill="#4285F4"><title>Google Ads</title><path d="M3.9998 22.9291C1.7908 22.9291 0 21.1383 0 18.9293s1.7908-3.9998 3.9998-3.9998 3.9998 1.7908 3.9998 3.9998-1.7908 3.9998-3.9998 3.9998zm19.4643-6.0004L15.4632 3.072C14.3586 1.1587 11.9121.5028 9.9988 1.6074S7.4295 5.1585 8.5341 7.0718l8.0009 13.8567c1.1046 1.9133 3.5511 2.5679 5.4644 1.4646 1.9134-1.1046 2.568-3.5511 1.4647-5.4644zM7.5137 4.8438L1.5645 15.1484A4.5 4.5 0 0 1 4 14.4297c2.5597-.0075 4.6248 2.1585 4.4941 4.7148l3.2168-5.5723-3.6094-6.25c-.4499-.7793-.6322-1.6394-.5878-2.4784z"/></svg></svg>
+category: marketing
+base_url: https://googleads.googleapis.com/v20/
+headers:
+  developer-token: "{{credential.developer_token}}"
+  login-customer-id: "{{credential.login_customer_id}}"
+credential:
+  label: Google Ads
+  fields:
+    - {name: developer_token, label: Developer token, secret: true, required: true, description: API Center in a manager account.}
+    - {name: login_customer_id, label: Manager account ID, description: "Digits only, when you reach accounts through a manager."}
+  auth:
+    type: oauth2
+    authorize_url: https://accounts.google.com/o/oauth2/v2/auth
+    token_url: https://oauth2.googleapis.com/token
+    scopes: [https://www.googleapis.com/auth/adwords]
+    authorize_params: {access_type: offline, prompt: consent}
+errors:
+  message_path: error.message
+actions:
+  - name: Search (GAQL)
+    resource: Report
+    description: Runs a Google Ads Query Language query and returns the rows.
+    fields:
+      - {name: customer_id, label: Customer ID, required: true, description: Digits only.}
+      - {name: query, label: Query, type: textarea, required: true, default: "SELECT campaign.id, campaign.name, metrics.clicks, metrics.cost_micros FROM campaign WHERE segments.date DURING LAST_7_DAYS"}
+    request: {method: POST, path: "customers/{{fields.customer_id}}/googleAds:search", body: {query: "{{fields.query}}"}}
+    output: {path: results}
+  - name: List Campaigns
+    resource: Campaign
+    description: Lists campaigns with status and budget.
+    fields:
+      - {name: customer_id, label: Customer ID, required: true}
+    request: {method: POST, path: "customers/{{fields.customer_id}}/googleAds:search", body: {query: "SELECT campaign.id, campaign.name, campaign.status, campaign.campaign_budget FROM campaign ORDER BY campaign.id"}}
+    output: {path: results}
+  - name: Campaign Performance
+    resource: Campaign
+    description: Reads clicks, impressions, cost and conversions per campaign over a period.
+    fields:
+      - {name: customer_id, label: Customer ID, required: true}
+      - {name: period, label: Period, type: select, default: LAST_30_DAYS, options: [TODAY, YESTERDAY, LAST_7_DAYS, LAST_14_DAYS, LAST_30_DAYS, THIS_MONTH, LAST_MONTH]}
+    request: {method: POST, path: "customers/{{fields.customer_id}}/googleAds:search", body: {query: "SELECT campaign.id, campaign.name, metrics.impressions, metrics.clicks, metrics.cost_micros, metrics.conversions FROM campaign WHERE segments.date DURING {{fields.period}}"}}
+    output: {path: results}
+  - name: Set Campaign Status
+    resource: Campaign
+    description: Pauses or enables a campaign.
+    fields:
+      - {name: customer_id, label: Customer ID, required: true}
+      - {name: campaign_id, label: Campaign ID, required: true}
+      - {name: status, label: Status, type: select, required: true, default: PAUSED, options: [ENABLED, PAUSED]}
+    request: {method: POST, path: "customers/{{fields.customer_id}}/campaigns:mutate", body: {operations: [{update: {resourceName: "customers/{{fields.customer_id}}/campaigns/{{fields.campaign_id}}", status: "{{fields.status}}"}, updateMask: status}]}}
+  - name: Set Budget
+    resource: Budget
+    description: Changes the daily amount of a campaign budget, in micros.
+    fields:
+      - {name: customer_id, label: Customer ID, required: true}
+      - {name: budget_id, label: Budget ID, required: true}
+      - {name: amount_micros, label: Amount (micros), type: number, required: true, description: "1000000 = 1 unit of the account currency."}
+    request: {method: POST, path: "customers/{{fields.customer_id}}/campaignBudgets:mutate", body: {operations: [{update: {resourceName: "customers/{{fields.customer_id}}/campaignBudgets/{{fields.budget_id}}", amountMicros: "{{fields.amount_micros}}"}, updateMask: amount_micros}]}}
+  - name: List Accessible Customers
+    resource: Account
+    description: Lists the accounts the login can reach.
+    request: {method: GET, path: "customers:listAccessibleCustomers"}
+    output: {path: resourceNames}
+
+i18n:
+  pt-BR:
+    description: "Rode relatórios GAQL, liste e leia campanhas, pause ou ative campanhas, mude orçamentos e liste as contas que você acessa no Google Ads."
+    actions:
+      Search (GAQL): {name: "Consultar (GAQL)", description: "Roda uma consulta na Google Ads Query Language e devolve as linhas.", fields: {customer_id: "ID do cliente", query: "Consulta"}}
+      List Campaigns: {name: "Listar campanhas", description: "Lista campanhas com status e orçamento.", fields: {customer_id: "ID do cliente"}}
+      Campaign Performance: {name: "Desempenho das campanhas", description: "Lê cliques, impressões, custo e conversões por campanha num período.", fields: {customer_id: "ID do cliente", period: "Período"}}
+      Set Campaign Status: {name: "Mudar status da campanha", description: "Pausa ou ativa uma campanha.", fields: {customer_id: "ID do cliente", campaign_id: "ID da campanha", status: "Status"}}
+      Set Budget: {name: "Mudar orçamento", description: "Muda o valor diário de um orçamento, em micros.", fields: {customer_id: "ID do cliente", budget_id: "ID do orçamento", amount_micros: "Valor (micros)"}}
+      List Accessible Customers: {name: "Listar contas acessíveis", description: "Lista as contas que o login alcança."}

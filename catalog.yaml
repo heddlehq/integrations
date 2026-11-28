@@ -244,7 +244,7 @@ integrations:
   - {id: aircall, name: Aircall, category: communication, phase: 3, origin: extra, auth: basic, kind: manifest, status: draft}
   - {id: dialpad, name: Dialpad, category: communication, phase: 3, origin: extra, auth: bearer, kind: manifest, status: planned}
   - {id: discourse, name: Discourse, category: communication, phase: 3, origin: n8n, auth: header, n8n: Discourse, host: true, kind: manifest, status: draft}
-  - {id: google_chat, name: Google Chat, category: communication, phase: 3, origin: n8n, auth: oauth2, n8n: Google/Chat, kind: package, lib: {name: google_api_chat, version: 0.43.0, released: 2025-04-15}, status: planned}
+  - {id: google_chat, name: Google Chat, category: communication, phase: 3, origin: n8n, auth: oauth2, n8n: Google/Chat, kind: manifest, status: draft}
   - {id: google_meet, name: Google Meet, category: communication, phase: 3, origin: extra, auth: oauth2, kind: package, lib: {name: google_api_meet, version: 0.4.0, released: 2025-04-15}, status: planned}
   - {id: matrix, name: Matrix, category: communication, phase: 3, origin: n8n, auth: bearer, n8n: Matrix, host: true, kind: manifest, status: draft}
   - {id: mattermost, name: Mattermost, category: communication, phase: 3, origin: n8n, auth: bearer, n8n: Mattermost, host: true, kind: manifest, status: draft}
@@ -406,7 +406,7 @@ integrations:
   - {id: gotowebinar, name: GoTo Webinar, category: events, phase: 3, origin: n8n, auth: oauth2, n8n: GoToWebinar, kind: manifest, status: planned}
   - {id: luma, name: Luma, category: events, phase: 3, origin: extra, auth: header, kind: manifest, status: planned}
   - {id: azure_storage, name: Azure Blob Storage, category: files, phase: 3, origin: n8n, auth: header, n8n: Microsoft/Storage, host: true, kind: package, lib: {name: ex_microsoft_azure_storage, version: 2.0.1, released: 2026-08-13}, status: planned}
-  - {id: google_cloud_storage, name: Google Cloud Storage, category: files, phase: 3, origin: n8n, auth: oauth2, n8n: Google/CloudStorage, kind: package, lib: {name: google_api_storage, version: 0.46.1, released: 2025-04-15}, status: planned}
+  - {id: google_cloud_storage, name: Google Cloud Storage, category: files, phase: 3, origin: n8n, auth: oauth2, n8n: Google/CloudStorage, kind: manifest, status: draft}
   - {id: nextcloud, name: Nextcloud, category: files, phase: 3, origin: n8n, auth: basic, n8n: NextCloud, host: true, kind: manifest, status: draft}
   - {id: alpha_vantage, name: Alpha Vantage, category: finance, phase: 3, origin: extra, auth: query, kind: manifest, status: planned}
   - {id: binance, name: Binance, category: finance, phase: 3, origin: extra, auth: hmac, kind: manifest, status: draft}
@@ -437,7 +437,7 @@ integrations:
   - {id: hibob, name: HiBob, category: hr, phase: 3, origin: extra, auth: basic, kind: manifest, status: planned}
   - {id: lattice, name: Lattice, category: hr, phase: 3, origin: extra, auth: bearer, kind: manifest, status: planned}
   - {id: lever, name: Lever, category: hr, phase: 3, origin: extra, auth: basic, kind: manifest, status: planned}
-  - {id: personio, name: Personio, category: hr, phase: 3, origin: extra, auth: oauth2_cc, kind: manifest, status: planned}
+  - {id: personio, name: Personio, category: hr, phase: 3, origin: extra, auth: oauth2_cc, kind: manifest, status: draft}
   - {id: workable, name: Workable, category: hr, phase: 3, origin: n8n, auth: bearer, n8n: Workable, host: true, kind: manifest, status: planned}
   - {id: workday, name: Workday, category: hr, phase: 3, origin: extra, auth: oauth2, host: true, kind: manifest, status: planned}
   - {id: zoho_people, name: Zoho People, category: hr, phase: 3, origin: extra, auth: oauth2, host: true, kind: manifest, status: planned}
@@ -463,7 +463,7 @@ integrations:
   - {id: egoi, name: E-goi, category: marketing, phase: 3, origin: n8n, auth: header, n8n: Egoi, kind: manifest, status: planned}
   - {id: emelia, name: Emelia, category: marketing, phase: 3, origin: n8n, auth: header, n8n: Emelia, kind: manifest, status: planned}
   - {id: getresponse, name: GetResponse, category: marketing, phase: 3, origin: n8n, auth: header, n8n: GetResponse, kind: manifest, status: planned}
-  - {id: google_ads, name: Google Ads, category: marketing, phase: 3, origin: n8n, auth: oauth2, n8n: Google/Ads, kind: manifest, status: planned}
+  - {id: google_ads, name: Google Ads, category: marketing, phase: 3, origin: n8n, auth: oauth2, n8n: Google/Ads, kind: manifest, status: draft}
   - {id: google_business_profile, name: Google Business Profile, category: marketing, phase: 3, origin: n8n, auth: oauth2, n8n: Google/BusinessProfile, kind: package, lib: {name: google_api_my_business_business_information, version: 0.5.2, released: 2025-04-15}, status: planned}
   - {id: google_search_console, name: Google Search Console, category: marketing, phase: 3, origin: extra, auth: oauth2, kind: manifest, status: draft}
   - {id: iterable, name: Iterable, category: marketing, phase: 3, origin: n8n, auth: header, n8n: Iterable, kind: manifest, status: planned}
