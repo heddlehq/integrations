@@ -1,0 +1,137 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/heddlehq/Bobbin/main/priv/integration.schema.json
+#
+# Deepgram API with the key in "Authorization: Token". Speech to text from a link or a
+# file, text to speech as an audio file, text analysis, and project usage. Options go in
+# the query.
+id: deepgram
+name: Deepgram
+version: 1.0.0
+homepage: https://developers.deepgram.com
+description: Transcribe audio from a link or a file, turn text into speech, analyze text and follow project usage on Deepgram.
+icon: hero-microphone
+logo: |-
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><rect width="24" height="24" rx="5" fill="#FFFFFF"/><svg x="3.00" y="3.00" width="18.00" height="18.00" viewBox="0 0 24 24"><path d="M11.203 24H1.517a.364.364 0 0 1-.258-.62l6.239-6.275a.366.366 0 0 1 .259-.108h3.52c2.723 0 5.025-2.127 5.107-4.845a5.004 5.004 0 0 0-4.999-5.148H7.613v4.646c0 .2-.164.364-.365.364H.968a.365.365 0 0 1-.363-.364V.364C.605.164.768 0 .969 0h10.416c6.684 0 12.111 5.485 12.01 12.187C23.293 18.77 17.794 24 11.202 24z"/></svg></svg>
+category: ai
+base_url: https://api.deepgram.com/
+credential:
+  label: Deepgram
+  fields:
+    - {name: api_key, label: API key, secret: true, required: true, description: Console › API Keys.}
+  auth:
+    type: header
+    name: Authorization
+    value: "Token {{credential.api_key}}"
+errors:
+  message_path: err_msg
+actions:
+  - name: Transcribe from URL
+    resource: Speech to text
+    description: Transcribes the audio or video at a link, with punctuation, speakers and a summary if you want.
+    fields:
+      - {name: url, label: URL, required: true}
+      - {name: model, label: Model, type: select, default: nova-3, options: [{label: Nova-3, value: nova-3}, {label: Nova-2, value: nova-2}, {label: Whisper, value: whisper}]}
+      - {name: language, label: Language, description: "Like pt-BR or en. Empty to detect."}
+      - {name: detect_language, label: Detect language, type: boolean}
+      - {name: smart_format, label: Smart format, type: boolean, default: true}
+      - {name: diarize, label: Tell speakers apart, type: boolean}
+      - {name: summarize, label: Summarize, type: select, options: [{label: "Yes", value: v2}]}
+      - {name: topics, label: Topics, type: boolean}
+      - {name: sentiment, label: Sentiment, type: boolean}
+      - {name: keyterm, label: Key terms, description: "Words to hear right, with commas."}
+    request:
+      method: POST
+      path: v1/listen
+      query: {model: "{{fields.model}}", language: "{{fields.language}}", detect_language: "{{fields.detect_language}}", smart_format: "{{fields.smart_format}}", diarize: "{{fields.diarize}}", summarize: "{{fields.summarize}}", topics: "{{fields.topics}}", sentiment: "{{fields.sentiment}}", keyterm: "{{fields.keyterm}}"}
+      body: {url: "{{fields.url}}"}
+  - name: Transcribe File
+    resource: Speech to text
+    description: Transcribes an audio or video file.
+    fields:
+      - {name: file, label: File, type: file, required: true, default: "{{result}}"}
+      - {name: model, label: Model, type: select, default: nova-3, options: [{label: Nova-3, value: nova-3}, {label: Nova-2, value: nova-2}, {label: Whisper, value: whisper}]}
+      - {name: language, label: Language}
+      - {name: detect_language, label: Detect language, type: boolean}
+      - {name: smart_format, label: Smart format, type: boolean, default: true}
+      - {name: diarize, label: Tell speakers apart, type: boolean}
+      - {name: summarize, label: Summarize, type: select, options: [{label: "Yes", value: v2}]}
+    request:
+      method: POST
+      path: v1/listen
+      query: {model: "{{fields.model}}", language: "{{fields.language}}", detect_language: "{{fields.detect_language}}", smart_format: "{{fields.smart_format}}", diarize: "{{fields.diarize}}", summarize: "{{fields.summarize}}"}
+      headers: {Content-Type: application/octet-stream}
+      body_type: binary
+      body: "{{fields.file}}"
+  - name: Text to Speech
+    resource: Text to speech
+    description: Speaks a text in an Aura voice and returns the audio file.
+    fields:
+      - {name: text, label: Text, type: textarea, required: true, default: "{{result}}"}
+      - {name: model, label: Voice, required: true, default: aura-2-thalia-en, description: "Like aura-2-thalia-en or aura-2-celeste-es."}
+      - {name: encoding, label: Format, type: select, default: mp3, options: [{label: MP3, value: mp3}, {label: Linear16 WAV, value: linear16}, {label: Opus, value: opus}, {label: FLAC, value: flac}, {label: AAC, value: aac}]}
+    request:
+      method: POST
+      path: v1/speak
+      query: {model: "{{fields.model}}", encoding: "{{fields.encoding}}"}
+      body: {text: "{{fields.text}}"}
+    output: {file: true}
+  - name: Analyze Text
+    resource: Text
+    description: Summarizes a text and finds its topics, intents and sentiment.
+    fields:
+      - {name: text, label: Text, type: textarea, required: true, default: "{{result}}"}
+      - {name: language, label: Language, default: en}
+      - {name: summarize, label: Summarize, type: boolean, default: true}
+      - {name: topics, label: Topics, type: boolean}
+      - {name: intents, label: Intents, type: boolean}
+      - {name: sentiment, label: Sentiment, type: boolean}
+    request:
+      method: POST
+      path: v1/read
+      query: {language: "{{fields.language}}", summarize: "{{fields.summarize}}", topics: "{{fields.topics}}", intents: "{{fields.intents}}", sentiment: "{{fields.sentiment}}"}
+      body: {text: "{{fields.text}}"}
+  - name: List Models
+    resource: Account
+    description: Lists the speech-to-text and text-to-speech models.
+    request: {method: GET, path: v1/models}
+  - name: List Projects
+    resource: Account
+    description: Lists the projects of the key.
+    request: {method: GET, path: v1/projects}
+    output: {path: projects}
+  - name: Get Balances
+    resource: Account
+    description: Reads the credit balances of a project.
+    fields:
+      - {name: project_id, label: Project, type: select, required: true, options_from: {request: {method: GET, path: v1/projects}, path: projects, label: name, value: project_id}}
+    request: {method: GET, path: "v1/projects/{{fields.project_id}}/balances"}
+    output: {path: balances}
+  - name: Get Usage
+    resource: Account
+    description: Reads the usage of a project between two dates.
+    fields:
+      - {name: project_id, label: Project, type: select, required: true, options_from: {request: {method: GET, path: v1/projects}, path: projects, label: name, value: project_id}}
+      - {name: start, label: From, type: datetime}
+      - {name: end, label: To, type: datetime}
+    request: {method: GET, path: "v1/projects/{{fields.project_id}}/usage", query: {start: "{{fields.start}}", end: "{{fields.end}}"}}
+  - name: List Requests
+    resource: Account
+    description: Lists the requests made to a project, newest first.
+    fields:
+      - {name: project_id, label: Project, type: select, required: true, options_from: {request: {method: GET, path: v1/projects}, path: projects, label: name, value: project_id}}
+      - {name: limit, label: Limit, type: number, default: 10}
+    request: {method: GET, path: "v1/projects/{{fields.project_id}}/requests", query: {limit: "{{fields.limit}}"}}
+    output: {path: requests}
+
+i18n:
+  pt-BR:
+    description: "Transcreva áudio de um link ou arquivo, transforme texto em fala, analise textos e acompanhe o uso dos projetos no Deepgram."
+    actions:
+      Transcribe from URL: {name: "Transcrever de URL", description: "Transcreve o áudio ou vídeo de um link, com pontuação, falantes e resumo se quiser.", fields: {url: "URL", model: "Modelo", language: "Idioma", detect_language: "Detectar idioma", smart_format: "Formatação inteligente", diarize: "Separar falantes", summarize: "Resumir", topics: "Temas", sentiment: "Sentimento", keyterm: "Termos-chave"}}
+      Transcribe File: {name: "Transcrever arquivo", description: "Transcreve um arquivo de áudio ou vídeo.", fields: {file: "Arquivo", model: "Modelo", language: "Idioma", detect_language: "Detectar idioma", smart_format: "Formatação inteligente", diarize: "Separar falantes", summarize: "Resumir"}}
+      Text to Speech: {name: "Texto para fala", description: "Fala um texto numa voz Aura e devolve o arquivo de áudio.", fields: {text: "Texto", model: "Voz", encoding: "Formato"}}
+      Analyze Text: {name: "Analisar texto", description: "Resume um texto e encontra temas, intenções e sentimento.", fields: {text: "Texto", language: "Idioma", summarize: "Resumir", topics: "Temas", intents: "Intenções", sentiment: "Sentimento"}}
+      List Models: {name: "Listar modelos", description: "Lista os modelos de fala para texto e de texto para fala."}
+      List Projects: {name: "Listar projetos", description: "Lista os projetos da chave."}
+      Get Balances: {name: "Ler saldos", description: "Lê os saldos de crédito de um projeto.", fields: {project_id: "Projeto"}}
+      Get Usage: {name: "Ler uso", description: "Lê o uso de um projeto entre duas datas.", fields: {project_id: "Projeto", start: "De", end: "Até"}}
+      List Requests: {name: "Listar requisições", description: "Lista as requisições feitas a um projeto, das mais novas às mais antigas.", fields: {project_id: "Projeto", limit: "Limite"}}

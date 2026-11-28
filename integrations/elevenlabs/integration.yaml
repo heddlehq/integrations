@@ -1,0 +1,212 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/heddlehq/Bobbin/main/priv/integration.schema.json
+#
+# ElevenLabs API with the key in xi-api-key. Audio comes back as a file; audio goes up as
+# multipart. Voices come from the v2 voice list.
+id: elevenlabs
+name: ElevenLabs
+version: 1.0.0
+homepage: https://elevenlabs.io/docs/api-reference
+description: Turn text into speech and sound effects, transcribe audio, change and isolate voices, dub videos and manage voices on ElevenLabs.
+icon: hero-speaker-wave
+logo: |-
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><rect width="24" height="24" rx="5" fill="#FFFFFF"/><svg x="3.00" y="3.00" width="18.00" height="18.00" viewBox="0 0 24 24"><path d="M4.6035 0v24h4.9317V0zm9.8613 0v24h4.9317V0z"/></svg></svg>
+category: ai
+base_url: https://api.elevenlabs.io/
+credential:
+  label: ElevenLabs
+  fields:
+    - {name: api_key, label: API key, secret: true, required: true, description: Developers › API Keys.}
+  auth:
+    type: header
+    name: xi-api-key
+    value: "{{credential.api_key}}"
+errors:
+  message_path: detail.message
+actions:
+  - name: Text to Speech
+    resource: Speech
+    description: Speaks a text in a voice and returns the audio file.
+    fields:
+      - {name: voice_id, label: Voice, type: select, required: true, options_from: {request: {method: GET, path: v2/voices, query: {page_size: 100}}, path: voices, label: name, value: voice_id}}
+      - {name: text, label: Text, type: textarea, required: true, default: "{{result}}"}
+      - {name: model_id, label: Model, type: select, default: eleven_multilingual_v2, options: [{label: Multilingual v2, value: eleven_multilingual_v2}, {label: Eleven v3, value: eleven_v3}, {label: Flash v2.5, value: eleven_flash_v2_5}, {label: Turbo v2.5, value: eleven_turbo_v2_5}]}
+      - {name: language_code, label: Language, description: "ISO 639-1, like pt. Only some models."}
+      - {name: output_format, label: Format, type: select, default: mp3_44100_128, options: [{label: MP3 44.1 kHz 128 kbps, value: mp3_44100_128}, {label: MP3 22.05 kHz 32 kbps, value: mp3_22050_32}, {label: PCM 16 kHz, value: pcm_16000}, {label: PCM 44.1 kHz, value: pcm_44100}, {label: μ-law 8 kHz, value: ulaw_8000}, {label: Opus 48 kHz, value: opus_48000_128}]}
+      - {name: stability, label: Stability, type: number, description: 0 to 1.}
+      - {name: similarity_boost, label: Similarity, type: number, description: 0 to 1.}
+      - {name: style, label: Style, type: number, description: 0 to 1.}
+      - {name: speed, label: Speed, type: number, description: 0.7 to 1.2.}
+    request:
+      method: POST
+      path: "v1/text-to-speech/{{fields.voice_id}}"
+      query: {output_format: "{{fields.output_format}}"}
+      body: {text: "{{fields.text}}", model_id: "{{fields.model_id}}", language_code: "{{fields.language_code}}", voice_settings: {stability: "{{fields.stability}}", similarity_boost: "{{fields.similarity_boost}}", style: "{{fields.style}}", speed: "{{fields.speed}}"}}
+    output: {file: true}
+  - name: Speech to Text
+    resource: Speech
+    description: Transcribes an audio or video file, with words, timings and speakers.
+    fields:
+      - {name: file, label: File, type: file, required: true, default: "{{result}}"}
+      - {name: model_id, label: Model, type: select, default: scribe_v1, options: [{label: Scribe v1, value: scribe_v1}]}
+      - {name: language_code, label: Language, description: "ISO code, like por. Empty to detect."}
+      - {name: diarize, label: Tell speakers apart, type: boolean}
+      - {name: num_speakers, label: Speakers, type: number}
+      - {name: tag_audio_events, label: Tag sounds, type: boolean, description: "Like (laughter)."}
+    request:
+      method: POST
+      path: v1/speech-to-text
+      body_type: multipart
+      body: {file: "{{fields.file}}", model_id: "{{fields.model_id}}", language_code: "{{fields.language_code}}", diarize: "{{fields.diarize}}", num_speakers: "{{fields.num_speakers}}", tag_audio_events: "{{fields.tag_audio_events}}"}
+  - name: Speech to Speech
+    resource: Speech
+    description: Says the speech of an audio file again in another voice, keeping its delivery.
+    fields:
+      - {name: voice_id, label: Voice, type: select, required: true, options_from: {request: {method: GET, path: v2/voices, query: {page_size: 100}}, path: voices, label: name, value: voice_id}}
+      - {name: audio, label: Audio, type: file, required: true, default: "{{result}}"}
+      - {name: model_id, label: Model, type: select, default: eleven_multilingual_sts_v2, options: [{label: Multilingual STS v2, value: eleven_multilingual_sts_v2}, {label: English STS v2, value: eleven_english_sts_v2}]}
+      - {name: remove_background_noise, label: Remove background noise, type: boolean}
+    request:
+      method: POST
+      path: "v1/speech-to-speech/{{fields.voice_id}}"
+      body_type: multipart
+      body: {audio: "{{fields.audio}}", model_id: "{{fields.model_id}}", remove_background_noise: "{{fields.remove_background_noise}}"}
+    output: {file: true}
+  - name: Generate Sound Effect
+    resource: Sound
+    description: Makes a sound effect from a description.
+    fields:
+      - {name: text, label: Description, type: textarea, required: true}
+      - {name: duration_seconds, label: Seconds, type: number, description: 0.5 to 30. Empty to let it choose.}
+      - {name: prompt_influence, label: Prompt influence, type: number, description: 0 to 1.}
+    request:
+      method: POST
+      path: v1/sound-generation
+      body: {text: "{{fields.text}}", duration_seconds: "{{fields.duration_seconds}}", prompt_influence: "{{fields.prompt_influence}}"}
+    output: {file: true}
+  - name: Isolate Voice
+    resource: Sound
+    description: Removes background noise and music from an audio file, keeping the voice.
+    fields:
+      - {name: audio, label: Audio, type: file, required: true, default: "{{result}}"}
+    request: {method: POST, path: v1/audio-isolation, body_type: multipart, body: {audio: "{{fields.audio}}"}}
+    output: {file: true}
+  - name: List Voices
+    resource: Voice
+    description: Lists the voices of the account, with a search.
+    fields:
+      - {name: search, label: Search}
+      - {name: category, label: Category, type: select, options: [{label: Premade, value: premade}, {label: Cloned, value: cloned}, {label: Generated, value: generated}, {label: Professional, value: professional}]}
+      - {name: page_size, label: Page size, type: number, default: 30}
+    request: {method: GET, path: v2/voices, query: {search: "{{fields.search}}", category: "{{fields.category}}", page_size: "{{fields.page_size}}"}}
+    output: {path: voices}
+  - name: Get Voice
+    resource: Voice
+    description: Reads a voice, with its settings.
+    fields:
+      - {name: voice_id, label: Voice ID, required: true}
+    request: {method: GET, path: "v1/voices/{{fields.voice_id}}"}
+  - name: Clone Voice
+    resource: Voice
+    description: Makes a voice from a recording of someone speaking (instant voice cloning).
+    fields:
+      - {name: name, label: Name, required: true}
+      - {name: files, label: Recording, type: file, required: true}
+      - {name: description, label: Description}
+      - {name: remove_background_noise, label: Remove background noise, type: boolean}
+    request:
+      method: POST
+      path: v1/voices/add
+      body_type: multipart
+      body: {name: "{{fields.name}}", files: "{{fields.files}}", description: "{{fields.description}}", remove_background_noise: "{{fields.remove_background_noise}}"}
+  - name: Delete Voice
+    resource: Voice
+    description: Deletes a voice of the account.
+    fields:
+      - {name: voice_id, label: Voice ID, required: true}
+    request: {method: DELETE, path: "v1/voices/{{fields.voice_id}}"}
+  - name: List Models
+    resource: Voice
+    description: Lists the models, with the languages each speaks.
+    request: {method: GET, path: v1/models}
+  - name: Dub Video
+    resource: Dubbing
+    description: Starts dubbing an audio or video file into another language, and returns the dubbing ID.
+    fields:
+      - {name: file, label: File, type: file, required: true, default: "{{result}}"}
+      - {name: target_lang, label: To language, required: true, description: "Like pt or es."}
+      - {name: source_lang, label: From language, default: auto}
+      - {name: name, label: Name}
+      - {name: num_speakers, label: Speakers, type: number, description: 0 to detect.}
+    request:
+      method: POST
+      path: v1/dubbing
+      body_type: multipart
+      body: {file: "{{fields.file}}", target_lang: "{{fields.target_lang}}", source_lang: "{{fields.source_lang}}", name: "{{fields.name}}", num_speakers: "{{fields.num_speakers}}"}
+  - name: Get Dubbing
+    resource: Dubbing
+    description: Reads a dubbing, with its status (dubbing, dubbed or failed).
+    fields:
+      - {name: dubbing_id, label: Dubbing ID, required: true}
+    request: {method: GET, path: "v1/dubbing/{{fields.dubbing_id}}"}
+  - name: Download Dubbed File
+    resource: Dubbing
+    description: Downloads the dubbed audio or video in one language, once dubbed.
+    fields:
+      - {name: dubbing_id, label: Dubbing ID, required: true}
+      - {name: language_code, label: Language, required: true}
+    request: {method: GET, path: "v1/dubbing/{{fields.dubbing_id}}/audio/{{fields.language_code}}"}
+    output: {file: true}
+  - name: Delete Dubbing
+    resource: Dubbing
+    description: Deletes a dubbing.
+    fields:
+      - {name: dubbing_id, label: Dubbing ID, required: true}
+    request: {method: DELETE, path: "v1/dubbing/{{fields.dubbing_id}}"}
+  - name: List History
+    resource: History
+    description: Lists the speech made before, newest first.
+    fields:
+      - {name: voice_id, label: Voice ID}
+      - {name: page_size, label: Page size, type: number, default: 100}
+    request: {method: GET, path: v1/history, query: {voice_id: "{{fields.voice_id}}", page_size: "{{fields.page_size}}"}}
+    output: {path: history}
+  - name: Download History Audio
+    resource: History
+    description: Downloads the audio of an item of the history.
+    fields:
+      - {name: history_item_id, label: History item ID, required: true}
+    request: {method: GET, path: "v1/history/{{fields.history_item_id}}/audio"}
+    output: {file: true}
+  - name: Delete History Item
+    resource: History
+    description: Deletes an item of the history.
+    fields:
+      - {name: history_item_id, label: History item ID, required: true}
+    request: {method: DELETE, path: "v1/history/{{fields.history_item_id}}"}
+  - name: Get Subscription
+    resource: Account
+    description: Reads the plan of the account and the characters used and left.
+    request: {method: GET, path: v1/user/subscription}
+
+i18n:
+  pt-BR:
+    description: "Transforme texto em fala e efeitos sonoros, transcreva áudio, troque e isole vozes, duble vídeos e gerencie vozes no ElevenLabs."
+    actions:
+      Text to Speech: {name: "Texto para fala", description: "Fala um texto numa voz e devolve o arquivo de áudio.", fields: {voice_id: "Voz", text: "Texto", model_id: "Modelo", language_code: "Idioma", output_format: "Formato", stability: "Estabilidade", similarity_boost: "Semelhança", style: "Estilo", speed: "Velocidade"}}
+      Speech to Text: {name: "Fala para texto", description: "Transcreve um arquivo de áudio ou vídeo, com palavras, tempos e falantes.", fields: {file: "Arquivo", model_id: "Modelo", language_code: "Idioma", diarize: "Separar falantes", num_speakers: "Falantes", tag_audio_events: "Marcar sons"}}
+      Speech to Speech: {name: "Trocar voz", description: "Fala de novo o áudio de um arquivo em outra voz, mantendo a entonação.", fields: {voice_id: "Voz", audio: "Áudio", model_id: "Modelo", remove_background_noise: "Tirar ruído de fundo"}}
+      Generate Sound Effect: {name: "Gerar efeito sonoro", description: "Cria um efeito sonoro a partir de uma descrição.", fields: {text: "Descrição", duration_seconds: "Segundos", prompt_influence: "Influência do prompt"}}
+      Isolate Voice: {name: "Isolar voz", description: "Tira ruído e música de fundo de um áudio, mantendo a voz.", fields: {audio: "Áudio"}}
+      List Voices: {name: "Listar vozes", description: "Lista as vozes da conta, com busca.", fields: {search: "Busca", category: "Categoria", page_size: "Itens por página"}}
+      Get Voice: {name: "Ler voz", description: "Lê uma voz, com as configurações.", fields: {voice_id: "ID da voz"}}
+      Clone Voice: {name: "Clonar voz", description: "Cria uma voz a partir de uma gravação de alguém falando (clonagem instantânea).", fields: {name: "Nome", files: "Gravação", description: "Descrição", remove_background_noise: "Tirar ruído de fundo"}}
+      Delete Voice: {name: "Excluir voz", description: "Exclui uma voz da conta.", fields: {voice_id: "ID da voz"}}
+      List Models: {name: "Listar modelos", description: "Lista os modelos, com os idiomas de cada um."}
+      Dub Video: {name: "Dublar vídeo", description: "Começa a dublar um áudio ou vídeo para outro idioma e devolve o ID da dublagem.", fields: {file: "Arquivo", target_lang: "Para o idioma", source_lang: "Do idioma", name: "Nome", num_speakers: "Falantes"}}
+      Get Dubbing: {name: "Ler dublagem", description: "Lê uma dublagem, com o status (dublando, dublada ou falhou).", fields: {dubbing_id: "ID da dublagem"}}
+      Download Dubbed File: {name: "Baixar arquivo dublado", description: "Baixa o áudio ou vídeo dublado num idioma, quando pronto.", fields: {dubbing_id: "ID da dublagem", language_code: "Idioma"}}
+      Delete Dubbing: {name: "Excluir dublagem", description: "Exclui uma dublagem.", fields: {dubbing_id: "ID da dublagem"}}
+      List History: {name: "Listar histórico", description: "Lista as falas geradas antes, das mais novas às mais antigas.", fields: {voice_id: "ID da voz", page_size: "Itens por página"}}
+      Download History Audio: {name: "Baixar áudio do histórico", description: "Baixa o áudio de um item do histórico.", fields: {history_item_id: "ID do item"}}
+      Delete History Item: {name: "Excluir item do histórico", description: "Exclui um item do histórico.", fields: {history_item_id: "ID do item"}}
+      Get Subscription: {name: "Ler assinatura", description: "Lê o plano da conta e os caracteres usados e restantes."}
