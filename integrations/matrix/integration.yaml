@@ -1,0 +1,162 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/heddlehq/Bobbin/main/priv/integration.schema.json
+#
+# Matrix client-server API v3 with an access token on any homeserver: messages,
+# reactions, rooms, invites, media, and new messages by polling a room.
+id: matrix
+name: Matrix
+version: 1.0.0
+homepage: https://spec.matrix.org/latest/client-server-api/
+description: Send messages and reactions, create, join and leave rooms, invite and kick users, upload media and react to new messages on Matrix.
+icon: hero-chat-bubble-left-right
+logo: |-
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><rect width="24" height="24" rx="5" fill="#FFFFFF"/><svg x="3.00" y="3.00" width="18.00" height="18.00" viewBox="0 0 24 24" fill="#000000"><path d="M.632.55v22.9H2.28V24H0V0h2.28v.55zm7.043 7.26v1.157h.033c.309-.443.683-.784 1.117-1.024.433-.245.936-.365 1.5-.365.54 0 1.033.107 1.481.314.448.208.785.582 1.02 1.108.254-.374.6-.706 1.034-.992.434-.287.95-.43 1.546-.43.453 0 .872.056 1.26.167.388.11.716.286.993.53.276.245.489.559.646.951.152.392.23.863.23 1.417v5.728h-2.349V11.52c0-.286-.01-.559-.032-.812a1.755 1.755 0 0 0-.18-.66 1.106 1.106 0 0 0-.438-.448c-.194-.11-.457-.166-.785-.166-.332 0-.6.064-.803.189a1.38 1.38 0 0 0-.48.499 1.946 1.946 0 0 0-.231.696 5.56 5.56 0 0 0-.06.785v4.768h-2.35v-4.8c0-.254-.004-.503-.018-.752a2.074 2.074 0 0 0-.143-.688 1.052 1.052 0 0 0-.415-.503c-.194-.125-.476-.19-.854-.19-.111 0-.259.024-.439.074-.18.051-.36.143-.53.282-.171.138-.319.337-.439.595-.12.259-.18.6-.18 1.02v4.966H5.46V7.81zm15.693 15.64V.55H21.72V0H24v24h-2.28v-.55z"/></svg></svg>
+category: communication
+base_url: "{{credential.url}}/_matrix/client/v3/"
+credential:
+  label: Matrix
+  fields:
+    - {name: url, label: Homeserver, required: true, default: "https://matrix.org"}
+    - {name: token, label: Access token, secret: true, required: true, description: "Element › Settings › Help & About › Access token."}
+  auth:
+    type: bearer
+    token: "{{credential.token}}"
+errors:
+  message_path: error
+triggers:
+  - name: New Message
+    description: Starts the flow on new messages in a room, checking every 5 minutes.
+    fields:
+      - {name: room_id, label: Room ID, required: true, description: "Like !abc:matrix.org."}
+    request: {method: GET, path: "rooms/{{fields.room_id}}/messages", query: {dir: b, limit: 50, filter: '{"types":["m.room.message"]}'}}
+    output: {path: chunk}
+    poll: {every: 5, id: event_id}
+actions:
+  - name: Send Message
+    resource: Message
+    description: Sends a text message to a room.
+    fields:
+      - {name: room_id, label: Room ID, required: true}
+      - {name: body, label: Message, type: textarea, required: true, default: "{{result}}"}
+      - {name: msgtype, label: Type, type: select, default: m.text, options: [{label: Text, value: m.text}, {label: Notice, value: m.notice}, {label: Emote, value: m.emote}]}
+      - {name: html, label: HTML, type: textarea, description: A formatted version of the message.}
+    request:
+      method: PUT
+      path: "rooms/{{fields.room_id}}/send/m.room.message/heddle{{time.now}}"
+      body: {msgtype: "{{fields.msgtype}}", body: "{{fields.body}}", format: {_if: "{{fields.html}}", _value: org.matrix.custom.html}, formatted_body: "{{fields.html}}"}
+  - name: React
+    resource: Message
+    description: Reacts to a message with an emoji.
+    fields:
+      - {name: room_id, label: Room ID, required: true}
+      - {name: event_id, label: Message event ID, required: true}
+      - {name: key, label: Emoji, required: true}
+    request:
+      method: PUT
+      path: "rooms/{{fields.room_id}}/send/m.reaction/heddle{{time.now}}"
+      body: {"m.relates_to": {rel_type: m.annotation, event_id: "{{fields.event_id}}", key: "{{fields.key}}"}}
+  - name: Delete Message
+    resource: Message
+    description: Redacts a message.
+    fields:
+      - {name: room_id, label: Room ID, required: true}
+      - {name: event_id, label: Message event ID, required: true}
+      - {name: reason, label: Reason}
+    request: {method: PUT, path: "rooms/{{fields.room_id}}/redact/{{fields.event_id}}/heddle{{time.now}}", body: {reason: "{{fields.reason}}"}}
+  - name: Get Messages
+    resource: Message
+    description: Reads the latest messages of a room.
+    fields:
+      - {name: room_id, label: Room ID, required: true}
+      - {name: limit, label: Limit, type: number, default: 20}
+    request: {method: GET, path: "rooms/{{fields.room_id}}/messages", query: {dir: b, limit: "{{fields.limit}}"}}
+  - name: Create Room
+    resource: Room
+    description: Creates a room and invites users if you want.
+    fields:
+      - {name: name, label: Name, required: true}
+      - {name: topic, label: Topic}
+      - {name: preset, label: Who can join, type: select, default: private_chat, options: [{label: Invited only, value: private_chat}, {label: Anyone, value: public_chat}, {label: Invited only and all admins, value: trusted_private_chat}]}
+      - {name: invite, label: Invite, description: "User IDs with commas, like @ana:matrix.org."}
+      - {name: room_alias_name, label: Alias, description: "The local part, like team for #team:server."}
+    request: {method: POST, path: createRoom, body: {name: "{{fields.name}}", topic: "{{fields.topic}}", preset: "{{fields.preset}}", invite: {_each: "{{fields.invite}}", _value: "{{item}}"}, room_alias_name: "{{fields.room_alias_name}}"}}
+  - name: Join Room
+    resource: Room
+    description: Joins a room by ID or alias.
+    fields:
+      - {name: room, label: Room ID or alias, required: true}
+    request: {method: POST, path: "join/{{fields.room}}"}
+  - name: Leave Room
+    resource: Room
+    description: Leaves a room.
+    fields:
+      - {name: room_id, label: Room ID, required: true}
+    request: {method: POST, path: "rooms/{{fields.room_id}}/leave"}
+  - name: Invite User
+    resource: Room
+    description: Invites a user to a room.
+    fields:
+      - {name: room_id, label: Room ID, required: true}
+      - {name: user_id, label: User ID, required: true}
+    request: {method: POST, path: "rooms/{{fields.room_id}}/invite", body: {user_id: "{{fields.user_id}}"}}
+  - name: Kick User
+    resource: Room
+    description: Removes a user from a room.
+    fields:
+      - {name: room_id, label: Room ID, required: true}
+      - {name: user_id, label: User ID, required: true}
+      - {name: reason, label: Reason}
+    request: {method: POST, path: "rooms/{{fields.room_id}}/kick", body: {user_id: "{{fields.user_id}}", reason: "{{fields.reason}}"}}
+  - name: Set Topic
+    resource: Room
+    description: Changes the topic of a room.
+    fields:
+      - {name: room_id, label: Room ID, required: true}
+      - {name: topic, label: Topic, required: true}
+    request: {method: PUT, path: "rooms/{{fields.room_id}}/state/m.room.topic", body: {topic: "{{fields.topic}}"}}
+  - name: List Joined Rooms
+    resource: Room
+    description: Lists the rooms you are in.
+    request: {method: GET, path: joined_rooms}
+  - name: List Members
+    resource: Room
+    description: Lists the members of a room.
+    fields:
+      - {name: room_id, label: Room ID, required: true}
+    request: {method: GET, path: "rooms/{{fields.room_id}}/joined_members"}
+  - name: Upload Media
+    resource: Media
+    description: Uploads a file and returns its mxc:// address, to send in a message.
+    fields:
+      - {name: file, label: File, type: file, required: true, default: "{{result}}"}
+    request:
+      method: POST
+      base_url: "{{credential.url}}/_matrix/media/v3/"
+      path: upload
+      query: {filename: "{{fields.file | name}}"}
+      body_type: binary
+      body: "{{fields.file}}"
+  - name: Who Am I
+    resource: Account
+    description: Reads the user ID of the token.
+    request: {method: GET, path: account/whoami}
+
+i18n:
+  pt-BR:
+    description: "Envie mensagens e reações, crie, entre e saia de salas, convide e remova usuários, envie mídia e reaja a novas mensagens no Matrix."
+    triggers:
+      New Message: {name: "Nova mensagem", description: "Inicia o fluxo com novas mensagens numa sala, verificando a cada 5 minutos.", fields: {room_id: "ID da sala"}}
+    actions:
+      Send Message: {name: "Enviar mensagem", description: "Envia uma mensagem de texto para uma sala.", fields: {room_id: "ID da sala", body: "Mensagem", msgtype: "Tipo", html: "HTML"}}
+      React: {name: "Reagir", description: "Reage a uma mensagem com um emoji.", fields: {room_id: "ID da sala", event_id: "ID do evento", key: "Emoji"}}
+      Delete Message: {name: "Apagar mensagem", description: "Apaga uma mensagem.", fields: {room_id: "ID da sala", event_id: "ID do evento", reason: "Motivo"}}
+      Get Messages: {name: "Ler mensagens", description: "Lê as mensagens mais recentes de uma sala.", fields: {room_id: "ID da sala", limit: "Limite"}}
+      Create Room: {name: "Criar sala", description: "Cria uma sala e convida usuários se quiser.", fields: {name: "Nome", topic: "Tópico", preset: "Quem pode entrar", invite: "Convidar", room_alias_name: "Alias"}}
+      Join Room: {name: "Entrar na sala", description: "Entra numa sala por ID ou alias.", fields: {room: "Sala"}}
+      Leave Room: {name: "Sair da sala", description: "Sai de uma sala.", fields: {room_id: "ID da sala"}}
+      Invite User: {name: "Convidar usuário", description: "Convida um usuário para uma sala.", fields: {room_id: "ID da sala", user_id: "ID do usuário"}}
+      Kick User: {name: "Remover usuário", description: "Remove um usuário de uma sala.", fields: {room_id: "ID da sala", user_id: "ID do usuário", reason: "Motivo"}}
+      Set Topic: {name: "Definir tópico", description: "Muda o tópico de uma sala.", fields: {room_id: "ID da sala", topic: "Tópico"}}
+      List Joined Rooms: {name: "Listar minhas salas", description: "Lista as salas em que você está."}
+      List Members: {name: "Listar membros", description: "Lista os membros de uma sala.", fields: {room_id: "ID da sala"}}
+      Upload Media: {name: "Enviar mídia", description: "Envia um arquivo e devolve o endereço mxc://, para usar numa mensagem.", fields: {file: "Arquivo"}}
+      Who Am I: {name: "Quem sou eu", description: "Lê o ID de usuário do token."}

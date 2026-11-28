@@ -1,0 +1,190 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/heddlehq/Bobbin/main/priv/integration.schema.json
+#
+# Ghost Admin API with an Admin API key signed as a short-lived JWT on each request:
+# posts, pages, tags, members, newsletters and images, plus webhooks for site events.
+id: ghost
+name: Ghost
+version: 1.0.0
+homepage: https://ghost.org/docs/admin-api/
+description: Create, update, publish and delete posts and pages, manage tags and members and react to new posts and members on Ghost.
+icon: hero-newspaper
+logo: |-
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><rect width="24" height="24" rx="5" fill="#FFFFFF"/><svg x="3.00" y="3.00" width="18.00" height="18.00" viewBox="0 0 24 24" fill="#15171A"><path d="M12 0C5.373 0 0 5.373 0 12s5.373 12 12 12 12-5.373 12-12S18.627 0 12 0zm.256 2.313c2.47.005 5.116 2.008 5.898 2.962l.244.3c1.64 1.994 3.569 4.34 3.569 6.966 0 3.719-2.98 5.808-6.158 7.508-1.433.766-2.98 1.508-4.748 1.508-4.543 0-8.366-3.569-8.366-8.112 0-.706.17-1.425.342-2.15.122-.515.244-1.033.307-1.549.548-4.539 2.967-6.795 8.422-7.408a4.29 4.29 0 01.49-.026Z"/></svg></svg>
+category: cms
+base_url: "{{credential.url}}/ghost/api/admin/"
+headers:
+  Accept-Version: v5.0
+credential:
+  label: Ghost
+  fields:
+    - {name: url, label: URL, required: true, description: "Your site, like https://blog.acme.com."}
+    - {name: key_id, label: Key ID, required: true, description: "Settings › Integrations › Add custom integration › Admin API key, the part before the colon."}
+    - {name: secret, label: Secret, secret: true, required: true, description: The part after the colon.}
+  auth:
+    type: jwt
+    algorithm: HS256
+    key: "{{credential.secret}}"
+    key_encoding: hex
+    header:
+      kid: "{{credential.key_id}}"
+    claims:
+      aud: /admin/
+    apply:
+      type: header
+      name: Authorization
+      value: "Ghost {{auth.token}}"
+errors:
+  message_path: errors.0.message
+triggers:
+  - name: Site Event
+    description: Starts the flow when a post is published, a member signs up and more, by the event you pick.
+    fields:
+      - {name: event, label: Event, type: select, required: true, default: post.published, options: [{label: Post published, value: post.published}, {label: Post added, value: post.added}, {label: Post updated, value: post.edited}, {label: Post deleted, value: post.deleted}, {label: Page published, value: page.published}, {label: Member added, value: member.added}, {label: Member updated, value: member.edited}, {label: Member deleted, value: member.deleted}, {label: Tag added, value: tag.added}]}
+    webhook:
+      register:
+        request: {method: POST, path: webhooks/, body: {webhooks: [{event: "{{fields.event}}", target_url: "{{webhook.url}}", name: Heddle}]}}
+        id_path: webhooks.0.id
+      unregister:
+        request: {method: DELETE, path: "webhooks/{{webhook.id}}/"}
+actions:
+  - name: Create Post
+    resource: Post
+    description: Writes a post from HTML, as a draft or published.
+    fields:
+      - {name: title, label: Title, required: true}
+      - {name: html, label: Content, type: textarea, default: "{{result}}", description: HTML.}
+      - {name: status, label: Status, type: select, default: draft, options: [{label: Draft, value: draft}, {label: Published, value: published}, {label: Scheduled, value: scheduled}]}
+      - {name: published_at, label: Publish at, type: datetime}
+      - {name: tags, label: Tags, description: Names with commas.}
+      - {name: excerpt, label: Excerpt, type: textarea}
+      - {name: feature_image, label: Feature image URL}
+      - {name: visibility, label: Who can read, type: select, options: [{label: Everyone, value: public}, {label: Members, value: members}, {label: Paid members, value: paid}]}
+    request:
+      method: POST
+      path: posts/
+      query: {source: html}
+      body: {posts: [{title: "{{fields.title}}", html: "{{fields.html}}", status: "{{fields.status}}", published_at: "{{fields.published_at}}", tags: {_each: "{{fields.tags}}", _value: "{{item}}"}, custom_excerpt: "{{fields.excerpt}}", feature_image: "{{fields.feature_image}}", visibility: "{{fields.visibility}}"}]}
+  - name: Get Post
+    resource: Post
+    description: Reads a post by ID or slug.
+    fields:
+      - {name: id, label: Post ID or slug, required: true}
+      - {name: by, label: By, type: select, default: id, options: [{label: ID, value: id}, {label: Slug, value: slug}]}
+    request: {method: GET, path: "posts/{{fields.by}}/{{fields.id}}/", query: {formats: "html", include: "tags,authors"}}
+  - name: List Posts
+    resource: Post
+    description: Lists posts, with a filter if you want.
+    fields:
+      - {name: filter, label: Filter, description: "Like status:published+tag:news."}
+      - {name: limit, label: Limit, type: number, default: 15}
+      - {name: order, label: Order, default: published_at desc}
+    request: {method: GET, path: posts/, query: {filter: "{{fields.filter}}", limit: "{{fields.limit}}", order: "{{fields.order}}", include: "tags,authors"}}
+  - name: Update Post
+    resource: Post
+    description: Changes a post. Needs its updated_at, to avoid overwriting newer edits.
+    fields:
+      - {name: id, label: Post ID, required: true}
+      - {name: updated_at, label: Updated at, required: true, default: "{{result.posts.0.updated_at}}"}
+      - {name: title, label: Title}
+      - {name: html, label: Content, type: textarea}
+      - {name: status, label: Status, type: select, options: [{label: Draft, value: draft}, {label: Published, value: published}]}
+      - {name: tags, label: Tags, description: Names with commas.}
+    request:
+      method: PUT
+      path: "posts/{{fields.id}}/"
+      query: {source: html}
+      body: {posts: [{updated_at: "{{fields.updated_at}}", title: "{{fields.title}}", html: "{{fields.html}}", status: "{{fields.status}}", tags: {_each: "{{fields.tags}}", _value: "{{item}}"}}]}
+  - name: Delete Post
+    resource: Post
+    description: Deletes a post.
+    fields:
+      - {name: id, label: Post ID, required: true}
+    request: {method: DELETE, path: "posts/{{fields.id}}/"}
+  - name: Create Page
+    resource: Page
+    description: Writes a page from HTML.
+    fields:
+      - {name: title, label: Title, required: true}
+      - {name: html, label: Content, type: textarea, default: "{{result}}"}
+      - {name: status, label: Status, type: select, default: draft, options: [{label: Draft, value: draft}, {label: Published, value: published}]}
+    request: {method: POST, path: pages/, query: {source: html}, body: {pages: [{title: "{{fields.title}}", html: "{{fields.html}}", status: "{{fields.status}}"}]}}
+  - name: List Pages
+    resource: Page
+    description: Lists pages.
+    fields:
+      - {name: limit, label: Limit, type: number, default: 15}
+    request: {method: GET, path: pages/, query: {limit: "{{fields.limit}}"}}
+  - name: List Tags
+    resource: Tag
+    description: Lists tags.
+    request: {method: GET, path: tags/, query: {limit: all}}
+  - name: Create Tag
+    resource: Tag
+    description: Creates a tag.
+    fields:
+      - {name: name, label: Name, required: true}
+      - {name: description, label: Description}
+    request: {method: POST, path: tags/, body: {tags: [{name: "{{fields.name}}", description: "{{fields.description}}"}]}}
+  - name: Create Member
+    resource: Member
+    description: Adds a member, subscribed to newsletters if you want.
+    fields:
+      - {name: email, label: Email, required: true}
+      - {name: name, label: Name}
+      - {name: labels, label: Labels, description: With commas.}
+      - {name: note, label: Note}
+      - {name: send_email, label: Send welcome email, type: boolean}
+    request:
+      method: POST
+      path: members/
+      query: {send_email: "{{fields.send_email}}"}
+      body: {members: [{email: "{{fields.email}}", name: "{{fields.name}}", labels: {_each: "{{fields.labels}}", _value: "{{item}}"}, note: "{{fields.note}}"}]}
+  - name: Get Member
+    resource: Member
+    description: Finds a member by email.
+    fields:
+      - {name: email, label: Email, required: true}
+    request: {method: GET, path: members/, query: {filter: "email:'{{fields.email}}'"}}
+  - name: List Members
+    resource: Member
+    description: Lists members, with a filter if you want.
+    fields:
+      - {name: filter, label: Filter, description: "Like status:paid or label:vip."}
+      - {name: limit, label: Limit, type: number, default: 15}
+    request: {method: GET, path: members/, query: {filter: "{{fields.filter}}", limit: "{{fields.limit}}"}}
+  - name: Update Member
+    resource: Member
+    description: Changes a member.
+    fields:
+      - {name: id, label: Member ID, required: true}
+      - {name: name, label: Name}
+      - {name: labels, label: Labels, description: With commas.}
+      - {name: note, label: Note}
+    request: {method: PUT, path: "members/{{fields.id}}/", body: {members: [{name: "{{fields.name}}", labels: {_each: "{{fields.labels}}", _value: "{{item}}"}, note: "{{fields.note}}"}]}}
+  - name: Delete Member
+    resource: Member
+    description: Deletes a member.
+    fields:
+      - {name: id, label: Member ID, required: true}
+    request: {method: DELETE, path: "members/{{fields.id}}/"}
+
+i18n:
+  pt-BR:
+    description: "Crie, atualize, publique e exclua posts e páginas, gerencie tags e membros e reaja a novos posts e membros no Ghost."
+    triggers:
+      Site Event: {name: "Evento do site", description: "Inicia o fluxo quando um post é publicado, um membro se cadastra e mais, pelo evento escolhido.", fields: {event: "Evento"}}
+    actions:
+      Create Post: {name: "Criar post", description: "Escreve um post a partir de HTML, como rascunho ou publicado.", fields: {title: "Título", html: "Conteúdo", status: "Status", published_at: "Publicar em", tags: "Tags", excerpt: "Resumo", feature_image: "URL da imagem de destaque", visibility: "Quem pode ler"}}
+      Get Post: {name: "Ler post", description: "Lê um post por ID ou slug.", fields: {id: "ID", by: "Por"}}
+      List Posts: {name: "Listar posts", description: "Lista posts, com filtro se quiser.", fields: {filter: "Filtro", limit: "Limite", order: "Ordem"}}
+      Update Post: {name: "Atualizar post", description: "Muda um post. Precisa do updated_at, para não sobrescrever edições mais novas.", fields: {id: "ID", updated_at: "Atualizado em", title: "Título", html: "Conteúdo", status: "Status", tags: "Tags"}}
+      Delete Post: {name: "Excluir post", description: "Exclui um post.", fields: {id: "ID"}}
+      Create Page: {name: "Criar página", description: "Escreve uma página a partir de HTML.", fields: {title: "Título", html: "Conteúdo", status: "Status"}}
+      List Pages: {name: "Listar páginas", description: "Lista páginas.", fields: {limit: "Limite"}}
+      List Tags: {name: "Listar tags", description: "Lista tags."}
+      Create Tag: {name: "Criar tag", description: "Cria uma tag.", fields: {name: "Nome", description: "Descrição"}}
+      Create Member: {name: "Criar membro", description: "Adiciona um membro.", fields: {email: "Email", name: "Nome", labels: "Rótulos", note: "Nota", send_email: "Enviar email de boas-vindas"}}
+      Get Member: {name: "Achar membro", description: "Acha um membro pelo email.", fields: {email: "Email"}}
+      List Members: {name: "Listar membros", description: "Lista membros, com filtro se quiser.", fields: {filter: "Filtro", limit: "Limite"}}
+      Update Member: {name: "Atualizar membro", description: "Muda um membro.", fields: {id: "ID", name: "Nome", labels: "Rótulos", note: "Nota"}}
+      Delete Member: {name: "Excluir membro", description: "Exclui um membro.", fields: {id: "ID"}}
