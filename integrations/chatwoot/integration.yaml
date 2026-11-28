@@ -1,0 +1,179 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/heddlehq/Bobbin/main/priv/integration.schema.json
+#
+# Chatwoot Application API of any instance, with a user's access token in
+# api_access_token, on one account. The trigger adds an account webhook.
+id: chatwoot
+name: Chatwoot
+version: 1.0.0
+homepage: https://developers.chatwoot.com/api-reference
+description: Reply to and manage conversations, contacts, labels and teams, and react to new conversations and messages on Chatwoot.
+icon: hero-chat-bubble-left-right
+logo: |-
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><rect width="24" height="24" rx="5" fill="#FFFFFF"/><svg x="3.00" y="3.00" width="18.00" height="18.00" viewBox="0 0 24 24"><path d="M0 12c0 6.629 5.371 12 12 12s12-5.371 12-12S18.629 0 12 0 0 5.371 0 12m17.008 5.29H11.44a5.57 5.57 0 0 1-5.562-5.567A5.57 5.57 0 0 1 11.44 6.16a5.57 5.57 0 0 1 5.567 5.563Z"/></svg></svg>
+category: support
+base_url: "{{credential.url}}/api/v1/accounts/{{credential.account_id}}/"
+credential:
+  label: Chatwoot
+  fields:
+    - {name: url, label: URL, required: true, default: "https://app.chatwoot.com", description: Your Chatwoot.}
+    - {name: account_id, label: Account ID, required: true, description: "The number in the URL after /accounts/."}
+    - {name: token, label: Access token, secret: true, required: true, description: Profile settings › Access token.}
+  auth:
+    type: header
+    name: api_access_token
+    value: "{{credential.token}}"
+errors:
+  message_path: message
+triggers:
+  - name: Event
+    description: Starts the flow when a conversation is created, changes status or gets a message, by the events you pick.
+    fields:
+      - {name: subscriptions, label: Events, required: true, default: "conversation_created,message_created", description: "With commas: conversation_created, conversation_status_changed, conversation_updated, message_created, message_updated, contact_created, contact_updated, webwidget_triggered."}
+    webhook:
+      register:
+        request: {method: POST, path: webhooks, body: {webhook: {url: "{{webhook.url}}", subscriptions: {_each: "{{fields.subscriptions}}", _value: "{{item}}"}}}}
+        id_path: payload.webhook.id
+      unregister:
+        request: {method: DELETE, path: "webhooks/{{webhook.id}}"}
+actions:
+  - name: Send Message
+    resource: Conversation
+    description: Replies in a conversation, or adds a private note.
+    fields:
+      - {name: conversation_id, label: Conversation ID, required: true}
+      - {name: content, label: Message, type: textarea, required: true, default: "{{result}}"}
+      - {name: private, label: Private note, type: boolean}
+    request: {method: POST, path: "conversations/{{fields.conversation_id}}/messages", body: {content: "{{fields.content}}", message_type: outgoing, private: "{{fields.private}}"}}
+  - name: List Messages
+    resource: Conversation
+    description: Lists the messages of a conversation.
+    fields:
+      - {name: conversation_id, label: Conversation ID, required: true}
+    request: {method: GET, path: "conversations/{{fields.conversation_id}}/messages"}
+    output: {path: payload}
+  - name: Get Conversation
+    resource: Conversation
+    description: Reads a conversation.
+    fields:
+      - {name: conversation_id, label: Conversation ID, required: true}
+    request: {method: GET, path: "conversations/{{fields.conversation_id}}"}
+  - name: List Conversations
+    resource: Conversation
+    description: Lists conversations by status, inbox or assignee.
+    fields:
+      - {name: status, label: Status, type: select, default: open, options: [{label: Open, value: open}, {label: Resolved, value: resolved}, {label: Pending, value: pending}, {label: Snoozed, value: snoozed}, {label: All, value: all}]}
+      - {name: assignee_type, label: Assigned, type: select, default: all, options: [{label: All, value: all}, {label: Mine, value: me}, {label: Unassigned, value: unassigned}, {label: Assigned, value: assigned}]}
+      - {name: inbox_id, label: Inbox ID}
+      - {name: q, label: Search}
+      - {name: page, label: Page, type: number, default: 1}
+    request: {method: GET, path: conversations, query: {status: "{{fields.status}}", assignee_type: "{{fields.assignee_type}}", inbox_id: "{{fields.inbox_id}}", q: "{{fields.q}}", page: "{{fields.page}}"}}
+    output: {path: data.payload}
+  - name: Create Conversation
+    resource: Conversation
+    description: Opens a conversation with a contact in an inbox, with a first message.
+    fields:
+      - {name: inbox_id, label: Inbox, type: select, required: true, options_from: {request: {method: GET, path: inboxes}, path: payload, label: name, value: id}}
+      - {name: contact_id, label: Contact ID, required: true}
+      - {name: source_id, label: Source ID, description: "The contact's ID in the inbox, like an email."}
+      - {name: message, label: Message, type: textarea}
+    request: {method: POST, path: conversations, body: {inbox_id: "{{fields.inbox_id}}", contact_id: "{{fields.contact_id}}", source_id: "{{fields.source_id}}", message: {_if: "{{fields.message}}", content: "{{fields.message}}"}}}
+  - name: Change Status
+    resource: Conversation
+    description: Opens, resolves, puts on hold or snoozes a conversation.
+    fields:
+      - {name: conversation_id, label: Conversation ID, required: true}
+      - {name: status, label: Status, type: select, required: true, default: resolved, options: [{label: Open, value: open}, {label: Resolved, value: resolved}, {label: Pending, value: pending}, {label: Snoozed, value: snoozed}]}
+    request: {method: POST, path: "conversations/{{fields.conversation_id}}/toggle_status", body: {status: "{{fields.status}}"}}
+  - name: Assign Conversation
+    resource: Conversation
+    description: Assigns a conversation to an agent or a team.
+    fields:
+      - {name: conversation_id, label: Conversation ID, required: true}
+      - {name: assignee_id, label: Agent ID}
+      - {name: team_id, label: Team ID}
+    request: {method: POST, path: "conversations/{{fields.conversation_id}}/assignments", body: {assignee_id: "{{fields.assignee_id}}", team_id: "{{fields.team_id}}"}}
+  - name: Add Labels
+    resource: Conversation
+    description: Sets the labels of a conversation.
+    fields:
+      - {name: conversation_id, label: Conversation ID, required: true}
+      - {name: labels, label: Labels, required: true, description: With commas.}
+    request: {method: POST, path: "conversations/{{fields.conversation_id}}/labels", body: {labels: {_each: "{{fields.labels}}", _value: "{{item}}"}}}
+  - name: Create Contact
+    resource: Contact
+    description: Adds a contact to an inbox.
+    fields:
+      - {name: inbox_id, label: Inbox, type: select, required: true, options_from: {request: {method: GET, path: inboxes}, path: payload, label: name, value: id}}
+      - {name: name, label: Name}
+      - {name: email, label: Email}
+      - {name: phone_number, label: Phone, description: "With country code, like +5511999999999."}
+      - {name: identifier, label: Your ID}
+      - {name: custom_attributes, label: Custom attributes, type: json}
+    request: {method: POST, path: contacts, body: {inbox_id: "{{fields.inbox_id}}", name: "{{fields.name}}", email: "{{fields.email}}", phone_number: "{{fields.phone_number}}", identifier: "{{fields.identifier}}", custom_attributes: "{{fields.custom_attributes}}"}}
+    output: {path: payload}
+  - name: Get Contact
+    resource: Contact
+    description: Reads a contact.
+    fields:
+      - {name: id, label: Contact ID, required: true}
+    request: {method: GET, path: "contacts/{{fields.id}}"}
+    output: {path: payload}
+  - name: Search Contacts
+    resource: Contact
+    description: Finds contacts by name, email, phone or ID.
+    fields:
+      - {name: q, label: Search, required: true}
+    request: {method: GET, path: contacts/search, query: {q: "{{fields.q}}"}}
+    output: {path: payload}
+  - name: Update Contact
+    resource: Contact
+    description: Changes a contact.
+    fields:
+      - {name: id, label: Contact ID, required: true}
+      - {name: name, label: Name}
+      - {name: email, label: Email}
+      - {name: phone_number, label: Phone}
+      - {name: custom_attributes, label: Custom attributes, type: json}
+    request: {method: PUT, path: "contacts/{{fields.id}}", body: {name: "{{fields.name}}", email: "{{fields.email}}", phone_number: "{{fields.phone_number}}", custom_attributes: "{{fields.custom_attributes}}"}}
+  - name: Delete Contact
+    resource: Contact
+    description: Deletes a contact.
+    fields:
+      - {name: id, label: Contact ID, required: true}
+    request: {method: DELETE, path: "contacts/{{fields.id}}"}
+  - name: List Inboxes
+    resource: Account
+    description: Lists the inboxes of the account.
+    request: {method: GET, path: inboxes}
+    output: {path: payload}
+  - name: List Agents
+    resource: Account
+    description: Lists the agents of the account.
+    request: {method: GET, path: agents}
+  - name: List Teams
+    resource: Account
+    description: Lists the teams of the account.
+    request: {method: GET, path: teams}
+
+i18n:
+  pt-BR:
+    description: "Responda e gerencie conversas, contatos, etiquetas e times, e reaja a novas conversas e mensagens no Chatwoot."
+    triggers:
+      Event: {name: "Evento", description: "Inicia o fluxo com eventos da conta, como nova conversa ou nova mensagem.", fields: {subscriptions: "Eventos"}}
+    actions:
+      Send Message: {name: "Enviar mensagem", description: "Responde numa conversa, ou adiciona uma nota privada.", fields: {conversation_id: "ID da conversa", content: "Mensagem", private: "Nota privada"}}
+      List Messages: {name: "Listar mensagens", description: "Lista as mensagens de uma conversa.", fields: {conversation_id: "ID da conversa"}}
+      Get Conversation: {name: "Ler conversa", description: "Lê uma conversa.", fields: {conversation_id: "ID da conversa"}}
+      List Conversations: {name: "Listar conversas", description: "Lista conversas por status, caixa de entrada ou responsável.", fields: {status: "Status", assignee_type: "Atribuir a", inbox_id: "Caixa de entrada", q: "Busca", page: "Página"}}
+      Create Conversation: {name: "Criar conversa", description: "Abre uma conversa com um contato numa caixa de entrada, com uma primeira mensagem.", fields: {inbox_id: "Caixa de entrada", contact_id: "ID do contato", source_id: "ID de origem", message: "Mensagem"}}
+      Change Status: {name: "Mudar status", description: "Abre, resolve, deixa pendente ou adia uma conversa.", fields: {conversation_id: "ID da conversa", status: "Status"}}
+      Assign Conversation: {name: "Atribuir conversa", description: "Atribui uma conversa a um agente ou time.", fields: {conversation_id: "ID da conversa", assignee_id: "ID do agente", team_id: "ID do time"}}
+      Add Labels: {name: "Definir etiquetas", description: "Define as etiquetas de uma conversa.", fields: {conversation_id: "ID da conversa", labels: "Etiquetas"}}
+      Create Contact: {name: "Criar contato", description: "Adiciona um contato a uma caixa de entrada.", fields: {inbox_id: "Caixa de entrada", name: "Nome", email: "Email", phone_number: "Telefone", identifier: "Seu ID", custom_attributes: "Atributos personalizados"}}
+      Get Contact: {name: "Ler contato", description: "Lê um contato.", fields: {id: "ID do contato"}}
+      Search Contacts: {name: "Buscar contatos", description: "Encontra contatos por nome, email, telefone ou ID.", fields: {q: "Busca"}}
+      Update Contact: {name: "Atualizar contato", description: "Altera um contato.", fields: {id: "ID do contato", name: "Nome", email: "Email", phone_number: "Telefone", custom_attributes: "Atributos personalizados"}}
+      Delete Contact: {name: "Excluir contato", description: "Exclui um contato.", fields: {id: "ID do contato"}}
+      List Inboxes: {name: "Listar caixas de entrada", description: "Lista as caixas de entrada da conta."}
+      List Agents: {name: "Listar agentes", description: "Lista os agentes da conta."}
+      List Teams: {name: "Listar times", description: "Lista os times da conta."}
