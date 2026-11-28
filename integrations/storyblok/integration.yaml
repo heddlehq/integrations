@@ -1,0 +1,144 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/heddlehq/Bobbin/main/priv/integration.schema.json
+#
+# Storyblok Management API with a personal access token in Authorization, in the EU,
+# US, Canada, Australia or China region. Stories hold their content as a JSON tree of
+# components.
+id: storyblok
+name: Storyblok
+version: 1.0.0
+homepage: https://www.storyblok.com/docs/api/management
+description: Create, change, publish, unpublish and delete stories, read assets and components, and react to story events on Storyblok.
+icon: hero-document-text
+logo: |-
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><rect width="24" height="24" rx="5" fill="#FFFFFF"/><svg x="3.00" y="3.00" width="18.00" height="18.00" viewBox="0 0 24 24"><path d="M13.953 11.462H9.088v2.34h4.748c.281 0 .538-.118.749-.305.187-.187.304-.468.304-.819a1.404 1.404 0 0 0-.257-.842c-.188-.234-.398-.374-.679-.374zm.164-2.83c.21-.14.304-.445.304-.843 0-.35-.094-.608-.257-.771a.935.935 0 0 0-.608-.234H9.088v2.105h4.374c.234 0 .468-.117.655-.257zM21.251 0H2.89c-.585 0-1.053.468-1.053 1.03v18.385c0 .562.468.912 1.03.912H5.58V24l3.368-3.65h12.304c.562 0 .913-.35.913-.935V1.053c0-.562-.351-1.03-.936-1.03zm-3.087 14.9a2.827 2.827 0 0 1-1.006 1.03c-.445.28-.936.538-1.497.655-.562.14-1.17.257-1.801.257H5.579v-13.1h9.403c.468 0 .866.094 1.24.305.351.187.679.444.936.748.524.64.806 1.443.795 2.27 0 .608-.164 1.192-.468 1.754a2.924 2.924 0 0 1-1.403 1.263c.748.21 1.333.585 1.778 1.123.42.561.631 1.286.631 2.199 0 .584-.117 1.076-.35 1.497z"/></svg></svg>
+category: cms
+base_url: "https://{{credential.host}}/v1/spaces/{{credential.space_id}}/"
+credential:
+  label: Storyblok
+  fields:
+    - {name: token, label: Personal access token, secret: true, required: true, description: My account › Personal access tokens.}
+    - {name: space_id, label: Space ID, required: true}
+    - {name: host, label: Region, type: select, required: true, default: mapi.storyblok.com, options: [{label: EU, value: mapi.storyblok.com}, {label: US, value: api-us.storyblok.com}, {label: Canada, value: api-ca.storyblok.com}, {label: Australia, value: api-ap.storyblok.com}, {label: China, value: app.storyblokchina.cn}]}
+  auth:
+    type: header
+    name: Authorization
+    value: "{{credential.token}}"
+errors:
+  message_path: error
+triggers:
+  - name: Story Event
+    description: Starts the flow when a story is published, unpublished, deleted or moved, by the events you pick.
+    fields:
+      - {name: actions, label: Events, required: true, default: "story.published,story.unpublished,story.deleted", description: "With commas, like story.published,story.moved,asset.created,datasource.entries_updated."}
+    webhook:
+      register:
+        request: {method: POST, path: webhook_endpoints, body: {webhook_endpoint: {name: Heddle, endpoint: "{{webhook.url}}", actions: {_each: "{{fields.actions}}", _value: "{{item}}"}, secret: "{{webhook.secret}}"}}}
+        id_path: webhook_endpoint.id
+      unregister:
+        request: {method: DELETE, path: "webhook_endpoints/{{webhook.id}}"}
+      signature:
+        header: webhook-signature
+        secret: "{{webhook.secret}}"
+        algorithm: sha1
+actions:
+  - name: List Stories
+    resource: Story
+    description: Lists stories, by folder, text or component.
+    fields:
+      - {name: starts_with, label: Folder, description: "Path, like blog/."}
+      - {name: text_search, label: Search}
+      - {name: contain_component, label: With component}
+      - {name: per_page, label: Per page, type: number, default: 25}
+    request: {method: GET, path: stories, query: {starts_with: "{{fields.starts_with}}", text_search: "{{fields.text_search}}", contain_component: "{{fields.contain_component}}", per_page: "{{fields.per_page}}"}}
+    output: {path: stories}
+  - name: Get Story
+    resource: Story
+    description: Reads a story with its content.
+    fields:
+      - {name: id, label: Story ID, required: true}
+    request: {method: GET, path: "stories/{{fields.id}}"}
+    output: {path: story}
+  - name: Create Story
+    resource: Story
+    description: Makes a story, published or as a draft.
+    fields:
+      - {name: name, label: Name, required: true}
+      - {name: slug, label: Slug, required: true}
+      - {name: content, label: Content, type: json, required: true, default: '{"component": "page", "body": []}'}
+      - {name: parent_id, label: Folder ID, type: number}
+      - {name: publish, label: Publish, type: boolean}
+    request: {method: POST, path: stories, body: {story: {name: "{{fields.name}}", slug: "{{fields.slug}}", content: "{{fields.content}}", parent_id: "{{fields.parent_id}}"}, publish: "{{fields.publish}}"}}
+    output: {path: story}
+  - name: Update Story
+    resource: Story
+    description: Changes a story's name, slug or content.
+    fields:
+      - {name: id, label: Story ID, required: true}
+      - {name: name, label: Name}
+      - {name: slug, label: Slug}
+      - {name: content, label: Content, type: json}
+      - {name: publish, label: Publish, type: boolean}
+    request: {method: PUT, path: "stories/{{fields.id}}", body: {story: {name: "{{fields.name}}", slug: "{{fields.slug}}", content: "{{fields.content}}"}, publish: "{{fields.publish}}"}}
+    output: {path: story}
+  - name: Publish Story
+    resource: Story
+    description: Publishes a story.
+    fields:
+      - {name: id, label: Story ID, required: true}
+    request: {method: GET, path: "stories/{{fields.id}}/publish"}
+  - name: Unpublish Story
+    resource: Story
+    description: Takes a story offline.
+    fields:
+      - {name: id, label: Story ID, required: true}
+    request: {method: GET, path: "stories/{{fields.id}}/unpublish"}
+  - name: Delete Story
+    resource: Story
+    description: Deletes a story.
+    fields:
+      - {name: id, label: Story ID, required: true}
+    request: {method: DELETE, path: "stories/{{fields.id}}"}
+  - name: List Assets
+    resource: Asset
+    description: Lists assets, by name.
+    fields:
+      - {name: search, label: Search}
+      - {name: per_page, label: Per page, type: number, default: 25}
+    request: {method: GET, path: assets, query: {search: "{{fields.search}}", per_page: "{{fields.per_page}}"}}
+    output: {path: assets}
+  - name: Delete Asset
+    resource: Asset
+    description: Deletes an asset.
+    fields:
+      - {name: id, label: Asset ID, required: true}
+    request: {method: DELETE, path: "assets/{{fields.id}}"}
+  - name: List Components
+    resource: Component
+    description: Lists the components of the space, with their schemas.
+    request: {method: GET, path: components}
+    output: {path: components}
+  - name: List Datasource Entries
+    resource: Datasource
+    description: Lists the entries of a datasource.
+    fields:
+      - {name: datasource_id, label: Datasource ID, required: true}
+    request: {method: GET, path: datasource_entries, query: {datasource_id: "{{fields.datasource_id}}"}}
+    output: {path: datasource_entries}
+
+i18n:
+  pt-BR:
+    description: "Crie, altere, publique, despublique e exclua stories, leia assets e componentes e reaja a eventos de stories no Storyblok."
+    triggers:
+      Story Event: {name: "Evento de story", description: "Inicia o fluxo quando uma story é publicada, despublicada, excluída ou movida, pelos eventos que você escolher.", fields: {actions: "Eventos"}}
+    actions:
+      List Stories: {name: "Listar stories", description: "Lista stories, por pasta, texto ou componente.", fields: {starts_with: "Pasta", text_search: "Busca", contain_component: "Com componente", per_page: "Por página"}}
+      Get Story: {name: "Ler story", description: "Lê uma story com o conteúdo.", fields: {id: "ID da story"}}
+      Create Story: {name: "Criar story", description: "Cria uma story, publicada ou em rascunho.", fields: {name: "Nome", slug: "Slug", content: "Conteúdo", parent_id: "ID da pasta", publish: "Publicar"}}
+      Update Story: {name: "Alterar story", description: "Muda o nome, o slug ou o conteúdo de uma story.", fields: {id: "ID da story", name: "Nome", slug: "Slug", content: "Conteúdo", publish: "Publicar"}}
+      Publish Story: {name: "Publicar story", description: "Publica uma story.", fields: {id: "ID da story"}}
+      Unpublish Story: {name: "Despublicar story", description: "Tira uma story do ar.", fields: {id: "ID da story"}}
+      Delete Story: {name: "Excluir story", description: "Exclui uma story.", fields: {id: "ID da story"}}
+      List Assets: {name: "Listar assets", description: "Lista os assets, por nome.", fields: {search: "Busca", per_page: "Por página"}}
+      Delete Asset: {name: "Excluir asset", description: "Exclui um asset.", fields: {id: "ID do asset"}}
+      List Components: {name: "Listar componentes", description: "Lista os componentes do espaço, com os schemas."}
+      List Datasource Entries: {name: "Listar entradas da fonte de dados", description: "Lista as entradas de uma fonte de dados.", fields: {datasource_id: "ID da fonte de dados"}}

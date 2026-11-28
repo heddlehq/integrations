@@ -1,0 +1,153 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/heddlehq/Bobbin/main/priv/integration.schema.json
+#
+# Directus REST API of your own instance with a bearer static token. Items live in
+# collections; filters and fields follow Directus's query syntax.
+id: directus
+name: Directus
+version: 1.0.0
+homepage: https://docs.directus.io/reference/introduction.html
+description: Create, read, change and delete items of any collection, import files, list users and collections, and react to new items on Directus.
+icon: hero-circle-stack
+logo: |-
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><rect width="24" height="24" rx="5" fill="#FFFFFF"/><svg x="3.00" y="3.00" width="18.00" height="18.00" viewBox="0 0 24 24"><path d="M19.187 13.909a1.74 1.74 0 0 1-.286-.092.657.657 0 0 1-.203-.139c.056-.488 0-.912.047-1.392.184-1.862 1.355-1.272 2.406-1.577.655-.184 1.31-.562 1.475-1.336a13.528 13.528 0 0 0-2.397-2.204c-2.85-2.028-6.574-2.84-9.958-2.277a5.113 5.113 0 0 0 2.238 2.074s-.917 0-1.703-.587c-.23.092-.692.274-.913.384a5.094 5.094 0 0 0 6.63.37c-.01.017-.185.285-.397 1.4-.47 2.38-1.826 2.195-3.504 1.596-3.485-1.264-5.403-.093-7.145-2.49-.507.286-.82.82-.82 1.402 0 .599.331 1.106.81 1.383.262-.348.38-.446.836-.446-.706.4-.79.75-1.094 1.718-.368 1.171-.212 2.37-1.936 2.683-.913.046-.894.664-1.226 1.586-.415 1.199-.968 1.678-2.047 2.812.443.535.904.6 1.374.406.968-.406 1.715-1.66 2.415-2.471.784-.904 2.665-.517 4.085-1.402.977-.599 1.457-1.41.811-2.784a2.72 2.72 0 0 1 .701 1.66c1.641-.213 3.836 1.788 5.836 2.12a3.574 3.574 0 0 1-.488-.82c-.23-.554-.304-1.06-.258-1.503.184 1.097 1.29 2.507 3.07 2.637.452.036.95-.019 1.466-.176.618-.184 1.19-.424 1.872-.295.507.093.977.35 1.272.784.443.645 1.41.784 1.844-.009-.977-2.554-3.67-2.72-4.813-3.015z"/></svg></svg>
+category: cms
+base_url: "{{credential.url}}/"
+credential:
+  label: Directus
+  fields:
+    - {name: url, label: URL, required: true, description: "Your Directus, like https://cms.example.com."}
+    - {name: token, label: Static token, secret: true, required: true, description: "User directory › a user › Token."}
+  auth:
+    type: bearer
+    token: "{{credential.token}}"
+errors:
+  message_path: errors.0.message
+triggers:
+  - name: New Item
+    description: Starts the flow on new items of a collection, checking every 5 minutes.
+    fields:
+      - {name: collection, label: Collection, required: true}
+    request: {method: GET, path: "items/{{fields.collection}}", query: {sort: -id, limit: 50}}
+    output: {path: data}
+    poll: {every: 5, id: id}
+actions:
+  - name: Create Item
+    resource: Item
+    description: Adds an item to a collection.
+    fields:
+      - {name: collection, label: Collection, required: true}
+      - {name: data, label: Data, type: json, required: true, default: '{"title": "Hello"}'}
+    request: {method: POST, path: "items/{{fields.collection}}", body: "{{fields.data}}"}
+    output: {path: data}
+  - name: Get Item
+    resource: Item
+    description: Reads an item.
+    fields:
+      - {name: collection, label: Collection, required: true}
+      - {name: id, label: Item ID, required: true}
+      - {name: fields, label: Fields, default: "*", description: "Like *,author.name."}
+    request: {method: GET, path: "items/{{fields.collection}}/{{fields.id}}", query: {fields: "{{fields.fields}}"}}
+    output: {path: data}
+  - name: List Items
+    resource: Item
+    description: Lists the items of a collection, with a filter, search and sort.
+    fields:
+      - {name: collection, label: Collection, required: true}
+      - {name: filter, label: Filter, type: json, description: 'Like {"status": {"_eq": "published"}}.'}
+      - {name: search, label: Search}
+      - {name: sort, label: Sort, description: "Like -date_created."}
+      - {name: fields, label: Fields, default: "*"}
+      - {name: limit, label: Limit, type: number, default: 100}
+    request: {method: GET, path: "items/{{fields.collection}}", query: {filter: "{{fields.filter}}", search: "{{fields.search}}", sort: "{{fields.sort}}", fields: "{{fields.fields}}", limit: "{{fields.limit}}"}}
+    output: {path: data}
+  - name: Update Item
+    resource: Item
+    description: Changes an item.
+    fields:
+      - {name: collection, label: Collection, required: true}
+      - {name: id, label: Item ID, required: true}
+      - {name: data, label: Data, type: json, required: true}
+    request: {method: PATCH, path: "items/{{fields.collection}}/{{fields.id}}", body: "{{fields.data}}"}
+    output: {path: data}
+  - name: Delete Item
+    resource: Item
+    description: Deletes an item.
+    fields:
+      - {name: collection, label: Collection, required: true}
+      - {name: id, label: Item ID, required: true}
+    request: {method: DELETE, path: "items/{{fields.collection}}/{{fields.id}}"}
+  - name: Import File
+    resource: File
+    description: Imports a file from a URL into the file library.
+    fields:
+      - {name: url, label: URL, required: true}
+      - {name: title, label: Title}
+      - {name: folder, label: Folder ID}
+    request: {method: POST, path: files/import, body: {url: "{{fields.url}}", data: {title: "{{fields.title}}", folder: "{{fields.folder}}"}}}
+    output: {path: data}
+  - name: Upload File
+    resource: File
+    description: Uploads a file into the file library.
+    fields:
+      - {name: file, label: File, type: file, required: true, default: "{{result}}"}
+      - {name: title, label: Title}
+    request: {method: POST, path: files, body_type: multipart, body: {title: "{{fields.title}}", file: "{{fields.file}}"}}
+    output: {path: data}
+  - name: List Files
+    resource: File
+    description: Lists the files of the library.
+    fields:
+      - {name: search, label: Search}
+      - {name: limit, label: Limit, type: number, default: 100}
+    request: {method: GET, path: files, query: {search: "{{fields.search}}", limit: "{{fields.limit}}"}}
+    output: {path: data}
+  - name: Delete File
+    resource: File
+    description: Deletes a file.
+    fields:
+      - {name: id, label: File ID, required: true}
+    request: {method: DELETE, path: "files/{{fields.id}}"}
+  - name: List Collections
+    resource: Schema
+    description: Lists the collections.
+    request: {method: GET, path: collections}
+    output: {path: data}
+  - name: List Users
+    resource: User
+    description: Lists users.
+    fields:
+      - {name: search, label: Search}
+    request: {method: GET, path: users, query: {search: "{{fields.search}}"}}
+    output: {path: data}
+  - name: Get Current User
+    resource: User
+    description: Reads the user of the token.
+    request: {method: GET, path: users/me}
+    output: {path: data}
+  - name: Trigger Flow
+    resource: Flow
+    description: Runs a flow with a webhook trigger, sending it data.
+    fields:
+      - {name: flow_id, label: Flow ID, required: true}
+      - {name: data, label: Data, type: json}
+    request: {method: POST, path: "flows/trigger/{{fields.flow_id}}", body: "{{fields.data}}"}
+
+i18n:
+  pt-BR:
+    description: "Crie, leia, altere e exclua itens de qualquer coleção, importe arquivos, liste usuários e coleções e reaja a novos itens no Directus."
+    triggers:
+      New Item: {name: "Novo item", description: "Inicia o fluxo com novos itens de uma coleção, verificando a cada 5 minutos.", fields: {collection: "Coleção"}}
+    actions:
+      Create Item: {name: "Criar item", description: "Adiciona um item a uma coleção.", fields: {collection: "Coleção", data: "Dados"}}
+      Get Item: {name: "Ler item", description: "Lê um item.", fields: {collection: "Coleção", id: "ID do item", fields: "Campos"}}
+      List Items: {name: "Listar itens", description: "Lista os itens de uma coleção, com filtro, busca e ordem.", fields: {collection: "Coleção", filter: "Filtro", search: "Busca", sort: "Ordem", fields: "Campos", limit: "Limite"}}
+      Update Item: {name: "Alterar item", description: "Altera um item.", fields: {collection: "Coleção", id: "ID do item", data: "Dados"}}
+      Delete Item: {name: "Excluir item", description: "Exclui um item.", fields: {collection: "Coleção", id: "ID do item"}}
+      Import File: {name: "Importar arquivo", description: "Importa um arquivo de uma URL para a biblioteca.", fields: {url: "URL", title: "Título", folder: "ID da pasta"}}
+      Upload File: {name: "Enviar arquivo", description: "Envia um arquivo para a biblioteca.", fields: {file: "Arquivo", title: "Título"}}
+      List Files: {name: "Listar arquivos", description: "Lista os arquivos da biblioteca.", fields: {search: "Busca", limit: "Limite"}}
+      Delete File: {name: "Excluir arquivo", description: "Exclui um arquivo.", fields: {id: "ID do arquivo"}}
+      List Collections: {name: "Listar coleções", description: "Lista as coleções."}
+      List Users: {name: "Listar usuários", description: "Lista os usuários.", fields: {search: "Busca"}}
+      Get Current User: {name: "Ler usuário atual", description: "Lê o usuário do token."}
+      Trigger Flow: {name: "Disparar flow", description: "Roda um flow com gatilho de webhook, enviando dados.", fields: {flow_id: "ID do flow", data: "Dados"}}

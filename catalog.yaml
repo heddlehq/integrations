@@ -231,14 +231,14 @@ integrations:
   - {id: mercury, name: Mercury, category: banking, phase: 3, origin: extra, auth: bearer, kind: manifest, status: planned}
   - {id: revolut_business, name: Revolut Business, category: banking, phase: 3, origin: extra, auth: oauth2, kind: manifest, status: planned}
   - {id: cockpit, name: Cockpit CMS, category: cms, phase: 3, origin: n8n, auth: header, n8n: Cockpit, host: true, kind: manifest, status: planned}
-  - {id: contentful, name: Contentful, category: cms, phase: 3, origin: n8n, auth: bearer, n8n: Contentful, kind: manifest, status: planned}
-  - {id: directus, name: Directus, category: cms, phase: 3, origin: extra, auth: bearer, host: true, kind: manifest, status: planned}
+  - {id: contentful, name: Contentful, category: cms, phase: 3, origin: n8n, auth: bearer, n8n: Contentful, kind: manifest, status: draft}
+  - {id: directus, name: Directus, category: cms, phase: 3, origin: extra, auth: bearer, host: true, kind: manifest, status: draft}
   - {id: ghost, name: Ghost, category: cms, phase: 3, origin: n8n, auth: jwt, n8n: Ghost, host: true, kind: manifest, status: planned}
   - {id: hubspot_cms, name: HubSpot CMS, category: cms, phase: 3, origin: extra, auth: oauth2, kind: manifest, status: planned}
   - {id: hygraph, name: Hygraph, category: cms, phase: 3, origin: extra, auth: bearer, host: true, kind: manifest, status: planned}
   - {id: prismic, name: Prismic, category: cms, phase: 3, origin: extra, auth: bearer, kind: manifest, status: planned}
   - {id: sanity, name: Sanity, category: cms, phase: 3, origin: extra, auth: bearer, kind: manifest, status: planned}
-  - {id: storyblok, name: Storyblok, category: cms, phase: 3, origin: n8n, auth: header, n8n: Storyblok, kind: manifest, status: planned}
+  - {id: storyblok, name: Storyblok, category: cms, phase: 3, origin: n8n, auth: header, n8n: Storyblok, kind: manifest, status: draft}
   - {id: strapi, name: Strapi, category: cms, phase: 3, origin: n8n, auth: bearer, n8n: Strapi, host: true, kind: manifest, status: planned}
   - {id: wix, name: Wix, category: cms, phase: 3, origin: extra, auth: header, kind: manifest, status: planned}
   - {id: aircall, name: Aircall, category: communication, phase: 3, origin: extra, auth: basic, kind: manifest, status: planned}
