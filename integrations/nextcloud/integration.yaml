@@ -1,0 +1,135 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/heddlehq/Bobbin/main/priv/integration.schema.json
+#
+# Nextcloud OCS and WebDAV APIs with a user and app password: files, folders,
+# public links and users.
+id: nextcloud
+name: Nextcloud
+version: 1.0.0
+homepage: https://docs.nextcloud.com/server/latest/developer_manual/client_apis/
+description: Upload, download and delete files, create public share links, list shares, list, create, disable and delete users and add users to groups on Nextcloud.
+icon: hero-cloud
+logo: |-
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><rect width="24" height="24" rx="5" fill="#FFFFFF"/><svg x="3.00" y="3.00" width="18.00" height="18.00" viewBox="0 0 24 24" fill="#0082C9"><title>Nextcloud</title><path d="M12.018 6.537c-2.5 0-4.6 1.712-5.241 4.015-.56-1.232-1.793-2.105-3.225-2.105A3.569 3.569 0 0 0 0 12a3.569 3.569 0 0 0 3.552 3.553c1.432 0 2.664-.874 3.224-2.106.641 2.304 2.742 4.016 5.242 4.016 2.487 0 4.576-1.693 5.231-3.977.569 1.21 1.783 2.067 3.198 2.067A3.568 3.568 0 0 0 24 12a3.569 3.569 0 0 0-3.553-3.553c-1.416 0-2.63.858-3.199 2.067-.654-2.284-2.743-3.978-5.23-3.977zm0 2.085c1.878 0 3.378 1.5 3.378 3.378 0 1.878-1.5 3.378-3.378 3.378A3.362 3.362 0 0 1 8.641 12c0-1.878 1.5-3.378 3.377-3.378zm-8.466 1.91c.822 0 1.467.645 1.467 1.468s-.644 1.467-1.467 1.468A1.452 1.452 0 0 1 2.085 12c0-.823.644-1.467 1.467-1.467zm16.895 0c.823 0 1.468.645 1.468 1.468s-.645 1.468-1.468 1.468A1.452 1.452 0 0 1 18.98 12c0-.823.644-1.467 1.467-1.467z"/></svg></svg>
+category: files
+base_url: "{{credential.url}}/"
+headers:
+  OCS-APIRequest: "true"
+credential:
+  label: Nextcloud
+  fields:
+    - {name: url, label: URL, required: true, description: "Like https://cloud.example.com, no slash at the end."}
+    - {name: username, label: Username, required: true}
+    - {name: password, label: App password, secret: true, required: true, description: "Personal settings › Security › Devices & sessions."}
+  auth:
+    type: basic
+    username: "{{credential.username}}"
+    password: "{{credential.password}}"
+errors:
+  message_path: ocs.meta.message
+actions:
+  - name: Upload File
+    resource: File
+    description: Uploads a file, replacing one at the same path.
+    fields:
+      - {name: path, label: Path, required: true, description: "Like Documents/report.pdf. The folder must exist."}
+      - {name: file, label: File, type: file, required: true}
+    request:
+      method: PUT
+      path: "remote.php/dav/files/{{credential.username}}/{{fields.path | path}}"
+      body_type: binary
+      body: "{{fields.file}}"
+  - name: Download File
+    resource: File
+    description: Downloads a file.
+    fields:
+      - {name: path, label: Path, required: true}
+    request: {method: GET, path: "remote.php/dav/files/{{credential.username}}/{{fields.path | path}}"}
+  - name: Delete File
+    resource: File
+    description: Deletes a file or folder.
+    fields:
+      - {name: path, label: Path, required: true}
+    request: {method: DELETE, path: "remote.php/dav/files/{{credential.username}}/{{fields.path | path}}"}
+  - name: Create Public Link
+    resource: Share
+    description: Shares a file or folder by public link.
+    fields:
+      - {name: path, label: Path, required: true, description: "Like /Documents/report.pdf."}
+      - {name: password, label: Link password}
+      - {name: expireDate, label: Expires on, description: Like 2026-12-31.}
+    request: {method: POST, path: ocs/v2.php/apps/files_sharing/api/v1/shares, query: {format: json}, body: {path: "{{fields.path}}", shareType: 3, password: "{{fields.password}}", expireDate: "{{fields.expireDate}}"}}
+    output: {path: ocs.data}
+  - name: Share with User
+    resource: Share
+    description: Shares a file or folder with another user.
+    fields:
+      - {name: path, label: Path, required: true}
+      - {name: shareWith, label: User, required: true}
+      - {name: permissions, label: Permissions, type: select, default: "1", options: [{label: Read, value: "1"}, {label: Read and edit, value: "15"}, {label: All, value: "31"}]}
+    request: {method: POST, path: ocs/v2.php/apps/files_sharing/api/v1/shares, query: {format: json}, body: {path: "{{fields.path}}", shareType: 0, shareWith: "{{fields.shareWith}}", permissions: "{{fields.permissions}}"}}
+    output: {path: ocs.data}
+  - name: List Shares
+    resource: Share
+    description: Lists your shares.
+    request: {method: GET, path: ocs/v2.php/apps/files_sharing/api/v1/shares, query: {format: json}}
+    output: {path: ocs.data}
+  - name: List Users
+    resource: User
+    description: Lists or searches users. Needs an admin account.
+    fields:
+      - {name: search, label: Search}
+    request: {method: GET, path: ocs/v2.php/cloud/users, query: {format: json, search: "{{fields.search}}"}}
+    output: {path: ocs.data.users}
+  - name: Get User
+    resource: User
+    description: Reads a user.
+    fields:
+      - {name: userid, label: User ID, required: true}
+    request: {method: GET, path: "ocs/v2.php/cloud/users/{{fields.userid}}", query: {format: json}}
+    output: {path: ocs.data}
+  - name: Create User
+    resource: User
+    description: Creates a user. Needs an admin account.
+    fields:
+      - {name: userid, label: User ID, required: true}
+      - {name: email, label: Email, required: true}
+      - {name: displayName, label: Name}
+      - {name: password, label: Password, description: Empty sends a welcome email to set it.}
+    request: {method: POST, path: ocs/v2.php/cloud/users, query: {format: json}, body: {userid: "{{fields.userid}}", email: "{{fields.email}}", displayName: "{{fields.displayName}}", password: "{{fields.password}}"}}
+    output: {path: ocs.data}
+  - name: Disable User
+    resource: User
+    description: Disables a user.
+    fields:
+      - {name: userid, label: User ID, required: true}
+    request: {method: PUT, path: "ocs/v2.php/cloud/users/{{fields.userid}}/disable", query: {format: json}}
+  - name: Delete User
+    resource: User
+    description: Deletes a user.
+    fields:
+      - {name: userid, label: User ID, required: true}
+    request: {method: DELETE, path: "ocs/v2.php/cloud/users/{{fields.userid}}", query: {format: json}}
+  - name: Add User to Group
+    resource: User
+    description: Adds a user to a group.
+    fields:
+      - {name: userid, label: User ID, required: true}
+      - {name: groupid, label: Group, required: true}
+    request: {method: POST, path: "ocs/v2.php/cloud/users/{{fields.userid}}/groups", query: {format: json}, body: {groupid: "{{fields.groupid}}"}}
+
+i18n:
+  pt-BR:
+    description: "Envie, baixe e exclua arquivos, crie links públicos, liste compartilhamentos, liste, crie, desative e exclua usuários e ponha usuários em grupos no Nextcloud."
+    actions:
+      Upload File: {name: "Enviar arquivo", description: "Envia um arquivo, substituindo o que estiver no mesmo caminho.", fields: {path: "Caminho", file: "Arquivo"}}
+      Download File: {name: "Baixar arquivo", description: "Baixa um arquivo.", fields: {path: "Caminho"}}
+      Delete File: {name: "Excluir arquivo", description: "Exclui um arquivo ou pasta.", fields: {path: "Caminho"}}
+      Create Public Link: {name: "Criar link público", description: "Compartilha um arquivo ou pasta por link público.", fields: {path: "Caminho", password: "Senha do link", expireDate: "Expira em"}}
+      Share with User: {name: "Compartilhar com usuário", description: "Compartilha com outro usuário.", fields: {path: "Caminho", shareWith: "Usuário", permissions: "Permissões"}}
+      List Shares: {name: "Listar compartilhamentos", description: "Lista os seus compartilhamentos."}
+      List Users: {name: "Listar usuários", description: "Lista ou busca usuários. Exige conta de admin.", fields: {search: "Busca"}}
+      Get User: {name: "Buscar usuário", description: "Lê um usuário.", fields: {userid: "ID do usuário"}}
+      Create User: {name: "Criar usuário", description: "Cria um usuário. Exige conta de admin.", fields: {userid: "ID do usuário", email: "E-mail", displayName: "Nome", password: "Senha"}}
+      Disable User: {name: "Desativar usuário", description: "Desativa um usuário.", fields: {userid: "ID do usuário"}}
+      Delete User: {name: "Excluir usuário", description: "Exclui um usuário.", fields: {userid: "ID do usuário"}}
+      Add User to Group: {name: "Pôr no grupo", description: "Põe um usuário num grupo.", fields: {userid: "ID do usuário", groupid: "Grupo"}}

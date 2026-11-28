@@ -1,0 +1,69 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/heddlehq/Bobbin/main/priv/integration.schema.json
+#
+# Hotjar API v1 with client credentials: surveys and their responses, plus a
+# poll for new responses.
+id: hotjar
+name: Hotjar
+version: 1.0.0
+homepage: https://help.hotjar.com/hc/en-us/articles/36820005914001-Hotjar-API-Reference
+description: List surveys, read survey responses and react to new survey responses on Hotjar.
+icon: hero-fire
+logo: |-
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><rect width="24" height="24" rx="5" fill="#FFFFFF"/><svg x="3.00" y="3.00" width="18.00" height="18.00" viewBox="0 0 24 24" fill="#FF3C00"><title>Hotjar</title><path d="M10.119 9.814C12.899 8.27 16.704 6.155 16.704 0h-4.609c0 3.444-1.676 4.375-4.214 5.786C5.1 7.33 1.295 9.444 1.295 15.6h4.61c0-3.444 1.676-4.376 4.214-5.786zM18.096 8.4c0 3.444-1.677 4.376-4.215 5.785-2.778 1.544-6.585 3.66-6.585 9.815h4.609c0-3.444 1.676-4.376 4.214-5.786 2.78-1.544 6.586-3.658 6.586-9.814h-4.609z"/></svg></svg>
+category: analytics
+base_url: https://api.hotjar.io/v1/
+credential:
+  label: Hotjar
+  fields:
+    - {name: client_id, label: Client ID, required: true, description: "Organization settings › API."}
+    - {name: client_secret, label: Client secret, secret: true, required: true}
+  auth:
+    type: client_credentials
+    token_url: https://api.hotjar.io/v1/oauth/token
+    client_id: "{{credential.client_id}}"
+    client_secret: "{{credential.client_secret}}"
+errors:
+  message_path: message
+triggers:
+  - name: New Survey Response
+    description: Starts the flow when a survey gets a response.
+    fields:
+      - {name: site_id, label: Site ID, required: true}
+      - {name: survey_id, label: Survey ID, required: true}
+    request: {method: GET, path: "sites/{{fields.site_id}}/surveys/{{fields.survey_id}}/responses", query: {limit: 50}}
+    output: {path: results}
+    poll: {every: 10, id: id}
+actions:
+  - name: List Surveys
+    resource: Survey
+    description: Lists a site's surveys.
+    fields:
+      - {name: site_id, label: Site ID, required: true}
+    request: {method: GET, path: "sites/{{fields.site_id}}/surveys", query: {with_questions: true, limit: 100}}
+    output: {path: results}
+  - name: Get Survey
+    resource: Survey
+    description: Reads a survey with its questions.
+    fields:
+      - {name: site_id, label: Site ID, required: true}
+      - {name: survey_id, label: Survey ID, required: true}
+    request: {method: GET, path: "sites/{{fields.site_id}}/surveys/{{fields.survey_id}}", query: {with_questions: true}}
+  - name: List Survey Responses
+    resource: Survey
+    description: Lists a survey's responses.
+    fields:
+      - {name: site_id, label: Site ID, required: true}
+      - {name: survey_id, label: Survey ID, required: true}
+      - {name: limit, label: Limit, type: number, default: 100}
+    request: {method: GET, path: "sites/{{fields.site_id}}/surveys/{{fields.survey_id}}/responses", query: {limit: "{{fields.limit}}"}}
+    output: {path: results}
+
+i18n:
+  pt-BR:
+    description: "Liste pesquisas, leia respostas e reaja a novas respostas de pesquisa no Hotjar."
+    triggers:
+      New Survey Response: {name: "Nova resposta", description: "Dispara quando a pesquisa recebe uma resposta.", fields: {site_id: "ID do site", survey_id: "ID da pesquisa"}}
+    actions:
+      List Surveys: {name: "Listar pesquisas", description: "Lista as pesquisas do site.", fields: {site_id: "ID do site"}}
+      Get Survey: {name: "Buscar pesquisa", description: "Lê a pesquisa com as perguntas.", fields: {site_id: "ID do site", survey_id: "ID da pesquisa"}}
+      List Survey Responses: {name: "Listar respostas", description: "Lista as respostas de uma pesquisa.", fields: {site_id: "ID do site", survey_id: "ID da pesquisa", limit: "Limite"}}

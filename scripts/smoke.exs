@@ -53,6 +53,25 @@ credential =
     _ -> credential
   end
 
+# An RS or ES JWT key must be a private key in PEM: make one of the right kind.
+credential =
+  with auth when is_map(auth) <- integration.credential.auth,
+       "jwt" <- auth[:type] || auth["type"],
+       "" <> alg <- auth[:algorithm] || auth["algorithm"],
+       kind when kind in ["RS", "ES"] <- String.slice(alg, 0, 2),
+       [_, n] <- Regex.run(~r/credential\.(\w+)/, auth[:key] || auth["key"] || "") do
+    key =
+      if kind == "ES",
+        do: :public_key.generate_key({:namedCurve, :secp256r1}),
+        else: :public_key.generate_key({:rsa, 2048, 65537})
+
+    type = if kind == "ES", do: :ECPrivateKey, else: :RSAPrivateKey
+    pem = :public_key.pem_encode([:public_key.pem_entry_encode(type, key)])
+    Map.put(credential, n, pem)
+  else
+    _ -> credential
+  end
+
 # A client certificate (credential.tls) gets a real one, made here, in the fields it names.
 credential =
   case integration.credential.tls do
