@@ -1,0 +1,185 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/heddlehq/Bobbin/main/priv/integration.schema.json
+#
+# Rocket.Chat REST API with a personal access token and user ID headers on your own
+# server: messages, reactions, channels, groups, direct messages and users.
+id: rocketchat
+name: Rocket.Chat
+version: 1.0.0
+homepage: https://developer.rocket.chat/apidocs
+description: Send, edit and delete messages, react, pin, create channels, invite users and react to new messages on Rocket.Chat.
+icon: hero-chat-bubble-left-right
+logo: |-
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><rect width="24" height="24" rx="5" fill="#FFFFFF"/><svg x="3.00" y="3.00" width="18.00" height="18.00" viewBox="0 0 24 24" fill="#F5455C"><path d="M22.909 8.381c-.651-1.01-1.564-1.905-2.71-2.66-2.215-1.457-5.127-2.259-8.197-2.259-1.027 0-2.038.09-3.018.266a9.978 9.978 0 0 0-2.075-1.53C4.11.803 1.646 1.323.4 1.77a.598.598 0 0 0-.233.977c.879.907 2.332 2.698 1.974 4.327C.753 8.493 0 10.203 0 11.982c0 1.815.752 3.524 2.142 4.942.357 1.63-1.096 3.421-1.975 4.328a.597.597 0 0 0 .233.977c1.245.448 3.71.968 6.508-.427a10.031 10.031 0 0 0 2.075-1.53 17.06 17.06 0 0 0 3.018.265c3.071 0 5.983-.801 8.197-2.257 1.147-.755 2.06-1.65 2.71-2.661C23.633 14.493 24 13.28 24 12.017c.001-1.297-.366-2.508-1.091-3.636zM11.875 18.437c-1.328 0-2.594-.171-3.748-.48l-.844.81a7.716 7.716 0 0 1-1.556 1.154 6.118 6.118 0 0 1-2.2.621c.042-.074.079-.149.119-.224.844-1.553 1.073-2.948.683-4.186-1.382-1.086-2.212-2.476-2.212-3.99 0-3.476 4.369-6.294 9.757-6.294s9.757 2.818 9.757 6.294c.001 3.477-4.367 6.295-9.756 6.295zm-3.229-6.315c0 .788-.644 1.427-1.438 1.427a1.433 1.433 0 0 1-1.438-1.427c0-.788.644-1.426 1.438-1.426.794 0 1.438.638 1.438 1.426zm4.627 0c0 .788-.644 1.427-1.438 1.427a1.433 1.433 0 0 1-1.438-1.427c0-.788.644-1.426 1.438-1.426.794 0 1.438.638 1.438 1.426zm4.63 0c0 .788-.645 1.427-1.439 1.427a1.433 1.433 0 0 1-1.438-1.427c0-.788.644-1.426 1.438-1.426.794 0 1.438.638 1.438 1.426z"/></svg></svg>
+category: communication
+base_url: "{{credential.url}}/api/v1/"
+headers:
+  X-User-Id: "{{credential.user_id}}"
+credential:
+  label: Rocket.Chat
+  fields:
+    - {name: url, label: URL, required: true, description: "Your server, like https://chat.acme.com."}
+    - {name: user_id, label: User ID, required: true, description: My account › Personal access tokens shows it with the token.}
+    - {name: token, label: Access token, secret: true, required: true}
+  auth:
+    type: header
+    name: X-Auth-Token
+    value: "{{credential.token}}"
+errors:
+  message_path: error
+triggers:
+  - name: New Message
+    description: Starts the flow on new messages in a channel, checking every 5 minutes.
+    fields:
+      - {name: roomName, label: Channel, required: true, description: "Without the #."}
+    request: {method: GET, path: channels.messages, query: {roomName: "{{fields.roomName}}", count: 50, sort: '{"ts":-1}'}}
+    output: {path: messages}
+    poll: {every: 5, id: _id}
+actions:
+  - name: Send Message
+    resource: Message
+    description: Posts a message in a channel, group or direct message, or replies in a thread.
+    fields:
+      - {name: channel, label: Channel, required: true, description: "#channel, @user or a room ID."}
+      - {name: text, label: Message, type: textarea, required: true, default: "{{result}}"}
+      - {name: alias, label: Show as name}
+      - {name: emoji, label: Avatar emoji, description: "Like :robot:."}
+      - {name: attachments, label: Attachments, type: json}
+    request: {method: POST, path: chat.postMessage, body: {channel: "{{fields.channel}}", text: "{{fields.text}}", alias: "{{fields.alias}}", emoji: "{{fields.emoji}}", attachments: "{{fields.attachments}}"}}
+  - name: Reply in Thread
+    resource: Message
+    description: Replies to a message in its thread.
+    fields:
+      - {name: rid, label: Room ID, required: true}
+      - {name: tmid, label: Message ID, required: true}
+      - {name: msg, label: Message, type: textarea, required: true, default: "{{result}}"}
+    request: {method: POST, path: chat.sendMessage, body: {message: {rid: "{{fields.rid}}", tmid: "{{fields.tmid}}", msg: "{{fields.msg}}"}}}
+  - name: Update Message
+    resource: Message
+    description: Changes the text of a message.
+    fields:
+      - {name: roomId, label: Room ID, required: true}
+      - {name: msgId, label: Message ID, required: true}
+      - {name: text, label: Message, type: textarea, required: true}
+    request: {method: POST, path: chat.update, body: {roomId: "{{fields.roomId}}", msgId: "{{fields.msgId}}", text: "{{fields.text}}"}}
+  - name: Delete Message
+    resource: Message
+    description: Deletes a message.
+    fields:
+      - {name: roomId, label: Room ID, required: true}
+      - {name: msgId, label: Message ID, required: true}
+    request: {method: POST, path: chat.delete, body: {roomId: "{{fields.roomId}}", msgId: "{{fields.msgId}}"}}
+  - name: React
+    resource: Message
+    description: Reacts to a message with an emoji, or takes the reaction back.
+    fields:
+      - {name: messageId, label: Message ID, required: true}
+      - {name: emoji, label: Emoji, required: true, description: "Like :thumbsup:."}
+    request: {method: POST, path: chat.react, body: {messageId: "{{fields.messageId}}", emoji: "{{fields.emoji}}"}}
+  - name: Pin Message
+    resource: Message
+    description: Pins a message in its room.
+    fields:
+      - {name: messageId, label: Message ID, required: true}
+    request: {method: POST, path: chat.pinMessage, body: {messageId: "{{fields.messageId}}"}}
+  - name: Search Messages
+    resource: Message
+    description: Searches the messages of a room.
+    fields:
+      - {name: roomId, label: Room ID, required: true}
+      - {name: searchText, label: Search, required: true}
+      - {name: count, label: Limit, type: number, default: 20}
+    request: {method: GET, path: chat.search, query: {roomId: "{{fields.roomId}}", searchText: "{{fields.searchText}}", count: "{{fields.count}}"}}
+  - name: Create Channel
+    resource: Channel
+    description: Creates a public channel, with members if you want.
+    fields:
+      - {name: name, label: Name, required: true}
+      - {name: members, label: Members, description: Usernames with commas.}
+      - {name: readOnly, label: Read only, type: boolean}
+    request: {method: POST, path: channels.create, body: {name: "{{fields.name}}", members: {_each: "{{fields.members}}", _value: "{{item}}"}, readOnly: "{{fields.readOnly}}"}}
+  - name: Create Private Group
+    resource: Channel
+    description: Creates a private group, with members if you want.
+    fields:
+      - {name: name, label: Name, required: true}
+      - {name: members, label: Members, description: Usernames with commas.}
+    request: {method: POST, path: groups.create, body: {name: "{{fields.name}}", members: {_each: "{{fields.members}}", _value: "{{item}}"}}}
+  - name: Get Channel
+    resource: Channel
+    description: Reads a channel by name.
+    fields:
+      - {name: roomName, label: Channel, required: true}
+    request: {method: GET, path: channels.info, query: {roomName: "{{fields.roomName}}"}}
+  - name: List Channels
+    resource: Channel
+    description: Lists the public channels.
+    fields:
+      - {name: count, label: Limit, type: number, default: 50}
+    request: {method: GET, path: channels.list, query: {count: "{{fields.count}}"}}
+  - name: Invite to Channel
+    resource: Channel
+    description: Adds a user to a channel.
+    fields:
+      - {name: roomId, label: Room ID, required: true}
+      - {name: userId, label: User ID, required: true}
+    request: {method: POST, path: channels.invite, body: {roomId: "{{fields.roomId}}", userId: "{{fields.userId}}"}}
+  - name: Kick from Channel
+    resource: Channel
+    description: Removes a user from a channel.
+    fields:
+      - {name: roomId, label: Room ID, required: true}
+      - {name: userId, label: User ID, required: true}
+    request: {method: POST, path: channels.kick, body: {roomId: "{{fields.roomId}}", userId: "{{fields.userId}}"}}
+  - name: Set Channel Topic
+    resource: Channel
+    description: Changes the topic of a channel.
+    fields:
+      - {name: roomId, label: Room ID, required: true}
+      - {name: topic, label: Topic, required: true}
+    request: {method: POST, path: channels.setTopic, body: {roomId: "{{fields.roomId}}", topic: "{{fields.topic}}"}}
+  - name: Open Direct Message
+    resource: Channel
+    description: Opens a direct message room with a user and returns its ID.
+    fields:
+      - {name: username, label: Username, required: true}
+    request: {method: POST, path: im.create, body: {username: "{{fields.username}}"}}
+  - name: Get User
+    resource: User
+    description: Reads a user by username.
+    fields:
+      - {name: username, label: Username, required: true}
+    request: {method: GET, path: users.info, query: {username: "{{fields.username}}"}}
+  - name: Create User
+    resource: User
+    description: Creates a user.
+    fields:
+      - {name: name, label: Name, required: true}
+      - {name: email, label: Email, required: true}
+      - {name: username, label: Username, required: true}
+      - {name: password, label: Password, required: true}
+      - {name: roles, label: Roles, default: user, description: With commas.}
+    request: {method: POST, path: users.create, body: {name: "{{fields.name}}", email: "{{fields.email}}", username: "{{fields.username}}", password: "{{fields.password}}", roles: {_each: "{{fields.roles}}", _value: "{{item}}"}}}
+
+i18n:
+  pt-BR:
+    description: "Envie, edite e apague mensagens, reaja, fixe, crie canais, convide usuários e reaja a novas mensagens no Rocket.Chat."
+    triggers:
+      New Message: {name: "Nova mensagem", description: "Inicia o fluxo com novas mensagens num canal, verificando a cada 5 minutos.", fields: {roomName: "Canal"}}
+    actions:
+      Send Message: {name: "Enviar mensagem", description: "Posta uma mensagem num canal, grupo ou conversa direta.", fields: {channel: "Canal", text: "Mensagem", alias: "Nome exibido", emoji: "Emoji", attachments: "Anexos"}}
+      Reply in Thread: {name: "Responder na thread", description: "Responde a uma mensagem na thread dela.", fields: {rid: "ID da sala", tmid: "ID da mensagem", msg: "Mensagem"}}
+      Update Message: {name: "Atualizar mensagem", description: "Muda o texto de uma mensagem.", fields: {roomId: "ID da sala", msgId: "ID da mensagem", text: "Mensagem"}}
+      Delete Message: {name: "Excluir mensagem", description: "Exclui uma mensagem.", fields: {roomId: "ID da sala", msgId: "ID da mensagem"}}
+      React: {name: "Reagir", description: "Reage a uma mensagem com um emoji, ou desfaz a reação.", fields: {messageId: "ID da mensagem", emoji: "Emoji"}}
+      Pin Message: {name: "Fixar mensagem", description: "Fixa uma mensagem na sala.", fields: {messageId: "ID da mensagem"}}
+      Search Messages: {name: "Buscar mensagens", description: "Busca nas mensagens de uma sala.", fields: {roomId: "ID da sala", searchText: "Busca", count: "Limite"}}
+      Create Channel: {name: "Criar canal", description: "Cria um canal público, com membros se quiser.", fields: {name: "Nome", members: "Membros", readOnly: "Só leitura"}}
+      Create Private Group: {name: "Criar grupo privado", description: "Cria um grupo privado, com membros se quiser.", fields: {name: "Nome", members: "Membros"}}
+      Get Channel: {name: "Ler canal", description: "Lê um canal pelo nome.", fields: {roomName: "Canal"}}
+      List Channels: {name: "Listar canais", description: "Lista os canais públicos.", fields: {count: "Limite"}}
+      Invite to Channel: {name: "Convidar para o canal", description: "Adiciona um usuário a um canal.", fields: {roomId: "ID da sala", userId: "ID do usuário"}}
+      Kick from Channel: {name: "Remover do canal", description: "Remove um usuário de um canal.", fields: {roomId: "ID da sala", userId: "ID do usuário"}}
+      Set Channel Topic: {name: "Definir tópico", description: "Muda o tópico de um canal.", fields: {roomId: "ID da sala", topic: "Tópico"}}
+      Open Direct Message: {name: "Abrir conversa direta", description: "Abre uma conversa direta com um usuário e devolve o ID.", fields: {username: "Nome de usuário"}}
+      Get User: {name: "Ler usuário", description: "Lê um usuário pelo nome de usuário.", fields: {username: "Nome de usuário"}}
+      Create User: {name: "Criar usuário", description: "Cria um usuário.", fields: {name: "Nome", email: "Email", username: "Nome de usuário", password: "Senha", roles: "Papéis"}}

@@ -1,0 +1,165 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/heddlehq/Bobbin/main/priv/integration.schema.json
+#
+# Mattermost REST API v4 with a personal access token or bot token on your own server:
+# posts, threads, reactions, channels, members and users.
+id: mattermost
+name: Mattermost
+version: 1.0.0
+homepage: https://api.mattermost.com
+description: Post, reply, edit and search messages, react, create channels, add and remove members, and look up users on Mattermost.
+icon: hero-chat-bubble-left-right
+logo: |-
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><rect width="24" height="24" rx="5" fill="#FFFFFF"/><svg x="3.00" y="3.00" width="18.00" height="18.00" viewBox="0 0 24 24" fill="#0058CC"><path d="M12.081 0C7.048-.034 2.339 3.125.637 8.153c-2.125 6.276 1.24 13.086 7.516 15.21 6.276 2.125 13.086-1.24 15.21-7.516 1.727-5.1-.172-10.552-4.311-13.557l.126 2.547c2.065 2.282 2.88 5.512 1.852 8.549-1.534 4.532-6.594 6.915-11.3 5.321-4.708-1.593-7.28-6.559-5.745-11.092 1.031-3.046 3.655-5.121 6.694-5.67l1.642-1.94A4.87 4.87 0 0 0 12.08 0zm3.528 1.094a.284.284 0 0 0-.123.024l-.004.001a.33.33 0 0 0-.109.071c-.145.142-.657.828-.657.828L13.6 3.4l-1.3 1.585-2.232 2.776s-1.024 1.278-.798 2.851c.226 1.574 1.396 2.34 2.304 2.648.907.307 2.302.408 3.438-.704 1.135-1.112 1.098-2.75 1.098-2.75l-.087-3.56-.07-2.05-.047-1.775s.01-.856-.02-1.057a.33.33 0 0 0-.035-.107l-.006-.012-.007-.011a.277.277 0 0 0-.229-.14z"/></svg></svg>
+category: communication
+base_url: "{{credential.url}}/api/v4/"
+credential:
+  label: Mattermost
+  fields:
+    - {name: url, label: URL, required: true, description: "Your server, like https://chat.acme.com."}
+    - {name: token, label: Access token, secret: true, required: true, description: "Profile › Security › Personal access tokens, or a bot account token."}
+  auth:
+    type: bearer
+    token: "{{credential.token}}"
+errors:
+  message_path: message
+actions:
+  - name: Post Message
+    resource: Post
+    description: Posts a message in a channel, or replies in a thread.
+    fields:
+      - {name: channel_id, label: Channel ID, required: true}
+      - {name: message, label: Message, type: textarea, required: true, default: "{{result}}", description: Markdown.}
+      - {name: root_id, label: Reply to post ID}
+      - {name: attachments, label: Attachments, type: json, description: "Message attachments, like [{\"title\": \"...\", \"color\": \"#36a64f\"}]."}
+    request:
+      method: POST
+      path: posts
+      body: {channel_id: "{{fields.channel_id}}", message: "{{fields.message}}", root_id: "{{fields.root_id}}", props: {_if: "{{fields.attachments}}", attachments: "{{fields.attachments}}"}}
+  - name: Get Post
+    resource: Post
+    description: Reads a post.
+    fields:
+      - {name: id, label: Post ID, required: true}
+    request: {method: GET, path: "posts/{{fields.id}}"}
+  - name: Update Post
+    resource: Post
+    description: Changes the text of a post.
+    fields:
+      - {name: id, label: Post ID, required: true}
+      - {name: message, label: Message, type: textarea, required: true}
+    request: {method: PUT, path: "posts/{{fields.id}}/patch", body: {message: "{{fields.message}}"}}
+  - name: Delete Post
+    resource: Post
+    description: Deletes a post.
+    fields:
+      - {name: id, label: Post ID, required: true}
+    request: {method: DELETE, path: "posts/{{fields.id}}"}
+  - name: Get Channel Posts
+    resource: Post
+    description: Reads the latest posts of a channel.
+    fields:
+      - {name: channel_id, label: Channel ID, required: true}
+      - {name: per_page, label: Limit, type: number, default: 30}
+    request: {method: GET, path: "channels/{{fields.channel_id}}/posts", query: {per_page: "{{fields.per_page}}"}}
+  - name: Get Thread
+    resource: Post
+    description: Reads a post with all its replies.
+    fields:
+      - {name: id, label: Post ID, required: true}
+    request: {method: GET, path: "posts/{{fields.id}}/thread"}
+  - name: Search Posts
+    resource: Post
+    description: Searches the posts of a team.
+    fields:
+      - {name: team_id, label: Team ID, required: true}
+      - {name: terms, label: Search, required: true, description: "Like from:ana in:town-square deploy."}
+    request: {method: POST, path: "teams/{{fields.team_id}}/posts/search", body: {terms: "{{fields.terms}}", is_or_search: false}}
+  - name: Add Reaction
+    resource: Reaction
+    description: Reacts to a post with an emoji.
+    fields:
+      - {name: user_id, label: Your user ID, required: true}
+      - {name: post_id, label: Post ID, required: true}
+      - {name: emoji_name, label: Emoji, required: true, description: "Its name, like thumbsup."}
+    request: {method: POST, path: reactions, body: {user_id: "{{fields.user_id}}", post_id: "{{fields.post_id}}", emoji_name: "{{fields.emoji_name}}"}}
+  - name: Create Channel
+    resource: Channel
+    description: Creates a public or private channel in a team.
+    fields:
+      - {name: team_id, label: Team ID, required: true}
+      - {name: name, label: Handle, required: true, description: "Lowercase, like release-notes."}
+      - {name: display_name, label: Name, required: true}
+      - {name: type, label: Type, type: select, required: true, default: O, options: [{label: Public, value: O}, {label: Private, value: P}]}
+      - {name: purpose, label: Purpose}
+      - {name: header, label: Header}
+    request: {method: POST, path: channels, body: {team_id: "{{fields.team_id}}", name: "{{fields.name}}", display_name: "{{fields.display_name}}", type: "{{fields.type}}", purpose: "{{fields.purpose}}", header: "{{fields.header}}"}}
+  - name: Get Channel by Name
+    resource: Channel
+    description: Finds a channel of a team by its handle.
+    fields:
+      - {name: team_id, label: Team ID, required: true}
+      - {name: name, label: Handle, required: true}
+    request: {method: GET, path: "teams/{{fields.team_id}}/channels/name/{{fields.name}}"}
+  - name: List Channels
+    resource: Channel
+    description: Lists the public channels of a team.
+    fields:
+      - {name: team_id, label: Team ID, required: true}
+      - {name: per_page, label: Limit, type: number, default: 60}
+    request: {method: GET, path: "teams/{{fields.team_id}}/channels", query: {per_page: "{{fields.per_page}}"}}
+  - name: Add Channel Member
+    resource: Channel
+    description: Adds a user to a channel.
+    fields:
+      - {name: channel_id, label: Channel ID, required: true}
+      - {name: user_id, label: User ID, required: true}
+    request: {method: POST, path: "channels/{{fields.channel_id}}/members", body: {user_id: "{{fields.user_id}}"}}
+  - name: Remove Channel Member
+    resource: Channel
+    description: Removes a user from a channel.
+    fields:
+      - {name: channel_id, label: Channel ID, required: true}
+      - {name: user_id, label: User ID, required: true}
+    request: {method: DELETE, path: "channels/{{fields.channel_id}}/members/{{fields.user_id}}"}
+  - name: Get User by Email
+    resource: User
+    description: Finds a user by email.
+    fields:
+      - {name: email, label: Email, required: true}
+    request: {method: GET, path: "users/email/{{fields.email}}"}
+  - name: Get User by Username
+    resource: User
+    description: Finds a user by username.
+    fields:
+      - {name: username, label: Username, required: true}
+    request: {method: GET, path: "users/username/{{fields.username}}"}
+  - name: Get Me
+    resource: User
+    description: Reads the user of the token.
+    request: {method: GET, path: users/me}
+  - name: List My Teams
+    resource: Team
+    description: Lists the teams of the user of the token.
+    request: {method: GET, path: users/me/teams}
+
+i18n:
+  pt-BR:
+    description: "Poste, responda, edite e busque mensagens, reaja, crie canais, adicione e remova membros e encontre usuários no Mattermost."
+    actions:
+      Post Message: {name: "Postar mensagem", description: "Posta uma mensagem num canal, ou responde numa thread.", fields: {channel_id: "ID do canal", message: "Mensagem", root_id: "Responder ao post", attachments: "Anexos"}}
+      Get Post: {name: "Ler post", description: "Lê um post.", fields: {id: "ID"}}
+      Update Post: {name: "Atualizar post", description: "Muda o texto de um post.", fields: {id: "ID", message: "Mensagem"}}
+      Delete Post: {name: "Excluir post", description: "Exclui um post.", fields: {id: "ID"}}
+      Get Channel Posts: {name: "Ler posts do canal", description: "Lê os posts mais recentes de um canal.", fields: {channel_id: "ID do canal", per_page: "Limite"}}
+      Get Thread: {name: "Ler thread", description: "Lê um post com todas as respostas.", fields: {id: "ID"}}
+      Search Posts: {name: "Buscar posts", description: "Busca nos posts de um time.", fields: {team_id: "ID do time", terms: "Busca"}}
+      Add Reaction: {name: "Reagir", description: "Reage a um post com um emoji.", fields: {user_id: "ID do usuário", post_id: "ID do post", emoji_name: "Emoji"}}
+      Create Channel: {name: "Criar canal", description: "Cria um canal público ou privado num time.", fields: {team_id: "ID do time", name: "Nome", display_name: "Nome de exibição", type: "Tipo", purpose: "Propósito", header: "Cabeçalho"}}
+      Get Channel by Name: {name: "Achar canal pelo nome", description: "Acha um canal de um time pelo identificador.", fields: {team_id: "ID do time", name: "Nome"}}
+      List Channels: {name: "Listar canais", description: "Lista os canais públicos de um time.", fields: {team_id: "ID do time", per_page: "Limite"}}
+      Add Channel Member: {name: "Adicionar ao canal", description: "Adiciona um usuário a um canal.", fields: {channel_id: "ID do canal", user_id: "ID do usuário"}}
+      Remove Channel Member: {name: "Remover do canal", description: "Remove um usuário de um canal.", fields: {channel_id: "ID do canal", user_id: "ID do usuário"}}
+      Get User by Email: {name: "Achar usuário por email", description: "Acha um usuário pelo email.", fields: {email: "Email"}}
+      Get User by Username: {name: "Achar usuário pelo nome", description: "Acha um usuário pelo nome de usuário.", fields: {username: "Nome de usuário"}}
+      Get Me: {name: "Ler meu usuário", description: "Lê o usuário do token."}
+      List My Teams: {name: "Listar meus times", description: "Lista os times do usuário do token."}

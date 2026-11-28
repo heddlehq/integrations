@@ -1,0 +1,192 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/heddlehq/Bobbin/main/priv/integration.schema.json
+#
+# Discourse API with an Api-Key and Api-Username header on your forum: topics, posts,
+# categories, users, groups and private messages.
+id: discourse
+name: Discourse
+version: 1.0.0
+homepage: https://docs.discourse.org
+description: Create topics and replies, edit posts, manage categories, users and groups, send private messages and react to new topics and posts on Discourse.
+icon: hero-chat-bubble-left-right
+logo: |-
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><rect width="24" height="24" rx="5" fill="#FFFFFF"/><svg x="3.00" y="3.00" width="18.00" height="18.00" viewBox="0 0 24 24" fill="#000000"><path d="M12.103 0C18.666 0 24 5.485 24 11.997c0 6.51-5.33 11.99-11.9 11.99L0 24V11.79C0 5.28 5.532 0 12.103 0zm.116 4.563c-2.593-.003-4.996 1.352-6.337 3.57-1.33 2.208-1.387 4.957-.148 7.22L4.4 19.61l4.794-1.074c2.745 1.225 5.965.676 8.136-1.39 2.17-2.054 2.86-5.228 1.737-7.997-1.135-2.778-3.84-4.59-6.84-4.585h-.008z"/></svg></svg>
+category: communication
+base_url: "{{credential.url}}/"
+headers:
+  Api-Username: "{{credential.username}}"
+credential:
+  label: Discourse
+  fields:
+    - {name: url, label: URL, required: true, description: "Your forum, like https://forum.acme.com."}
+    - {name: username, label: Username, required: true, default: system, description: Who the actions run as.}
+    - {name: api_key, label: API key, secret: true, required: true, description: Admin › Advanced › API keys.}
+  auth:
+    type: header
+    name: Api-Key
+    value: "{{credential.api_key}}"
+errors:
+  message_path: errors.0
+triggers:
+  - name: New Post
+    description: Starts the flow on new posts and replies across the forum, checking every 5 minutes.
+    request: {method: GET, path: posts.json}
+    output: {path: latest_posts}
+    poll: {every: 5, id: id}
+  - name: New Topic
+    description: Starts the flow on new topics, checking every 5 minutes.
+    request: {method: GET, path: latest.json, query: {order: created}}
+    output: {path: topic_list.topics}
+    poll: {every: 5, id: id}
+actions:
+  - name: Create Topic
+    resource: Topic
+    description: Starts a topic in a category.
+    fields:
+      - {name: title, label: Title, required: true}
+      - {name: raw, label: Text, type: textarea, required: true, default: "{{result}}", description: Markdown.}
+      - {name: category, label: Category ID, type: number}
+      - {name: tags, label: Tags, description: With commas.}
+    request: {method: POST, path: posts.json, body: {title: "{{fields.title}}", raw: "{{fields.raw}}", category: "{{fields.category}}", tags: {_each: "{{fields.tags}}", _value: "{{item}}"}}}
+  - name: Reply to Topic
+    resource: Post
+    description: Posts a reply in a topic.
+    fields:
+      - {name: topic_id, label: Topic ID, type: number, required: true}
+      - {name: raw, label: Text, type: textarea, required: true, default: "{{result}}"}
+      - {name: reply_to_post_number, label: Reply to post number, type: number}
+    request: {method: POST, path: posts.json, body: {topic_id: "{{fields.topic_id}}", raw: "{{fields.raw}}", reply_to_post_number: "{{fields.reply_to_post_number}}"}}
+  - name: Send Private Message
+    resource: Post
+    description: Sends a private message to users.
+    fields:
+      - {name: target_recipients, label: To, required: true, description: Usernames with commas.}
+      - {name: title, label: Title, required: true}
+      - {name: raw, label: Text, type: textarea, required: true, default: "{{result}}"}
+    request: {method: POST, path: posts.json, body: {archetype: private_message, target_recipients: "{{fields.target_recipients}}", title: "{{fields.title}}", raw: "{{fields.raw}}"}}
+  - name: Get Topic
+    resource: Topic
+    description: Reads a topic, with its first posts.
+    fields:
+      - {name: id, label: Topic ID, required: true}
+    request: {method: GET, path: "t/{{fields.id}}.json"}
+  - name: Update Topic
+    resource: Topic
+    description: Changes the title or category of a topic.
+    fields:
+      - {name: id, label: Topic ID, required: true}
+      - {name: title, label: Title}
+      - {name: category_id, label: Category ID, type: number}
+    request: {method: PUT, path: "t/-/{{fields.id}}.json", body: {title: "{{fields.title}}", category_id: "{{fields.category_id}}"}}
+  - name: Close Topic
+    resource: Topic
+    description: Closes or reopens a topic.
+    fields:
+      - {name: id, label: Topic ID, required: true}
+      - {name: enabled, label: Closed, type: boolean, default: true}
+    request: {method: PUT, path: "t/{{fields.id}}/status.json", body: {status: closed, enabled: "{{fields.enabled}}"}}
+  - name: Delete Topic
+    resource: Topic
+    description: Deletes a topic.
+    fields:
+      - {name: id, label: Topic ID, required: true}
+    request: {method: DELETE, path: "t/{{fields.id}}.json"}
+  - name: Search
+    resource: Topic
+    description: Searches topics and posts.
+    fields:
+      - {name: q, label: Search, required: true, description: "Like deploy category:support status:open."}
+    request: {method: GET, path: search.json, query: {q: "{{fields.q}}"}}
+  - name: Get Post
+    resource: Post
+    description: Reads a post.
+    fields:
+      - {name: id, label: Post ID, required: true}
+    request: {method: GET, path: "posts/{{fields.id}}.json"}
+  - name: Update Post
+    resource: Post
+    description: Changes the text of a post.
+    fields:
+      - {name: id, label: Post ID, required: true}
+      - {name: raw, label: Text, type: textarea, required: true}
+      - {name: edit_reason, label: Reason}
+    request: {method: PUT, path: "posts/{{fields.id}}.json", body: {post: {raw: "{{fields.raw}}", edit_reason: "{{fields.edit_reason}}"}}}
+  - name: Delete Post
+    resource: Post
+    description: Deletes a post.
+    fields:
+      - {name: id, label: Post ID, required: true}
+    request: {method: DELETE, path: "posts/{{fields.id}}.json"}
+  - name: List Categories
+    resource: Category
+    description: Lists the categories.
+    request: {method: GET, path: categories.json}
+  - name: Create Category
+    resource: Category
+    description: Creates a category.
+    fields:
+      - {name: name, label: Name, required: true}
+      - {name: color, label: Color, default: 0088CC, description: "Hex without the #."}
+      - {name: text_color, label: Text color, default: FFFFFF}
+      - {name: parent_category_id, label: Parent category ID, type: number}
+    request: {method: POST, path: categories.json, body: {name: "{{fields.name}}", color: "{{fields.color}}", text_color: "{{fields.text_color}}", parent_category_id: "{{fields.parent_category_id}}"}}
+  - name: Get User
+    resource: User
+    description: Reads a user by username.
+    fields:
+      - {name: username, label: Username, required: true}
+    request: {method: GET, path: "u/{{fields.username}}.json"}
+  - name: Create User
+    resource: User
+    description: Creates a user, active right away if you want.
+    fields:
+      - {name: name, label: Name}
+      - {name: email, label: Email, required: true}
+      - {name: username, label: Username, required: true}
+      - {name: password, label: Password, required: true}
+      - {name: active, label: Active, type: boolean}
+      - {name: approved, label: Approved, type: boolean}
+    request: {method: POST, path: users.json, body: {name: "{{fields.name}}", email: "{{fields.email}}", username: "{{fields.username}}", password: "{{fields.password}}", active: "{{fields.active}}", approved: "{{fields.approved}}"}}
+  - name: List Groups
+    resource: Group
+    description: Lists the groups.
+    request: {method: GET, path: groups.json}
+  - name: Add Group Members
+    resource: Group
+    description: Adds users to a group.
+    fields:
+      - {name: group_id, label: Group ID, required: true}
+      - {name: usernames, label: Usernames, required: true, description: With commas.}
+    request: {method: PUT, path: "groups/{{fields.group_id}}/members.json", body: {usernames: "{{fields.usernames}}"}}
+  - name: Remove Group Members
+    resource: Group
+    description: Removes users from a group.
+    fields:
+      - {name: group_id, label: Group ID, required: true}
+      - {name: usernames, label: Usernames, required: true, description: With commas.}
+    request: {method: DELETE, path: "groups/{{fields.group_id}}/members.json", body: {usernames: "{{fields.usernames}}"}}
+
+i18n:
+  pt-BR:
+    description: "Crie tópicos e respostas, edite posts, gerencie categorias, usuários e grupos, envie mensagens privadas e reaja a novos tópicos e posts no Discourse."
+    triggers:
+      New Post: {name: "Novo post", description: "Inicia o fluxo com novos posts e respostas no fórum, verificando a cada 5 minutos."}
+      New Topic: {name: "Novo tópico", description: "Inicia o fluxo com novos tópicos, verificando a cada 5 minutos."}
+    actions:
+      Create Topic: {name: "Criar tópico", description: "Inicia um tópico numa categoria.", fields: {title: "Título", raw: "Texto", category: "ID da categoria", tags: "Tags"}}
+      Reply to Topic: {name: "Responder tópico", description: "Posta uma resposta num tópico.", fields: {topic_id: "ID do tópico", raw: "Texto", reply_to_post_number: "Responder ao post nº"}}
+      Send Private Message: {name: "Enviar mensagem privada", description: "Envia uma mensagem privada para usuários.", fields: {target_recipients: "Para", title: "Título", raw: "Texto"}}
+      Get Topic: {name: "Ler tópico", description: "Lê um tópico, com os primeiros posts.", fields: {id: "ID"}}
+      Update Topic: {name: "Atualizar tópico", description: "Muda o título ou a categoria de um tópico.", fields: {id: "ID", title: "Título", category_id: "ID da categoria"}}
+      Close Topic: {name: "Fechar tópico", description: "Fecha ou reabre um tópico.", fields: {id: "ID", enabled: "Fechado"}}
+      Delete Topic: {name: "Excluir tópico", description: "Exclui um tópico.", fields: {id: "ID"}}
+      Search: {name: "Buscar", description: "Busca tópicos e posts.", fields: {q: "Busca"}}
+      Get Post: {name: "Ler post", description: "Lê um post.", fields: {id: "ID"}}
+      Update Post: {name: "Atualizar post", description: "Muda o texto de um post.", fields: {id: "ID", raw: "Texto", edit_reason: "Motivo"}}
+      Delete Post: {name: "Excluir post", description: "Exclui um post.", fields: {id: "ID"}}
+      List Categories: {name: "Listar categorias", description: "Lista as categorias."}
+      Create Category: {name: "Criar categoria", description: "Cria uma categoria.", fields: {name: "Nome", color: "Cor", text_color: "Cor do texto", parent_category_id: "ID da categoria pai"}}
+      Get User: {name: "Ler usuário", description: "Lê um usuário pelo nome de usuário.", fields: {username: "Nome de usuário"}}
+      Create User: {name: "Criar usuário", description: "Cria um usuário, já ativo se quiser.", fields: {name: "Nome", email: "Email", username: "Nome de usuário", password: "Senha", active: "Ativo", approved: "Aprovado"}}
+      List Groups: {name: "Listar grupos", description: "Lista os grupos."}
+      Add Group Members: {name: "Adicionar ao grupo", description: "Adiciona usuários a um grupo.", fields: {group_id: "ID do grupo", usernames: "Nomes de usuário"}}
+      Remove Group Members: {name: "Remover do grupo", description: "Remove usuários de um grupo.", fields: {group_id: "ID do grupo", usernames: "Nomes de usuário"}}
