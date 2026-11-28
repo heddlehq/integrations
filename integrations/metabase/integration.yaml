@@ -1,0 +1,112 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/heddlehq/Bobbin/main/priv/integration.schema.json
+#
+# Metabase API with an API key header on your own instance: run saved questions and SQL,
+# export results, and look up dashboards, collections, databases and users.
+id: metabase
+name: Metabase
+version: 1.0.0
+homepage: https://www.metabase.com/docs/latest/api
+description: Run saved questions and SQL queries, export results as CSV, search, and list dashboards, collections, databases and users on Metabase.
+icon: hero-chart-pie
+logo: |-
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><rect width="24" height="24" rx="5" fill="#FFFFFF"/><svg x="3.00" y="3.00" width="18.00" height="18.00" viewBox="0 0 24 24" fill="#509EE3"><path d="M5.385 6.136c0 .807-.644 1.461-1.438 1.461s-1.438-.654-1.438-1.461.644-1.461 1.438-1.461 1.438.654 1.438 1.461zm-1.438 2.63c-.794 0-1.438.654-1.438 1.461s.644 1.461 1.438 1.461 1.438-.654 1.438-1.461-.644-1.461-1.438-1.461zm5.465-2.63c0 .807-.644 1.461-1.438 1.461s-1.438-.654-1.438-1.461.644-1.461 1.438-1.461 1.438.654 1.438 1.461zm-.35 0c0-.613-.488-1.111-1.088-1.111s-1.088.499-1.088 1.111.488 1.111 1.088 1.111 1.088-.498 1.088-1.111zm-1.088 5.592c.794 0 1.438-.654 1.438-1.461s-.644-1.461-1.438-1.461-1.438.654-1.438 1.461.643 1.461 1.438 1.461zm5.464-5.592c0 .807-.644 1.461-1.438 1.461s-1.438-.654-1.438-1.461.644-1.461 1.438-1.461 1.438.654 1.438 1.461zm-.35 0c0-.613-.488-1.111-1.088-1.111s-1.088.498-1.088 1.111S11.4 7.247 12 7.247s1.088-.498 1.088-1.111zm.35-4.675c0 .807-.644 1.461-1.438 1.461s-1.438-.654-1.438-1.461S11.206 0 12 0s1.438.654 1.438 1.461zm-.35 0C13.088.848 12.6.35 12 .35s-1.088.498-1.088 1.111S11.4 2.572 12 2.572s1.088-.498 1.088-1.111zm.35 8.806c0 .807-.644 1.461-1.438 1.461s-1.438-.654-1.438-1.461.644-1.461 1.438-1.461 1.438.654 1.438 1.461zm-.35 0c0-.613-.488-1.111-1.088-1.111s-1.088.498-1.088 1.111.488 1.111 1.088 1.111 1.088-.499 1.088-1.111zm4.376-4.131c0 .807-.644 1.461-1.438 1.461s-1.438-.654-1.438-1.461.644-1.461 1.438-1.461 1.438.654 1.438 1.461zm-.35 0c0-.613-.488-1.111-1.088-1.111s-1.088.498-1.088 1.111.488 1.111 1.088 1.111 1.088-.498 1.088-1.111zm2.939 1.461c.794 0 1.438-.654 1.438-1.461s-.644-1.461-1.438-1.461-1.438.654-1.438 1.461.644 1.461 1.438 1.461zm-4.027 1.209c-.794 0-1.438.654-1.438 1.461s.644 1.461 1.438 1.461 1.438-.654 1.438-1.461-.643-1.461-1.438-1.461zm4.027 0c-.794 0-1.438.654-1.438 1.461s.644 1.461 1.438 1.461 1.438-.654 1.438-1.461-.644-1.461-1.438-1.461zM3.947 12.857a1.45 1.45 0 0 0-1.438 1.461c0 .807.644 1.461 1.438 1.461s1.438-.654 1.438-1.461a1.45 1.45 0 0 0-1.438-1.461zm5.465 1.5c0 .807-.644 1.461-1.438 1.461s-1.438-.654-1.438-1.461.644-1.461 1.438-1.461 1.438.655 1.438 1.461zm-.35 0c0-.613-.488-1.111-1.088-1.111s-1.088.498-1.088 1.111.488 1.111 1.088 1.111 1.088-.498 1.088-1.111zM12 12.896c-.794 0-1.438.654-1.438 1.461s.644 1.461 1.438 1.461 1.438-.654 1.438-1.461-.644-1.461-1.438-1.461zm5.464 1.461c0 .807-.644 1.461-1.438 1.461s-1.438-.654-1.438-1.461.644-1.461 1.438-1.461 1.438.655 1.438 1.461zm-.35 0c0-.613-.488-1.111-1.088-1.111s-1.088.498-1.088 1.111.488 1.111 1.088 1.111 1.088-.498 1.088-1.111zm2.939-1.461c-.794 0-1.438.654-1.438 1.461s.644 1.461 1.438 1.461 1.438-.654 1.438-1.461-.644-1.461-1.438-1.461zM3.947 16.948c-.794 0-1.438.654-1.438 1.461s.644 1.461 1.438 1.461 1.438-.654 1.438-1.461-.644-1.461-1.438-1.461zm5.465 1.5c0 .807-.644 1.461-1.438 1.461s-1.438-.654-1.438-1.461.644-1.461 1.438-1.461 1.438.654 1.438 1.461zm-.35 0c0-.613-.488-1.111-1.088-1.111s-1.088.498-1.088 1.111.488 1.111 1.088 1.111 1.088-.498 1.088-1.111zm4.376 0c0 .807-.644 1.461-1.438 1.461s-1.438-.654-1.438-1.461.644-1.461 1.438-1.461 1.438.654 1.438 1.461zm-.35 0c0-.613-.488-1.111-1.088-1.111s-1.088.498-1.088 1.111.488 1.111 1.088 1.111 1.088-.498 1.088-1.111zm.35 4.091c0 .807-.644 1.461-1.438 1.461s-1.438-.654-1.438-1.461.644-1.461 1.438-1.461 1.438.654 1.438 1.461zm-.35 0c0-.613-.488-1.111-1.088-1.111s-1.088.498-1.088 1.111S11.4 23.65 12 23.65s1.088-.498 1.088-1.111zm4.376-4.091c0 .807-.644 1.461-1.438 1.461s-1.438-.654-1.438-1.461.644-1.461 1.438-1.461 1.438.654 1.438 1.461zm-.35 0c0-.613-.488-1.111-1.088-1.111s-1.088.498-1.088 1.111.488 1.111 1.088 1.111 1.088-.498 1.088-1.111zm2.939-1.461c-.794 0-1.438.654-1.438 1.461s.644 1.461 1.438 1.461 1.438-.654 1.438-1.461-.644-1.461-1.438-1.461z"/></svg></svg>
+category: analytics
+base_url: "{{credential.url}}/api/"
+credential:
+  label: Metabase
+  fields:
+    - {name: url, label: URL, required: true, description: "Your Metabase, like https://bi.acme.com."}
+    - {name: api_key, label: API key, secret: true, required: true, description: Admin settings › Authentication › API keys.}
+  auth:
+    type: header
+    name: x-api-key
+    value: "{{credential.api_key}}"
+errors:
+  message_path: message
+actions:
+  - name: Run Question
+    resource: Question
+    description: Runs a saved question and returns its rows.
+    fields:
+      - {name: id, label: Question ID, required: true}
+      - {name: parameters, label: Parameters, type: json, description: "Filter values, like [{\"type\": \"category\", \"target\": [\"variable\", [\"template-tag\", \"city\"]], \"value\": \"Recife\"}]."}
+    request: {method: POST, path: "card/{{fields.id}}/query", body: {parameters: "{{fields.parameters}}"}}
+  - name: Export Question
+    resource: Question
+    description: Runs a saved question and returns all its rows as CSV, JSON or XLSX.
+    fields:
+      - {name: id, label: Question ID, required: true}
+      - {name: format, label: Format, type: select, required: true, default: csv, options: [{label: CSV, value: csv}, {label: JSON, value: json}, {label: Excel, value: xlsx}]}
+    request: {method: POST, path: "card/{{fields.id}}/query/{{fields.format}}"}
+    output: {file: true}
+  - name: Get Question
+    resource: Question
+    description: Reads a saved question, with its query.
+    fields:
+      - {name: id, label: Question ID, required: true}
+    request: {method: GET, path: "card/{{fields.id}}"}
+  - name: List Questions
+    resource: Question
+    description: Lists saved questions.
+    request: {method: GET, path: card}
+  - name: Run SQL
+    resource: Query
+    description: Runs a SQL query on a database and returns the rows.
+    fields:
+      - {name: database, label: Database ID, type: number, required: true}
+      - {name: query, label: SQL, type: textarea, required: true}
+    request: {method: POST, path: dataset, body: {database: "{{fields.database}}", type: native, native: {query: "{{fields.query}}"}}}
+  - name: List Databases
+    resource: Database
+    description: Lists the connected databases.
+    request: {method: GET, path: database}
+  - name: List Dashboards
+    resource: Dashboard
+    description: Lists dashboards.
+    request: {method: GET, path: dashboard}
+  - name: Get Dashboard
+    resource: Dashboard
+    description: Reads a dashboard, with its cards.
+    fields:
+      - {name: id, label: Dashboard ID, required: true}
+    request: {method: GET, path: "dashboard/{{fields.id}}"}
+  - name: List Collections
+    resource: Collection
+    description: Lists collections.
+    request: {method: GET, path: collection}
+  - name: Search
+    resource: Search
+    description: Searches questions, dashboards, collections and tables.
+    fields:
+      - {name: q, label: Search, required: true}
+      - {name: models, label: Type, type: select, options: [{label: Question, value: card}, {label: Dashboard, value: dashboard}, {label: Collection, value: collection}, {label: Table, value: table}, {label: Model, value: dataset}]}
+    request: {method: GET, path: search, query: {q: "{{fields.q}}", models: "{{fields.models}}"}}
+  - name: List Users
+    resource: User
+    description: Lists users.
+    request: {method: GET, path: user}
+  - name: Create User
+    resource: User
+    description: Invites a user.
+    fields:
+      - {name: email, label: Email, required: true}
+      - {name: first_name, label: First name}
+      - {name: last_name, label: Last name}
+    request: {method: POST, path: user, body: {email: "{{fields.email}}", first_name: "{{fields.first_name}}", last_name: "{{fields.last_name}}"}}
+
+i18n:
+  pt-BR:
+    description: "Rode perguntas salvas e consultas SQL, exporte resultados em CSV, busque e liste dashboards, coleções, bancos e usuários no Metabase."
+    actions:
+      Run Question: {name: "Rodar pergunta", description: "Roda uma pergunta salva e devolve as linhas.", fields: {id: "ID", parameters: "Parâmetros"}}
+      Export Question: {name: "Exportar pergunta", description: "Roda uma pergunta salva e devolve todas as linhas em CSV, JSON ou XLSX.", fields: {id: "ID", format: "Formato"}}
+      Get Question: {name: "Ler pergunta", description: "Lê uma pergunta salva, com a consulta.", fields: {id: "ID"}}
+      List Questions: {name: "Listar perguntas", description: "Lista as perguntas salvas."}
+      Run SQL: {name: "Rodar SQL", description: "Roda uma consulta SQL num banco e devolve as linhas.", fields: {database: "ID do banco", query: "SQL"}}
+      List Databases: {name: "Listar bancos", description: "Lista os bancos conectados."}
+      List Dashboards: {name: "Listar dashboards", description: "Lista dashboards."}
+      Get Dashboard: {name: "Ler dashboard", description: "Lê um dashboard, com os cards.", fields: {id: "ID"}}
+      List Collections: {name: "Listar coleções", description: "Lista coleções."}
+      Search: {name: "Buscar", description: "Busca perguntas, dashboards, coleções e tabelas.", fields: {q: "Busca", models: "Tipo"}}
+      List Users: {name: "Listar usuários", description: "Lista usuários."}
+      Create User: {name: "Criar usuário", description: "Convida um usuário.", fields: {email: "Email", first_name: "Nome", last_name: "Sobrenome"}}

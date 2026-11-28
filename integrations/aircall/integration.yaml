@@ -1,0 +1,163 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/heddlehq/Bobbin/main/priv/integration.schema.json
+#
+# Aircall Public API with an API ID and token over HTTP basic: calls, comments, tags,
+# contacts, users, numbers and SMS, plus webhooks for call and contact events.
+id: aircall
+name: Aircall
+version: 1.0.0
+homepage: https://developer.aircall.io/api-references/
+description: Read calls, add comments and tags, manage contacts, send SMS, list users and numbers, and react to calls and contacts on Aircall.
+icon: hero-phone
+logo: |-
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><rect width="24" height="24" rx="5" fill="#FFFFFF"/><svg x="3.00" y="3.00" width="18.00" height="18.00" viewBox="0 0 24 24" fill="#00B388"><path d="M23.451 5.906a6.978 6.978 0 0 0-5.375-5.39C16.727.204 14.508 0 12 0S7.273.204 5.924.516a6.978 6.978 0 0 0-5.375 5.39C.237 7.26.034 9.485.034 12s.203 4.74.515 6.094a6.978 6.978 0 0 0 5.375 5.39C7.273 23.796 9.492 24 12 24s4.727-.204 6.076-.516a6.978 6.978 0 0 0 5.375-5.39c.311-1.354.515-3.578.515-6.094 0-2.515-.203-4.74-.515-6.094zm-5.873 12.396l-.003.001c-.428.152-1.165.283-2.102.377l-.147.014a.444.444 0 0 1-.45-.271 1.816 1.816 0 0 0-1.296-1.074c-.351-.081-.928-.134-1.58-.134s-1.229.053-1.58.134a1.817 1.817 0 0 0-1.291 1.062.466.466 0 0 1-.471.281 8 8 0 0 0-.129-.012c-.938-.094-1.676-.224-2.105-.377l-.003-.001a.76.76 0 0 1-.492-.713c0-.032.003-.066.005-.098.073-.979.666-3.272 1.552-5.89C8.5 8.609 9.559 6.187 10.037 5.714a1.029 1.029 0 0 1 .404-.26l.004-.002c.314-.106.892-.178 1.554-.178.663 0 1.241.071 1.554.178l.005.002a1.025 1.025 0 0 1 .405.26c.478.472 1.537 2.895 2.549 5.887.886 2.617 1.479 4.91 1.552 5.89.002.032.005.066.005.098a.76.76 0 0 1-.491.713z"/></svg></svg>
+category: communication
+base_url: https://api.aircall.io/v1/
+credential:
+  label: Aircall
+  fields:
+    - {name: api_id, label: API ID, required: true, description: Integrations & API › API keys.}
+    - {name: api_token, label: API token, secret: true, required: true}
+  auth:
+    type: basic
+    username: "{{credential.api_id}}"
+    password: "{{credential.api_token}}"
+errors:
+  message_path: message
+triggers:
+  - name: Event
+    description: Starts the flow when a call ends, is missed, a contact is created and more, by the events you pick.
+    fields:
+      - {name: events, label: Events, required: true, default: "call.ended", description: "With commas, like call.created, call.answered, call.ended, call.voicemail_left, call.commented, call.tagged, contact.created, contact.updated, message.received."}
+    webhook:
+      register:
+        request: {method: POST, path: webhooks, body: {custom_name: Heddle, url: "{{webhook.url}}", events: {_each: "{{fields.events}}", _value: "{{item}}"}}}
+        id_path: webhook.webhook_id
+      unregister:
+        request: {method: DELETE, path: "webhooks/{{webhook.id}}"}
+actions:
+  - name: List Calls
+    resource: Call
+    description: Lists calls, newest first, from a date if you want.
+    fields:
+      - {name: from, label: From, type: datetime}
+      - {name: per_page, label: Limit, type: number, default: 20}
+    request: {method: GET, path: calls, query: {order: desc, from: "{{fields.from}}", per_page: "{{fields.per_page}}"}}
+  - name: Get Call
+    resource: Call
+    description: Reads a call, with its recording and voicemail.
+    fields:
+      - {name: id, label: Call ID, required: true}
+    request: {method: GET, path: "calls/{{fields.id}}"}
+  - name: Search Calls
+    resource: Call
+    description: Finds calls by phone number, user or tag.
+    fields:
+      - {name: phone_number, label: Phone}
+      - {name: user_id, label: User ID}
+      - {name: tags, label: Tag IDs, description: With commas.}
+      - {name: direction, label: Direction, type: select, options: [{label: Inbound, value: inbound}, {label: Outbound, value: outbound}]}
+    request: {method: GET, path: calls/search, query: {phone_number: "{{fields.phone_number}}", user_id: "{{fields.user_id}}", "tags[]": "{{fields.tags}}", direction: "{{fields.direction}}"}}
+  - name: Comment on Call
+    resource: Call
+    description: Adds a note to a call.
+    fields:
+      - {name: id, label: Call ID, required: true}
+      - {name: content, label: Note, type: textarea, required: true, default: "{{result}}"}
+    request: {method: POST, path: "calls/{{fields.id}}/comments", body: {content: "{{fields.content}}"}}
+  - name: Tag Call
+    resource: Call
+    description: Adds a tag to a call.
+    fields:
+      - {name: id, label: Call ID, required: true}
+      - {name: tag_id, label: Tag ID, required: true}
+    request: {method: POST, path: "calls/{{fields.id}}/tags", body: {id: "{{fields.tag_id}}"}}
+  - name: Transfer Call
+    resource: Call
+    description: Transfers an ongoing call to a user or team.
+    fields:
+      - {name: id, label: Call ID, required: true}
+      - {name: user_id, label: User ID}
+      - {name: team_id, label: Team ID}
+    request: {method: POST, path: "calls/{{fields.id}}/transfers", body: {user_id: "{{fields.user_id}}", team_id: "{{fields.team_id}}"}}
+  - name: Create Contact
+    resource: Contact
+    description: Adds a contact shared with the team.
+    fields:
+      - {name: first_name, label: First name}
+      - {name: last_name, label: Last name}
+      - {name: company_name, label: Company}
+      - {name: phone, label: Phone, required: true, description: "With country code, like +5511999999999."}
+      - {name: email, label: Email}
+      - {name: information, label: Notes}
+    request: {method: POST, path: contacts, body: {first_name: "{{fields.first_name}}", last_name: "{{fields.last_name}}", company_name: "{{fields.company_name}}", information: "{{fields.information}}", phone_numbers: [{label: Work, value: "{{fields.phone}}"}], emails: [{_if: "{{fields.email}}", label: Work, value: "{{fields.email}}"}]}}
+  - name: Get Contact
+    resource: Contact
+    description: Reads a contact.
+    fields:
+      - {name: id, label: Contact ID, required: true}
+    request: {method: GET, path: "contacts/{{fields.id}}"}
+  - name: Search Contacts
+    resource: Contact
+    description: Finds contacts by phone or email.
+    fields:
+      - {name: phone_number, label: Phone}
+      - {name: email, label: Email}
+    request: {method: GET, path: contacts/search, query: {phone_number: "{{fields.phone_number}}", email: "{{fields.email}}"}}
+  - name: Update Contact
+    resource: Contact
+    description: Changes a contact's name, company or notes.
+    fields:
+      - {name: id, label: Contact ID, required: true}
+      - {name: first_name, label: First name}
+      - {name: last_name, label: Last name}
+      - {name: company_name, label: Company}
+      - {name: information, label: Notes}
+    request: {method: POST, path: "contacts/{{fields.id}}", body: {first_name: "{{fields.first_name}}", last_name: "{{fields.last_name}}", company_name: "{{fields.company_name}}", information: "{{fields.information}}"}}
+  - name: Delete Contact
+    resource: Contact
+    description: Deletes a contact.
+    fields:
+      - {name: id, label: Contact ID, required: true}
+    request: {method: DELETE, path: "contacts/{{fields.id}}"}
+  - name: Send SMS
+    resource: Message
+    description: Sends an SMS from one of your numbers.
+    fields:
+      - {name: number_id, label: Number ID, required: true}
+      - {name: to, label: To, required: true, description: "With country code, like +5511999999999."}
+      - {name: body, label: Message, type: textarea, required: true, default: "{{result}}"}
+    request: {method: POST, path: "numbers/{{fields.number_id}}/messages/native/send", body: {to: "{{fields.to}}", body: "{{fields.body}}"}}
+  - name: List Users
+    resource: User
+    description: Lists the users of the account.
+    request: {method: GET, path: users}
+  - name: List Numbers
+    resource: Number
+    description: Lists your phone numbers.
+    request: {method: GET, path: numbers}
+  - name: List Tags
+    resource: Tag
+    description: Lists tags.
+    request: {method: GET, path: tags}
+
+i18n:
+  pt-BR:
+    description: "Leia chamadas, adicione comentários e tags, gerencie contatos, envie SMS, liste usuários e números e reaja a chamadas e contatos no Aircall."
+    triggers:
+      Event: {name: "Evento", description: "Inicia o fluxo quando uma chamada termina, é perdida, um contato é criado e mais, pelos eventos escolhidos.", fields: {events: "Eventos"}}
+    actions:
+      List Calls: {name: "Listar chamadas", description: "Lista chamadas, mais novas primeiro, a partir de uma data se quiser.", fields: {from: "Desde", per_page: "Limite"}}
+      Get Call: {name: "Ler chamada", description: "Lê uma chamada, com gravação e correio de voz.", fields: {id: "ID"}}
+      Search Calls: {name: "Buscar chamadas", description: "Acha chamadas por telefone, usuário ou tag.", fields: {phone_number: "Telefone", user_id: "ID do usuário", tags: "IDs das tags", direction: "Direção"}}
+      Comment on Call: {name: "Comentar chamada", description: "Adiciona uma nota a uma chamada.", fields: {id: "ID", content: "Nota"}}
+      Tag Call: {name: "Marcar chamada", description: "Adiciona uma tag a uma chamada.", fields: {id: "ID", tag_id: "ID da tag"}}
+      Transfer Call: {name: "Transferir chamada", description: "Transfere uma chamada em andamento para um usuário ou time.", fields: {id: "ID", user_id: "ID do usuário", team_id: "ID do time"}}
+      Create Contact: {name: "Criar contato", description: "Adiciona um contato compartilhado com o time.", fields: {first_name: "Nome", last_name: "Sobrenome", company_name: "Empresa", phone: "Telefone", email: "Email", information: "Notas"}}
+      Get Contact: {name: "Ler contato", description: "Lê um contato.", fields: {id: "ID"}}
+      Search Contacts: {name: "Buscar contatos", description: "Acha contatos por telefone ou email.", fields: {phone_number: "Telefone", email: "Email"}}
+      Update Contact: {name: "Atualizar contato", description: "Muda nome, empresa ou notas de um contato.", fields: {id: "ID", first_name: "Nome", last_name: "Sobrenome", company_name: "Empresa", information: "Notas"}}
+      Delete Contact: {name: "Excluir contato", description: "Exclui um contato.", fields: {id: "ID"}}
+      Send SMS: {name: "Enviar SMS", description: "Envia um SMS de um dos seus números.", fields: {number_id: "ID do número", to: "Para", body: "Mensagem"}}
+      List Users: {name: "Listar usuários", description: "Lista os usuários da conta."}
+      List Numbers: {name: "Listar números", description: "Lista seus números."}
+      List Tags: {name: "Listar tags", description: "Lista tags."}

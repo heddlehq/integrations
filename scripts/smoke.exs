@@ -43,6 +43,16 @@ cred_sample = fn
 end
 credential = Map.new(integration.credential.fields, &{&1.name, cred_sample.(&1)}) |> Map.put("access_token", "tok")
 
+# A JWT key read as hex needs hex digits.
+credential =
+  with auth when is_map(auth) <- integration.credential.auth,
+       "hex" <- auth[:key_encoding] || auth["key_encoding"],
+       [_, n] <- Regex.run(~r/credential\.(\w+)/, auth[:key] || auth["key"] || "") do
+    Map.put(credential, n, "a1b2c3d4")
+  else
+    _ -> credential
+  end
+
 # A client certificate (credential.tls) gets a real one, made here, in the fields it names.
 credential =
   case integration.credential.tls do
