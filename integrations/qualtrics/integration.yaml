@@ -1,0 +1,110 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/heddlehq/Bobbin/main/priv/integration.schema.json
+#
+# Qualtrics API v3 with an API token: surveys, responses, distributions and
+# mailing lists, plus event subscriptions for completed responses.
+id: qualtrics
+name: Qualtrics
+version: 1.0.0
+homepage: https://api.qualtrics.com/
+description: List and read surveys, read, create and delete responses, list distributions, add contacts to mailing lists and react to completed responses on Qualtrics.
+icon: hero-clipboard-document-check
+logo: |-
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><rect width="24" height="24" rx="5" fill="#FFFFFF"/><svg x="3.00" y="3.00" width="18.00" height="18.00" viewBox="0 0 24 24" fill="#00B4EF"><title>Qualtrics</title><path d="M20.14 5.518l-2.695 9.538h-.034l-2.89-9.538H8.125l-2.19 3.893-2.318-3.893H.368l3.78 6.116L0 18.486h2.993l2.66-4.534 2.755 4.534h4.906v-8.99h.034q.102.564.195.966.093.402.175.744c.057.228.118.445.184.65.065.206.132.43.2.677l1.926 5.949h2.523l1.942-5.95q.213-.718.398-1.385a14.544 14.544 0 0 0 .32-1.506h.035v8.845H24V5.514zM7.373 11.651l3.383-5.616v11.118z"/></svg></svg>
+category: forms
+base_url: "https://{{credential.datacenter}}.qualtrics.com/API/v3/"
+credential:
+  label: Qualtrics
+  fields:
+    - {name: datacenter, label: Datacenter ID, required: true, description: "Like iad1 or fra1. Account settings › Qualtrics IDs."}
+    - {name: token, label: API token, secret: true, required: true, description: Same page.}
+  auth:
+    type: header
+    name: X-API-TOKEN
+    value: "{{credential.token}}"
+errors:
+  message_path: meta.error.errorMessage
+triggers:
+  - name: Response Completed
+    description: Starts the flow when someone completes a survey.
+    fields:
+      - {name: survey_id, label: Survey ID, required: true, description: Like SV_abc123.}
+    webhook:
+      register:
+        request: {method: POST, path: eventsubscriptions, body: {topics: "surveyengine.completedResponse.{{fields.survey_id}}", publicationUrl: "{{webhook.url}}", encrypt: false}}
+        id_path: result.id
+      unregister:
+        request: {method: DELETE, path: "eventsubscriptions/{{webhook.id}}"}
+actions:
+  - name: List Surveys
+    resource: Survey
+    description: Lists your surveys.
+    request: {method: GET, path: surveys}
+    output: {path: result.elements}
+  - name: Get Survey
+    resource: Survey
+    description: Reads a survey with its questions.
+    fields:
+      - {name: survey_id, label: Survey ID, required: true}
+    request: {method: GET, path: "surveys/{{fields.survey_id}}"}
+    output: {path: result}
+  - name: Get Response
+    resource: Response
+    description: Reads a response.
+    fields:
+      - {name: survey_id, label: Survey ID, required: true}
+      - {name: response_id, label: Response ID, required: true}
+    request: {method: GET, path: "surveys/{{fields.survey_id}}/responses/{{fields.response_id}}"}
+    output: {path: result}
+  - name: Create Response
+    resource: Response
+    description: Records a response with given answers.
+    fields:
+      - {name: survey_id, label: Survey ID, required: true}
+      - {name: values, label: Answers, type: json, required: true, default: '{"QID1": 1}'}
+    request: {method: POST, path: "surveys/{{fields.survey_id}}/responses", body: {values: "{{fields.values}}"}}
+    output: {path: result}
+  - name: Delete Response
+    resource: Response
+    description: Deletes a response.
+    fields:
+      - {name: survey_id, label: Survey ID, required: true}
+      - {name: response_id, label: Response ID, required: true}
+    request: {method: DELETE, path: "surveys/{{fields.survey_id}}/responses/{{fields.response_id}}"}
+  - name: List Distributions
+    resource: Distribution
+    description: Lists a survey's distributions.
+    fields:
+      - {name: survey_id, label: Survey ID, required: true}
+    request: {method: GET, path: distributions, query: {surveyId: "{{fields.survey_id}}"}}
+    output: {path: result.elements}
+  - name: Add Contact to Mailing List
+    resource: Contact
+    description: Adds a contact to a mailing list.
+    fields:
+      - {name: directory_id, label: Directory ID, required: true, description: Like POOL_abc123.}
+      - {name: mailing_list_id, label: Mailing list ID, required: true}
+      - {name: email, label: Email, required: true}
+      - {name: first_name, label: First name}
+      - {name: last_name, label: Last name}
+    request: {method: POST, path: "directories/{{fields.directory_id}}/mailinglists/{{fields.mailing_list_id}}/contacts", body: {email: "{{fields.email}}", firstName: "{{fields.first_name}}", lastName: "{{fields.last_name}}"}}
+    output: {path: result}
+  - name: Who Am I
+    resource: Account
+    description: Reads the token's user.
+    request: {method: GET, path: whoami}
+    output: {path: result}
+
+i18n:
+  pt-BR:
+    description: "Liste e leia pesquisas, leia, crie e exclua respostas, liste distribuições, adicione contatos a listas e reaja a respostas concluídas no Qualtrics."
+    triggers:
+      Response Completed: {name: "Resposta concluída", description: "Dispara quando alguém conclui a pesquisa.", fields: {survey_id: "ID da pesquisa"}}
+    actions:
+      List Surveys: {name: "Listar pesquisas", description: "Lista as suas pesquisas."}
+      Get Survey: {name: "Buscar pesquisa", description: "Lê a pesquisa com as perguntas.", fields: {survey_id: "ID da pesquisa"}}
+      Get Response: {name: "Buscar resposta", description: "Lê uma resposta.", fields: {survey_id: "ID da pesquisa", response_id: "ID da resposta"}}
+      Create Response: {name: "Criar resposta", description: "Registra uma resposta com as respostas dadas.", fields: {survey_id: "ID da pesquisa", values: "Respostas"}}
+      Delete Response: {name: "Excluir resposta", description: "Exclui uma resposta.", fields: {survey_id: "ID da pesquisa", response_id: "ID da resposta"}}
+      List Distributions: {name: "Listar distribuições", description: "Lista as distribuições da pesquisa.", fields: {survey_id: "ID da pesquisa"}}
+      Add Contact to Mailing List: {name: "Pôr contato na lista", description: "Adiciona um contato a uma lista de e-mails.", fields: {directory_id: "ID do diretório", mailing_list_id: "ID da lista", email: "E-mail", first_name: "Nome", last_name: "Sobrenome"}}
+      Who Am I: {name: "Minha conta", description: "Lê o usuário do token."}

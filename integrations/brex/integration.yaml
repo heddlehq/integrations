@@ -1,0 +1,120 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/heddlehq/Bobbin/main/priv/integration.schema.json
+#
+# Brex API with a user token: users, cards, card and cash transactions, cash
+# accounts and webhooks.
+id: brex
+name: Brex
+version: 1.0.0
+homepage: https://developer.brex.com/
+description: List and invite users, list, lock and unlock cards, read card and cash transactions and accounts and react to expense and transfer events on Brex.
+icon: hero-credit-card
+logo: |-
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><rect width="24" height="24" rx="5" fill="#FFFFFF"/><svg x="3.00" y="3.00" width="18.00" height="18.00" viewBox="0 0 24 24" fill="#212121"><title>Brex</title><path d="M18.69 2.319a3.868 3.868 0 0 0-3.108 1.547l-.759 1.007a1.658 1.658 0 0 1-1.313.656H0V21.68h5.296a3.87 3.87 0 0 0 3.108-1.547l.759-1.006a1.656 1.656 0 0 1 1.313-.657H24V2.319h-5.31Zm1.108 11.949h-5.66a3.87 3.87 0 0 0-3.108 1.547l-.759 1.007a1.658 1.658 0 0 1-1.313.656H4.202V9.731h5.661a3.868 3.868 0 0 0 3.107-1.547l.759-1.006a1.658 1.658 0 0 1 1.313-.657h4.771l-.015 7.747Z"/></svg></svg>
+category: finance
+base_url: https://platform.brexapis.com/
+credential:
+  label: Brex
+  fields:
+    - {name: token, label: User token, secret: true, required: true, description: "Developer › Settings › Create token."}
+  auth:
+    type: bearer
+    token: "{{credential.token}}"
+errors:
+  message_path: message
+triggers:
+  - name: Brex Event
+    description: Starts the flow on expenses, transfers and user changes.
+    fields:
+      - name: event_types
+        label: Events
+        type: multiselect
+        required: true
+        default: [EXPENSE_PAYMENT_UPDATED]
+        options:
+          - {label: Expense payment updated, value: EXPENSE_PAYMENT_UPDATED}
+          - {label: Transfer processed, value: TRANSFER_PROCESSED}
+          - {label: Transfer failed, value: TRANSFER_FAILED}
+          - {label: User updated, value: USER_UPDATED}
+          - {label: Referral created, value: REFERRAL_CREATED}
+    webhook:
+      register:
+        request: {method: POST, path: v1/webhooks, headers: {Idempotency-Key: "{{webhook.secret}}"}, body: {url: "{{webhook.url}}", event_types: "{{fields.event_types}}"}}
+        id_path: id
+      unregister:
+        request: {method: DELETE, path: "v1/webhooks/{{webhook.id}}"}
+actions:
+  - name: Get Me
+    resource: User
+    description: Reads the token's user.
+    request: {method: GET, path: v2/users/me}
+  - name: List Users
+    resource: User
+    description: Lists users, optionally by email.
+    fields:
+      - {name: email, label: Email}
+    request: {method: GET, path: v2/users, query: {email: "{{fields.email}}"}}
+    output: {path: items}
+  - name: Invite User
+    resource: User
+    description: Invites a user.
+    fields:
+      - {name: first_name, label: First name, required: true}
+      - {name: last_name, label: Last name, required: true}
+      - {name: email, label: Email, required: true}
+    request: {method: POST, path: v2/users, headers: {Idempotency-Key: "{{fields.email}}"}, body: {first_name: "{{fields.first_name}}", last_name: "{{fields.last_name}}", email: "{{fields.email}}"}}
+  - name: List Cards
+    resource: Card
+    description: Lists cards, optionally of a user.
+    fields:
+      - {name: user_id, label: User ID}
+    request: {method: GET, path: v2/cards, query: {user_id: "{{fields.user_id}}"}}
+    output: {path: items}
+  - name: Lock Card
+    resource: Card
+    description: Locks a card.
+    fields:
+      - {name: id, label: Card ID, required: true}
+      - {name: reason, label: Reason, type: select, default: OTHER, options: [{label: Card lost, value: CARD_LOST}, {label: Card not received, value: CARD_NOT_RECEIVED}, {label: Fraud, value: FRAUD}, {label: Other, value: OTHER}]}
+      - {name: description, label: Description}
+    request: {method: POST, path: "v2/cards/{{fields.id}}/lock", body: {reason: "{{fields.reason}}", description: "{{fields.description}}"}}
+  - name: Unlock Card
+    resource: Card
+    description: Unlocks a card.
+    fields:
+      - {name: id, label: Card ID, required: true}
+    request: {method: POST, path: "v2/cards/{{fields.id}}/unlock"}
+  - name: List Card Transactions
+    resource: Transaction
+    description: Lists settled card transactions.
+    fields:
+      - {name: posted_at_start, label: Since, type: datetime}
+    request: {method: GET, path: v2/transactions/card/primary, query: {posted_at_start: "{{fields.posted_at_start}}"}}
+    output: {path: items}
+  - name: List Cash Accounts
+    resource: Account
+    description: Lists cash accounts with balances.
+    request: {method: GET, path: v2/accounts/cash}
+    output: {path: items}
+  - name: List Cash Transactions
+    resource: Transaction
+    description: Lists a cash account's transactions.
+    fields:
+      - {name: id, label: Cash account ID, required: true}
+    request: {method: GET, path: "v2/transactions/cash/{{fields.id}}"}
+    output: {path: items}
+
+i18n:
+  pt-BR:
+    description: "Liste e convide usuários, liste, bloqueie e desbloqueie cartões, leia transações de cartão e de conta e reaja a eventos de despesas e transferências na Brex."
+    triggers:
+      Brex Event: {name: "Evento da Brex", description: "Dispara em despesas, transferências e mudanças de usuário.", fields: {event_types: "Eventos"}}
+    actions:
+      Get Me: {name: "Minha conta", description: "Lê o usuário do token."}
+      List Users: {name: "Listar usuários", description: "Lista usuários, ou acha pelo e-mail.", fields: {email: "E-mail"}}
+      Invite User: {name: "Convidar usuário", description: "Convida um usuário.", fields: {first_name: "Nome", last_name: "Sobrenome", email: "E-mail"}}
+      List Cards: {name: "Listar cartões", description: "Lista cartões, ou os de um usuário.", fields: {user_id: "ID do usuário"}}
+      Lock Card: {name: "Bloquear cartão", description: "Bloqueia um cartão.", fields: {id: "ID do cartão", reason: "Motivo", description: "Descrição"}}
+      Unlock Card: {name: "Desbloquear cartão", description: "Desbloqueia um cartão.", fields: {id: "ID do cartão"}}
+      List Card Transactions: {name: "Transações de cartão", description: "Lista as transações de cartão liquidadas.", fields: {posted_at_start: "Desde"}}
+      List Cash Accounts: {name: "Contas", description: "Lista as contas com saldo."}
+      List Cash Transactions: {name: "Transações da conta", description: "Lista as transações de uma conta.", fields: {id: "ID da conta"}}
