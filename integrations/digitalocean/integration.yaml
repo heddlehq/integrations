@@ -1,0 +1,174 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/heddlehq/Bobbin/main/priv/integration.schema.json
+#
+# DigitalOcean API v2 with a bearer personal access token.
+id: digitalocean
+name: DigitalOcean
+version: 1.0.0
+homepage: https://docs.digitalocean.com/reference/api/
+description: Create, power and snapshot droplets, deploy App Platform apps, manage DNS records and read the balance on DigitalOcean.
+icon: hero-server
+logo: |-
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><rect width="24" height="24" rx="5" fill="#FFFFFF"/><svg x="3.00" y="3.00" width="18.00" height="18.00" viewBox="0 0 24 24"><path d="M12.04 0C5.408-.02.005 5.37.005 11.992h4.638c0-4.923 4.882-8.731 10.064-6.855a6.95 6.95 0 014.147 4.148c1.889 5.177-1.924 10.055-6.84 10.064v-4.61H7.391v4.623h4.61V24c7.86 0 13.967-7.588 11.397-15.83-1.115-3.59-3.985-6.446-7.575-7.575A12.8 12.8 0 0012.039 0zM7.39 19.362H3.828v3.564H7.39zm-3.563 0v-2.978H.85v2.978z"/></svg></svg>
+category: devops
+base_url: https://api.digitalocean.com/v2/
+credential:
+  label: DigitalOcean
+  fields:
+    - {name: token, label: Personal access token, secret: true, required: true, description: API › Tokens.}
+  auth:
+    type: bearer
+    token: "{{credential.token}}"
+errors:
+  message_path: message
+actions:
+  - name: List Droplets
+    resource: Droplet
+    description: Lists droplets, by tag if you want.
+    fields:
+      - {name: tag_name, label: Tag}
+    request: {method: GET, path: droplets, query: {tag_name: "{{fields.tag_name}}", per_page: 200}}
+    output: {path: droplets}
+  - name: Get Droplet
+    resource: Droplet
+    description: Reads a droplet.
+    fields:
+      - {name: id, label: Droplet ID, required: true}
+    request: {method: GET, path: "droplets/{{fields.id}}"}
+    output: {path: droplet}
+  - name: Create Droplet
+    resource: Droplet
+    description: Makes a droplet from an image, in a region and size.
+    fields:
+      - {name: name, label: Name, required: true}
+      - {name: region, label: Region, required: true, default: nyc3}
+      - {name: size, label: Size, required: true, default: s-1vcpu-1gb}
+      - {name: image, label: Image, required: true, default: ubuntu-24-04-x64}
+      - {name: ssh_keys, label: SSH key IDs or fingerprints, description: With commas.}
+      - {name: tags, label: Tags, description: With commas.}
+      - {name: user_data, label: User data, type: textarea}
+      - {name: backups, label: Backups, type: boolean}
+    request: {method: POST, path: droplets, body: {name: "{{fields.name}}", region: "{{fields.region}}", size: "{{fields.size}}", image: "{{fields.image}}", ssh_keys: {_each: "{{fields.ssh_keys}}", _value: "{{item}}"}, tags: {_each: "{{fields.tags}}", _value: "{{item}}"}, user_data: "{{fields.user_data}}", backups: "{{fields.backups}}"}}
+    output: {path: droplet}
+  - name: Delete Droplet
+    resource: Droplet
+    description: Deletes a droplet.
+    fields:
+      - {name: id, label: Droplet ID, required: true}
+    request: {method: DELETE, path: "droplets/{{fields.id}}"}
+  - name: Droplet Action
+    resource: Droplet
+    description: Reboots, powers on or off, shuts down or snapshots a droplet.
+    fields:
+      - {name: id, label: Droplet ID, required: true}
+      - {name: type, label: Action, type: select, required: true, default: reboot, options: [{label: Reboot, value: reboot}, {label: Power on, value: power_on}, {label: Power off, value: power_off}, {label: Shut down, value: shutdown}, {label: Power cycle, value: power_cycle}, {label: Snapshot, value: snapshot}, {label: Enable backups, value: enable_backups}]}
+      - {name: name, label: Snapshot name}
+    request: {method: POST, path: "droplets/{{fields.id}}/actions", body: {type: "{{fields.type}}", name: "{{fields.name}}"}}
+    output: {path: action}
+  - name: Resize Droplet
+    resource: Droplet
+    description: Changes the size of a powered-off droplet.
+    fields:
+      - {name: id, label: Droplet ID, required: true}
+      - {name: size, label: Size, required: true}
+      - {name: disk, label: Resize disk too, type: boolean}
+    request: {method: POST, path: "droplets/{{fields.id}}/actions", body: {type: resize, size: "{{fields.size}}", disk: "{{fields.disk}}"}}
+    output: {path: action}
+  - name: List Apps
+    resource: App
+    description: Lists the App Platform apps.
+    request: {method: GET, path: apps}
+    output: {path: apps}
+  - name: Get App
+    resource: App
+    description: Reads an app, with its live URL and last deployment.
+    fields:
+      - {name: id, label: App ID, required: true}
+    request: {method: GET, path: "apps/{{fields.id}}"}
+    output: {path: app}
+  - name: Deploy App
+    resource: App
+    description: Starts a deployment of an app, rebuilding it if you want.
+    fields:
+      - {name: id, label: App ID, required: true}
+      - {name: force_build, label: Force build, type: boolean}
+    request: {method: POST, path: "apps/{{fields.id}}/deployments", body: {force_build: "{{fields.force_build}}"}}
+    output: {path: deployment}
+  - name: List Domains
+    resource: DNS
+    description: Lists your domains.
+    request: {method: GET, path: domains}
+    output: {path: domains}
+  - name: List DNS Records
+    resource: DNS
+    description: Lists the records of a domain.
+    fields:
+      - {name: domain, label: Domain, required: true}
+      - {name: type, label: Type}
+      - {name: name, label: Name}
+    request: {method: GET, path: "domains/{{fields.domain}}/records", query: {type: "{{fields.type}}", name: "{{fields.name}}", per_page: 200}}
+    output: {path: domain_records}
+  - name: Create DNS Record
+    resource: DNS
+    description: Adds a record to a domain.
+    fields:
+      - {name: domain, label: Domain, required: true}
+      - {name: type, label: Type, type: select, required: true, default: A, options: [{label: A, value: A}, {label: AAAA, value: AAAA}, {label: CNAME, value: CNAME}, {label: MX, value: MX}, {label: TXT, value: TXT}, {label: NS, value: NS}, {label: SRV, value: SRV}, {label: CAA, value: CAA}]}
+      - {name: name, label: Name, required: true, description: "@ for the domain itself."}
+      - {name: data, label: Value, required: true}
+      - {name: ttl, label: TTL, type: number, default: 1800}
+      - {name: priority, label: Priority, type: number}
+    request: {method: POST, path: "domains/{{fields.domain}}/records", body: {type: "{{fields.type}}", name: "{{fields.name}}", data: "{{fields.data}}", ttl: "{{fields.ttl}}", priority: "{{fields.priority}}"}}
+    output: {path: domain_record}
+  - name: Update DNS Record
+    resource: DNS
+    description: Changes the value or TTL of a record.
+    fields:
+      - {name: domain, label: Domain, required: true}
+      - {name: record_id, label: Record ID, required: true}
+      - {name: data, label: Value}
+      - {name: ttl, label: TTL, type: number}
+    request: {method: PATCH, path: "domains/{{fields.domain}}/records/{{fields.record_id}}", body: {data: "{{fields.data}}", ttl: "{{fields.ttl}}"}}
+    output: {path: domain_record}
+  - name: Delete DNS Record
+    resource: DNS
+    description: Removes a record from a domain.
+    fields:
+      - {name: domain, label: Domain, required: true}
+      - {name: record_id, label: Record ID, required: true}
+    request: {method: DELETE, path: "domains/{{fields.domain}}/records/{{fields.record_id}}"}
+  - name: List SSH Keys
+    resource: Account
+    description: Lists the SSH keys of the account.
+    request: {method: GET, path: account/keys}
+    output: {path: ssh_keys}
+  - name: Get Balance
+    resource: Account
+    description: Reads the balance and month-to-date usage.
+    request: {method: GET, path: customers/my/balance}
+  - name: Get Account
+    resource: Account
+    description: Reads the account, with its droplet limit.
+    request: {method: GET, path: account}
+    output: {path: account}
+
+i18n:
+  pt-BR:
+    description: "Crie, ligue, desligue e faça snapshot de droplets, faça deploy de apps do App Platform, gerencie registros DNS e leia o saldo na DigitalOcean."
+    actions:
+      List Droplets: {name: "Listar droplets", description: "Lista droplets, por tag se quiser.", fields: {tag_name: "Tag"}}
+      Get Droplet: {name: "Ler droplet", description: "Lê um droplet.", fields: {id: "ID do droplet"}}
+      Create Droplet: {name: "Criar droplet", description: "Cria um droplet a partir de uma imagem, numa região e tamanho.", fields: {name: "Nome", region: "Região", size: "Tamanho", image: "Imagem", ssh_keys: "IDs ou fingerprints de chaves SSH", tags: "Tags", user_data: "User data", backups: "Backups"}}
+      Delete Droplet: {name: "Excluir droplet", description: "Exclui um droplet.", fields: {id: "ID do droplet"}}
+      Droplet Action: {name: "Ação no droplet", description: "Reinicia, liga, desliga ou faz snapshot de um droplet.", fields: {id: "ID do droplet", type: "Ação", name: "Nome do snapshot"}}
+      Resize Droplet: {name: "Redimensionar droplet", description: "Muda o tamanho de um droplet desligado.", fields: {id: "ID do droplet", size: "Tamanho", disk: "Redimensionar o disco também"}}
+      List Apps: {name: "Listar apps", description: "Lista os apps do App Platform."}
+      Get App: {name: "Ler app", description: "Lê um app, com a URL e o último deployment.", fields: {id: "ID do app"}}
+      Deploy App: {name: "Fazer deploy do app", description: "Começa um deployment de um app, refazendo o build se quiser.", fields: {id: "ID do app", force_build: "Forçar build"}}
+      List Domains: {name: "Listar domínios", description: "Lista seus domínios."}
+      List DNS Records: {name: "Listar registros DNS", description: "Lista os registros de um domínio.", fields: {domain: "Domínio", type: "Tipo", name: "Nome"}}
+      Create DNS Record: {name: "Criar registro DNS", description: "Adiciona um registro a um domínio.", fields: {domain: "Domínio", type: "Tipo", name: "Nome", data: "Valor", ttl: "TTL", priority: "Prioridade"}}
+      Update DNS Record: {name: "Alterar registro DNS", description: "Muda o valor ou o TTL de um registro.", fields: {domain: "Domínio", record_id: "ID do registro", data: "Valor", ttl: "TTL"}}
+      Delete DNS Record: {name: "Excluir registro DNS", description: "Remove um registro de um domínio.", fields: {domain: "Domínio", record_id: "ID do registro"}}
+      List SSH Keys: {name: "Listar chaves SSH", description: "Lista as chaves SSH da conta."}
+      Get Balance: {name: "Ler saldo", description: "Lê o saldo e o uso do mês."}
+      Get Account: {name: "Ler conta", description: "Lê a conta, com o limite de droplets."}

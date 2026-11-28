@@ -1,0 +1,195 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/heddlehq/Bobbin/main/priv/integration.schema.json
+#
+# Heroku Platform API v3 with a bearer API key. The trigger subscribes an app webhook to
+# entity types and checks Heroku-Webhook-Hmac-SHA256 (base64) with its own secret.
+id: heroku
+name: Heroku
+version: 1.0.0
+homepage: https://devcenter.heroku.com/articles/platform-api-reference
+description: Create and delete apps, deploy builds, roll back releases, scale and restart dynos, run commands, set config vars and react to app events on Heroku.
+icon: hero-server-stack
+logo: |-
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><rect width="24" height="24" rx="5" fill="#FFFFFF"/><svg x="3.00" y="3.00" width="18.00" height="18.00" viewBox="0 0 24 24"><path d="M20.61 0H3.39C2.189 0 1.23.96 1.23 2.16v19.681c0 1.198.959 2.159 2.16 2.159h17.22c1.2 0 2.159-.961 2.159-2.159V2.16C22.77.96 21.811 0 20.61 0zm.96 21.841c0 .539-.421.96-.96.96H3.39c-.54 0-.96-.421-.96-.96V2.16c0-.54.42-.961.96-.961h17.22c.539 0 .96.421.96.961v19.681zM6.63 20.399L9.33 18l-2.7-2.4v4.799zm9.72-9.719c-.479-.48-1.379-1.08-2.879-1.08-1.621 0-3.301.421-4.5.84V3.6h-2.4v10.38l1.68-.78s2.76-1.26 5.16-1.26c1.2 0 1.5.66 1.5 1.26v7.2h2.4v-7.2c.059-.179.059-1.501-.961-2.52zM13.17 7.5h2.4c1.08-1.26 1.62-2.521 1.8-3.9h-2.399c-.241 1.379-.841 2.64-1.801 3.9z"/></svg></svg>
+category: devops
+base_url: https://api.heroku.com/
+headers:
+  Accept: application/vnd.heroku+json; version=3
+credential:
+  label: Heroku
+  fields:
+    - {name: api_key, label: API key, secret: true, required: true, description: "Account settings › API Key, or heroku authorizations:create."}
+  auth:
+    type: bearer
+    token: "{{credential.api_key}}"
+errors:
+  message_path: message
+triggers:
+  - name: App Event
+    description: Starts the flow on events of an app, like a new release, a build or a dyno change.
+    fields:
+      - {name: app, label: App, type: select, required: true, options_from: {request: {method: GET, path: apps}, label: name, value: name}}
+      - {name: include, label: Events, required: true, default: "api:release,api:build", description: "With commas: api:release, api:build, api:dyno, api:formation, api:addon, api:domain, api:app."}
+    webhook:
+      register:
+        request: {method: POST, path: "apps/{{fields.app}}/webhooks", body: {include: {_each: "{{fields.include}}", _value: "{{item}}"}, level: notify, url: "{{webhook.url}}", secret: "{{webhook.secret}}"}}
+        id_path: id
+      unregister:
+        request: {method: DELETE, path: "apps/{{fields.app}}/webhooks/{{webhook.id}}"}
+      signature:
+        header: Heroku-Webhook-Hmac-SHA256
+        secret: "{{webhook.secret}}"
+        encoding: base64
+actions:
+  - name: List Apps
+    resource: App
+    description: Lists your apps.
+    request: {method: GET, path: apps}
+  - name: Get App
+    resource: App
+    description: Reads an app.
+    fields:
+      - {name: app, label: App, type: select, required: true, options_from: {request: {method: GET, path: apps}, label: name, value: name}}
+    request: {method: GET, path: "apps/{{fields.app}}"}
+  - name: Create App
+    resource: App
+    description: Makes an app.
+    fields:
+      - {name: name, label: Name}
+      - {name: region, label: Region, type: select, default: us, options: [{label: United States, value: us}, {label: Europe, value: eu}]}
+      - {name: stack, label: Stack, default: heroku-24}
+    request: {method: POST, path: apps, body: {name: "{{fields.name}}", region: "{{fields.region}}", stack: "{{fields.stack}}"}}
+  - name: Delete App
+    resource: App
+    description: Deletes an app.
+    fields:
+      - {name: app, label: App, type: select, required: true, options_from: {request: {method: GET, path: apps}, label: name, value: name}}
+    request: {method: DELETE, path: "apps/{{fields.app}}"}
+  - name: Create Build
+    resource: Build
+    description: Builds and releases an app from a tarball of its source at a URL.
+    fields:
+      - {name: app, label: App, type: select, required: true, options_from: {request: {method: GET, path: apps}, label: name, value: name}}
+      - {name: url, label: Source tarball URL, required: true}
+      - {name: version, label: Version, description: "Like a commit SHA."}
+    request: {method: POST, path: "apps/{{fields.app}}/builds", body: {source_blob: {url: "{{fields.url}}", version: "{{fields.version}}"}}}
+  - name: Get Build
+    resource: Build
+    description: Reads a build, with its status.
+    fields:
+      - {name: app, label: App, type: select, required: true, options_from: {request: {method: GET, path: apps}, label: name, value: name}}
+      - {name: id, label: Build ID, required: true}
+    request: {method: GET, path: "apps/{{fields.app}}/builds/{{fields.id}}"}
+  - name: List Releases
+    resource: Release
+    description: Lists the releases of an app, newest first.
+    fields:
+      - {name: app, label: App, type: select, required: true, options_from: {request: {method: GET, path: apps}, label: name, value: name}}
+    request: {method: GET, path: "apps/{{fields.app}}/releases", headers: {Range: "version ..; order=desc, max=50"}}
+  - name: Roll Back
+    resource: Release
+    description: Rolls an app back to an earlier release.
+    fields:
+      - {name: app, label: App, type: select, required: true, options_from: {request: {method: GET, path: apps}, label: name, value: name}}
+      - {name: release, label: Release ID or version, required: true}
+    request: {method: POST, path: "apps/{{fields.app}}/releases", body: {release: "{{fields.release}}"}}
+  - name: Get Config Vars
+    resource: Config
+    description: Reads the config vars of an app.
+    fields:
+      - {name: app, label: App, type: select, required: true, options_from: {request: {method: GET, path: apps}, label: name, value: name}}
+    request: {method: GET, path: "apps/{{fields.app}}/config-vars"}
+  - name: Set Config Vars
+    resource: Config
+    description: Sets config vars of an app; null removes one. Restarts the dynos.
+    fields:
+      - {name: app, label: App, type: select, required: true, options_from: {request: {method: GET, path: apps}, label: name, value: name}}
+      - {name: vars, label: Vars, type: json, required: true, default: '{"FEATURE_X": "on"}'}
+    request: {method: PATCH, path: "apps/{{fields.app}}/config-vars", body: "{{fields.vars}}"}
+  - name: List Dynos
+    resource: Dyno
+    description: Lists the dynos of an app, with their state.
+    fields:
+      - {name: app, label: App, type: select, required: true, options_from: {request: {method: GET, path: apps}, label: name, value: name}}
+    request: {method: GET, path: "apps/{{fields.app}}/dynos"}
+  - name: Restart All Dynos
+    resource: Dyno
+    description: Restarts all dynos of an app.
+    fields:
+      - {name: app, label: App, type: select, required: true, options_from: {request: {method: GET, path: apps}, label: name, value: name}}
+    request: {method: DELETE, path: "apps/{{fields.app}}/dynos"}
+  - name: Restart Dyno
+    resource: Dyno
+    description: Restarts one dyno of an app.
+    fields:
+      - {name: app, label: App, type: select, required: true, options_from: {request: {method: GET, path: apps}, label: name, value: name}}
+      - {name: dyno, label: Dyno, required: true, description: "Like web.1."}
+    request: {method: DELETE, path: "apps/{{fields.app}}/dynos/{{fields.dyno}}"}
+  - name: Run Command
+    resource: Dyno
+    description: Runs a command in a one-off dyno, like a migration.
+    fields:
+      - {name: app, label: App, type: select, required: true, options_from: {request: {method: GET, path: apps}, label: name, value: name}}
+      - {name: command, label: Command, required: true}
+      - {name: size, label: Size, default: basic}
+    request: {method: POST, path: "apps/{{fields.app}}/dynos", body: {command: "{{fields.command}}", size: "{{fields.size}}", attach: false}}
+  - name: Scale
+    resource: Dyno
+    description: Changes how many dynos of a type run, and their size.
+    fields:
+      - {name: app, label: App, type: select, required: true, options_from: {request: {method: GET, path: apps}, label: name, value: name}}
+      - {name: type, label: Process type, required: true, default: web}
+      - {name: quantity, label: Quantity, type: number}
+      - {name: size, label: Size, description: "Like basic, standard-1x or performance-m."}
+    request: {method: PATCH, path: "apps/{{fields.app}}/formation/{{fields.type}}", body: {quantity: "{{fields.quantity}}", size: "{{fields.size}}"}}
+  - name: List Add-ons
+    resource: Add-on
+    description: Lists the add-ons of an app.
+    fields:
+      - {name: app, label: App, type: select, required: true, options_from: {request: {method: GET, path: apps}, label: name, value: name}}
+    request: {method: GET, path: "apps/{{fields.app}}/addons"}
+  - name: List Domains
+    resource: Domain
+    description: Lists the domains of an app.
+    fields:
+      - {name: app, label: App, type: select, required: true, options_from: {request: {method: GET, path: apps}, label: name, value: name}}
+    request: {method: GET, path: "apps/{{fields.app}}/domains"}
+  - name: Add Domain
+    resource: Domain
+    description: Adds a domain to an app; returns the DNS target to point it at.
+    fields:
+      - {name: app, label: App, type: select, required: true, options_from: {request: {method: GET, path: apps}, label: name, value: name}}
+      - {name: hostname, label: Hostname, required: true}
+    request: {method: POST, path: "apps/{{fields.app}}/domains", body: {hostname: "{{fields.hostname}}", sni_endpoint: null}}
+  - name: Get Logs URL
+    resource: Log
+    description: Makes a link to read the latest log lines of an app.
+    fields:
+      - {name: app, label: App, type: select, required: true, options_from: {request: {method: GET, path: apps}, label: name, value: name}}
+      - {name: lines, label: Lines, type: number, default: 100}
+    request: {method: POST, path: "apps/{{fields.app}}/log-sessions", body: {lines: "{{fields.lines}}", tail: false}}
+
+i18n:
+  pt-BR:
+    description: "Crie e exclua apps, faça deploy de builds, volte releases, escale e reinicie dynos, rode comandos, defina config vars e reaja a eventos de apps no Heroku."
+    triggers:
+      App Event: {name: "Evento do app", description: "Inicia o fluxo com eventos de um app, como uma nova release, um build ou uma mudança de dyno.", fields: {app: "App", include: "Eventos"}}
+    actions:
+      List Apps: {name: "Listar apps", description: "Lista seus apps."}
+      Get App: {name: "Ler app", description: "Lê um app.", fields: {app: "App"}}
+      Create App: {name: "Criar app", description: "Cria um app.", fields: {name: "Nome", region: "Região", stack: "Stack"}}
+      Delete App: {name: "Excluir app", description: "Exclui um app.", fields: {app: "App"}}
+      Create Build: {name: "Criar build", description: "Faz build e release de um app a partir de um tarball do código numa URL.", fields: {app: "App", url: "URL do tarball", version: "Versão"}}
+      Get Build: {name: "Ler build", description: "Lê um build, com o status.", fields: {app: "App", id: "ID do build"}}
+      List Releases: {name: "Listar releases", description: "Lista as releases de um app, das mais novas às mais antigas.", fields: {app: "App"}}
+      Roll Back: {name: "Voltar release", description: "Volta um app para uma release anterior.", fields: {app: "App", release: "ID ou versão da release"}}
+      Get Config Vars: {name: "Ler config vars", description: "Lê as config vars de um app.", fields: {app: "App"}}
+      Set Config Vars: {name: "Definir config vars", description: "Define config vars de um app; null remove uma. Reinicia os dynos.", fields: {app: "App", vars: "Variáveis"}}
+      List Dynos: {name: "Listar dynos", description: "Lista os dynos de um app, com o estado.", fields: {app: "App"}}
+      Restart All Dynos: {name: "Reiniciar todos os dynos", description: "Reinicia todos os dynos de um app.", fields: {app: "App"}}
+      Restart Dyno: {name: "Reiniciar dyno", description: "Reinicia um dyno de um app.", fields: {app: "App", dyno: "Dyno"}}
+      Run Command: {name: "Rodar comando", description: "Roda um comando num dyno avulso, como uma migração.", fields: {app: "App", command: "Comando", size: "Tamanho"}}
+      Scale: {name: "Escalar", description: "Muda quantos dynos de um tipo rodam e o tamanho deles.", fields: {app: "App", type: "Tipo de processo", quantity: "Quantidade", size: "Tamanho"}}
+      List Add-ons: {name: "Listar add-ons", description: "Lista os add-ons de um app.", fields: {app: "App"}}
+      List Domains: {name: "Listar domínios", description: "Lista os domínios de um app.", fields: {app: "App"}}
+      Add Domain: {name: "Adicionar domínio", description: "Adiciona um domínio a um app; devolve o alvo DNS para apontar.", fields: {app: "App", hostname: "Hostname"}}
+      Get Logs URL: {name: "Gerar link de logs", description: "Gera um link para ler as últimas linhas de log de um app.", fields: {app: "App", lines: "Linhas"}}
