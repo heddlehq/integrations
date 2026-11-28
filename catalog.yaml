@@ -337,10 +337,10 @@ integrations:
   - {id: figma, name: Figma, category: design, phase: 3, origin: n8n, auth: oauth2, n8n: Figma, kind: manifest, status: planned}
   - {id: miro, name: Miro, category: design, phase: 3, origin: extra, auth: oauth2, kind: manifest, status: planned}
   - {id: azure_devops, name: Azure DevOps, category: dev, phase: 3, origin: extra, auth: basic, host: true, kind: manifest, status: planned}
-  - {id: bitbucket, name: Bitbucket, category: dev, phase: 3, origin: n8n, auth: basic, n8n: Bitbucket, kind: manifest, status: planned}
+  - {id: bitbucket, name: Bitbucket, category: dev, phase: 3, origin: n8n, auth: basic, n8n: Bitbucket, kind: manifest, status: draft}
   - {id: git, name: Git, category: dev, phase: 3, origin: n8n, auth: basic, n8n: Git, kind: package, status: planned}
   - {id: launchdarkly, name: LaunchDarkly, category: dev, phase: 3, origin: extra, auth: header, kind: manifest, status: planned}
-  - {id: npm, name: npm, category: dev, phase: 3, origin: n8n, auth: bearer, n8n: Npm, kind: manifest, status: planned}
+  - {id: npm, name: npm, category: dev, phase: 3, origin: n8n, auth: bearer, n8n: Npm, kind: manifest, status: draft}
   - {id: postman, name: Postman, category: dev, phase: 3, origin: extra, auth: header, kind: manifest, status: planned}
   - {id: sonarcloud, name: SonarQube Cloud, category: dev, phase: 3, origin: extra, auth: bearer, kind: manifest, status: planned}
   - {id: statsig, name: Statsig, category: dev, phase: 3, origin: extra, auth: header, kind: manifest, status: planned}
@@ -348,10 +348,10 @@ integrations:
   - {id: aws_elb, name: AWS Elastic Load Balancing, category: devops, phase: 3, origin: n8n, auth: aws, n8n: Aws/ELB, kind: package, lib: {name: aws, version: 1.0.16, released: 2026-11-16}, status: planned}
   - {id: aws_lambda, name: AWS Lambda, category: devops, phase: 3, origin: n8n, auth: aws, n8n: Aws, kind: package, lib: {name: aws, version: 1.0.16, released: 2026-11-16}, status: planned}
   - {id: circleci, name: CircleCI, category: devops, phase: 3, origin: n8n, auth: header, n8n: CircleCi, kind: manifest, status: draft}
-  - {id: cloudflare, name: Cloudflare, category: devops, phase: 3, origin: n8n, auth: bearer, n8n: Cloudflare, kind: package, lib: {name: cloudflare, version: 0.5.0, released: 2026-02-19}, status: planned}
+  - {id: cloudflare, name: Cloudflare, category: devops, phase: 3, origin: n8n, auth: bearer, n8n: Cloudflare, kind: manifest, status: draft}
   - {id: digitalocean, name: DigitalOcean, category: devops, phase: 3, origin: extra, auth: bearer, kind: manifest, status: draft}
   - {id: docker_hub, name: Docker Hub, category: devops, phase: 3, origin: extra, auth: bearer, kind: manifest, status: planned}
-  - {id: fly_io, name: Fly.io, category: devops, phase: 3, origin: extra, auth: bearer, kind: manifest, status: planned}
+  - {id: fly_io, name: Fly.io, category: devops, phase: 3, origin: extra, auth: bearer, kind: manifest, status: draft}
   - {id: heroku, name: Heroku, category: devops, phase: 3, origin: extra, auth: bearer, kind: manifest, status: draft}
   - {id: jenkins, name: Jenkins, category: devops, phase: 3, origin: n8n, auth: basic, n8n: Jenkins, host: true, kind: manifest, status: planned}
   - {id: netlify, name: Netlify, category: devops, phase: 3, origin: n8n, auth: bearer, n8n: Netlify, kind: manifest, status: draft}

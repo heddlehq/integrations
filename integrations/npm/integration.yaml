@@ -1,0 +1,72 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/heddlehq/Bobbin/main/priv/integration.schema.json
+#
+# npm public registry and its search and download counts APIs, keyless: package
+# details, versions, search and downloads.
+id: npm
+name: npm
+version: 1.0.0
+homepage: https://github.com/npm/registry/blob/main/docs/REGISTRY-API.md
+description: Read packages and their versions, search the registry and count downloads on npm.
+icon: hero-cube
+logo: |-
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><rect width="24" height="24" rx="5" fill="#FFFFFF"/><svg x="3.00" y="3.00" width="18.00" height="18.00" viewBox="0 0 24 24" fill="#CB3837"><path d="M1.763 0C.786 0 0 .786 0 1.763v20.474C0 23.214.786 24 1.763 24h20.474c.977 0 1.763-.786 1.763-1.763V1.763C24 .786 23.214 0 22.237 0zM5.13 5.323l13.837.019-.009 13.836h-3.464l.01-10.382h-3.456L12.04 19.17H5.113z"/></svg></svg>
+category: development
+base_url: https://registry.npmjs.org/
+credential: {label: npm, fields: [], auth: {type: none}}
+errors:
+  message_path: error
+triggers:
+  - name: New Version
+    description: Starts the flow when a package publishes a new version, checking every hour.
+    fields:
+      - {name: package, label: Package, required: true}
+    request: {method: GET, path: "-/v1/search", query: {text: "{{fields.package}}", size: 1}}
+    output: {path: objects}
+    poll: {every: 60, id: package.version}
+actions:
+  - name: Get Package
+    resource: Package
+    description: Reads a package, with every version and its dist-tags.
+    fields:
+      - {name: package, label: Package, required: true, description: "Like react or @types/node."}
+    request: {method: GET, path: "{{fields.package | path}}"}
+  - name: Get Version
+    resource: Package
+    description: Reads one version of a package, or the latest.
+    fields:
+      - {name: package, label: Package, required: true}
+      - {name: version, label: Version, required: true, default: latest}
+    request: {method: GET, path: "{{fields.package | path}}/{{fields.version}}"}
+  - name: Search
+    resource: Package
+    description: Searches packages, with their scores.
+    fields:
+      - {name: text, label: Search, required: true, description: "Words, or qualifiers like author:sindresorhus keywords:cli."}
+      - {name: size, label: Limit, type: number, default: 20}
+    request: {method: GET, path: "-/v1/search", query: {text: "{{fields.text}}", size: "{{fields.size}}"}}
+  - name: Downloads
+    resource: Downloads
+    description: Counts the downloads of a package in a period.
+    fields:
+      - {name: package, label: Package, required: true}
+      - {name: period, label: Period, type: select, required: true, default: last-week, options: [{label: Last day, value: last-day}, {label: Last week, value: last-week}, {label: Last month, value: last-month}, {label: Last year, value: last-year}]}
+    request: {method: GET, base_url: "https://api.npmjs.org/", path: "downloads/point/{{fields.period}}/{{fields.package | path}}"}
+  - name: Downloads by Day
+    resource: Downloads
+    description: Counts the downloads of a package day by day.
+    fields:
+      - {name: package, label: Package, required: true}
+      - {name: period, label: Period, type: select, required: true, default: last-month, options: [{label: Last week, value: last-week}, {label: Last month, value: last-month}, {label: Last year, value: last-year}]}
+    request: {method: GET, base_url: "https://api.npmjs.org/", path: "downloads/range/{{fields.period}}/{{fields.package | path}}"}
+
+i18n:
+  pt-BR:
+    description: "Leia pacotes e suas versões, busque no registro e conte downloads no npm."
+    triggers:
+      New Version: {name: "Nova versão", description: "Inicia o fluxo quando um pacote publica uma versão nova, verificando a cada hora.", fields: {package: "Pacote"}}
+    actions:
+      Get Package: {name: "Ler pacote", description: "Lê um pacote, com todas as versões e dist-tags.", fields: {package: "Pacote"}}
+      Get Version: {name: "Ler versão", description: "Lê uma versão de um pacote, ou a mais recente.", fields: {package: "Pacote", version: "Versão"}}
+      Search: {name: "Buscar", description: "Busca pacotes, com as notas.", fields: {text: "Busca", size: "Limite"}}
+      Downloads: {name: "Downloads", description: "Conta os downloads de um pacote num período.", fields: {package: "Pacote", period: "Período"}}
+      Downloads by Day: {name: "Downloads por dia", description: "Conta os downloads de um pacote dia a dia.", fields: {package: "Pacote", period: "Período"}}

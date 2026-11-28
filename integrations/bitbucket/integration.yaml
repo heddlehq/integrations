@@ -1,0 +1,184 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/heddlehq/Bobbin/main/priv/integration.schema.json
+#
+# Bitbucket Cloud REST API 2.0 with an API token or app password over HTTP basic:
+# repositories, pull requests, issues, pipelines and commits, plus repository webhooks.
+id: bitbucket
+name: Bitbucket
+version: 1.0.0
+homepage: https://developer.atlassian.com/cloud/bitbucket/rest/
+description: Manage repositories, pull requests, comments and issues, run pipelines, read commits and react to pushes and pull requests on Bitbucket.
+icon: hero-code-bracket
+logo: |-
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><rect width="24" height="24" rx="5" fill="#FFFFFF"/><svg x="3.00" y="3.00" width="18.00" height="18.00" viewBox="0 0 24 24" fill="#0052CC"><path d="M.778 1.213a.768.768 0 00-.768.892l3.263 19.81c.084.5.515.868 1.022.873H19.95a.772.772 0 00.77-.646l3.27-20.03a.768.768 0 00-.768-.891zM14.52 15.53H9.522L8.17 8.466h7.561z"/></svg></svg>
+category: development
+base_url: https://api.bitbucket.org/2.0/
+credential:
+  label: Bitbucket
+  fields:
+    - {name: username, label: Email or username, required: true, description: Your Atlassian email for API tokens, or your username for app passwords.}
+    - {name: token, label: API token, secret: true, required: true, description: "Atlassian account › Security › API tokens, with Bitbucket scopes."}
+  auth:
+    type: basic
+    username: "{{credential.username}}"
+    password: "{{credential.token}}"
+errors:
+  message_path: error.message
+triggers:
+  - name: Repository Event
+    description: Starts the flow on pushes, pull requests and more in a repository, by the events you pick.
+    fields:
+      - {name: workspace, label: Workspace, required: true}
+      - {name: repo, label: Repository, required: true}
+      - {name: events, label: Events, required: true, default: "repo:push,pullrequest:created", description: "With commas, like repo:push, pullrequest:created, pullrequest:fulfilled, pullrequest:comment_created, issue:created."}
+    webhook:
+      register:
+        request: {method: POST, path: "repositories/{{fields.workspace}}/{{fields.repo}}/hooks", body: {description: Heddle, url: "{{webhook.url}}", active: true, secret: "{{webhook.secret}}", events: {_each: "{{fields.events}}", _value: "{{item}}"}}}
+        id_path: uuid
+      unregister:
+        request: {method: DELETE, path: "repositories/{{fields.workspace}}/{{fields.repo}}/hooks/{{webhook.id}}"}
+      signature: {header: X-Hub-Signature, secret: "{{webhook.secret}}", algorithm: sha256, encoding: hex, prefix: "sha256="}
+actions:
+  - name: List Repositories
+    resource: Repository
+    description: Lists the repositories of a workspace.
+    fields:
+      - {name: workspace, label: Workspace, required: true}
+      - {name: q, label: Filter, description: "Like name ~ \"api\"."}
+    request: {method: GET, path: "repositories/{{fields.workspace}}", query: {q: "{{fields.q}}", pagelen: 50}}
+  - name: Get Repository
+    resource: Repository
+    description: Reads a repository.
+    fields:
+      - {name: workspace, label: Workspace, required: true}
+      - {name: repo, label: Repository, required: true}
+    request: {method: GET, path: "repositories/{{fields.workspace}}/{{fields.repo}}"}
+  - name: Create Pull Request
+    resource: Pull Request
+    description: Opens a pull request from one branch to another.
+    fields:
+      - {name: workspace, label: Workspace, required: true}
+      - {name: repo, label: Repository, required: true}
+      - {name: title, label: Title, required: true}
+      - {name: source, label: From branch, required: true}
+      - {name: destination, label: To branch, description: Empty for the main branch.}
+      - {name: description, label: Description, type: textarea}
+      - {name: close_source_branch, label: Delete branch after merge, type: boolean}
+    request: {method: POST, path: "repositories/{{fields.workspace}}/{{fields.repo}}/pullrequests", body: {title: "{{fields.title}}", source: {branch: {name: "{{fields.source}}"}}, destination: {_if: "{{fields.destination}}", branch: {name: "{{fields.destination}}"}}, description: "{{fields.description}}", close_source_branch: "{{fields.close_source_branch}}"}}
+  - name: Get Pull Request
+    resource: Pull Request
+    description: Reads a pull request.
+    fields:
+      - {name: workspace, label: Workspace, required: true}
+      - {name: repo, label: Repository, required: true}
+      - {name: id, label: Pull request ID, required: true}
+    request: {method: GET, path: "repositories/{{fields.workspace}}/{{fields.repo}}/pullrequests/{{fields.id}}"}
+  - name: List Pull Requests
+    resource: Pull Request
+    description: Lists pull requests by state.
+    fields:
+      - {name: workspace, label: Workspace, required: true}
+      - {name: repo, label: Repository, required: true}
+      - {name: state, label: State, type: select, default: OPEN, options: [{label: Open, value: OPEN}, {label: Merged, value: MERGED}, {label: Declined, value: DECLINED}]}
+    request: {method: GET, path: "repositories/{{fields.workspace}}/{{fields.repo}}/pullrequests", query: {state: "{{fields.state}}"}}
+  - name: Comment on Pull Request
+    resource: Pull Request
+    description: Adds a comment to a pull request.
+    fields:
+      - {name: workspace, label: Workspace, required: true}
+      - {name: repo, label: Repository, required: true}
+      - {name: id, label: Pull request ID, required: true}
+      - {name: text, label: Comment, type: textarea, required: true, default: "{{result}}", description: Markdown.}
+    request: {method: POST, path: "repositories/{{fields.workspace}}/{{fields.repo}}/pullrequests/{{fields.id}}/comments", body: {content: {raw: "{{fields.text}}"}}}
+  - name: Approve Pull Request
+    resource: Pull Request
+    description: Approves a pull request.
+    fields:
+      - {name: workspace, label: Workspace, required: true}
+      - {name: repo, label: Repository, required: true}
+      - {name: id, label: Pull request ID, required: true}
+    request: {method: POST, path: "repositories/{{fields.workspace}}/{{fields.repo}}/pullrequests/{{fields.id}}/approve"}
+  - name: Merge Pull Request
+    resource: Pull Request
+    description: Merges a pull request.
+    fields:
+      - {name: workspace, label: Workspace, required: true}
+      - {name: repo, label: Repository, required: true}
+      - {name: id, label: Pull request ID, required: true}
+      - {name: merge_strategy, label: Strategy, type: select, options: [{label: Merge commit, value: merge_commit}, {label: Squash, value: squash}, {label: Fast forward, value: fast_forward}]}
+      - {name: message, label: Commit message}
+    request: {method: POST, path: "repositories/{{fields.workspace}}/{{fields.repo}}/pullrequests/{{fields.id}}/merge", body: {merge_strategy: "{{fields.merge_strategy}}", message: "{{fields.message}}"}}
+  - name: Decline Pull Request
+    resource: Pull Request
+    description: Declines a pull request.
+    fields:
+      - {name: workspace, label: Workspace, required: true}
+      - {name: repo, label: Repository, required: true}
+      - {name: id, label: Pull request ID, required: true}
+    request: {method: POST, path: "repositories/{{fields.workspace}}/{{fields.repo}}/pullrequests/{{fields.id}}/decline"}
+  - name: Create Issue
+    resource: Issue
+    description: Opens an issue, when the repository has the issue tracker on.
+    fields:
+      - {name: workspace, label: Workspace, required: true}
+      - {name: repo, label: Repository, required: true}
+      - {name: title, label: Title, required: true}
+      - {name: text, label: Description, type: textarea}
+      - {name: kind, label: Kind, type: select, default: bug, options: [{label: Bug, value: bug}, {label: Enhancement, value: enhancement}, {label: Proposal, value: proposal}, {label: Task, value: task}]}
+      - {name: priority, label: Priority, type: select, default: major, options: [{label: Trivial, value: trivial}, {label: Minor, value: minor}, {label: Major, value: major}, {label: Critical, value: critical}, {label: Blocker, value: blocker}]}
+    request: {method: POST, path: "repositories/{{fields.workspace}}/{{fields.repo}}/issues", body: {title: "{{fields.title}}", content: {raw: "{{fields.text}}"}, kind: "{{fields.kind}}", priority: "{{fields.priority}}"}}
+  - name: Run Pipeline
+    resource: Pipeline
+    description: Starts a pipeline on a branch, a custom one if you want.
+    fields:
+      - {name: workspace, label: Workspace, required: true}
+      - {name: repo, label: Repository, required: true}
+      - {name: branch, label: Branch, required: true, default: main}
+      - {name: pattern, label: Custom pipeline, description: Its name under custom in bitbucket-pipelines.yml.}
+      - {name: variables, label: Variables, type: json, description: "Like [{\"key\": \"ENV\", \"value\": \"prod\"}]."}
+    request: {method: POST, path: "repositories/{{fields.workspace}}/{{fields.repo}}/pipelines/", body: {target: {type: pipeline_ref_target, ref_type: branch, ref_name: "{{fields.branch}}", selector: {_if: "{{fields.pattern}}", type: custom, pattern: "{{fields.pattern}}"}}, variables: "{{fields.variables}}"}}
+  - name: Get Pipeline
+    resource: Pipeline
+    description: Reads a pipeline, with its state.
+    fields:
+      - {name: workspace, label: Workspace, required: true}
+      - {name: repo, label: Repository, required: true}
+      - {name: uuid, label: Pipeline UUID, required: true, default: "{{result.uuid}}"}
+    request: {method: GET, path: "repositories/{{fields.workspace}}/{{fields.repo}}/pipelines/{{fields.uuid}}"}
+  - name: List Commits
+    resource: Commit
+    description: Lists the commits of a branch.
+    fields:
+      - {name: workspace, label: Workspace, required: true}
+      - {name: repo, label: Repository, required: true}
+      - {name: branch, label: Branch, required: true, default: main}
+    request: {method: GET, path: "repositories/{{fields.workspace}}/{{fields.repo}}/commits/{{fields.branch}}"}
+  - name: Get File
+    resource: Source
+    description: Reads a file at a branch or commit.
+    fields:
+      - {name: workspace, label: Workspace, required: true}
+      - {name: repo, label: Repository, required: true}
+      - {name: ref, label: Branch or commit, required: true, default: main}
+      - {name: path, label: Path, required: true}
+    request: {method: GET, path: "repositories/{{fields.workspace}}/{{fields.repo}}/src/{{fields.ref}}/{{fields.path | path}}"}
+
+i18n:
+  pt-BR:
+    description: "Gerencie repositórios, pull requests, comentários e issues, rode pipelines, leia commits e reaja a pushes e pull requests no Bitbucket."
+    triggers:
+      Repository Event: {name: "Evento do repositório", description: "Inicia o fluxo com pushes, pull requests e mais num repositório, pelos eventos escolhidos.", fields: {workspace: "Workspace", repo: "Repositório", events: "Eventos"}}
+    actions:
+      List Repositories: {name: "Listar repositórios", description: "Lista os repositórios de um workspace.", fields: {workspace: "Workspace", q: "Filtro"}}
+      Get Repository: {name: "Ler repositório", description: "Lê um repositório.", fields: {workspace: "Workspace", repo: "Repositório"}}
+      Create Pull Request: {name: "Criar pull request", description: "Abre um pull request de um branch para outro.", fields: {workspace: "Workspace", repo: "Repositório", title: "Título", source: "Do branch", destination: "Para o branch", description: "Descrição", close_source_branch: "Apagar branch após o merge"}}
+      Get Pull Request: {name: "Ler pull request", description: "Lê um pull request.", fields: {workspace: "Workspace", repo: "Repositório", id: "ID"}}
+      List Pull Requests: {name: "Listar pull requests", description: "Lista pull requests por estado.", fields: {workspace: "Workspace", repo: "Repositório", state: "Estado"}}
+      Comment on Pull Request: {name: "Comentar pull request", description: "Adiciona um comentário a um pull request.", fields: {workspace: "Workspace", repo: "Repositório", id: "ID", text: "Comentário"}}
+      Approve Pull Request: {name: "Aprovar pull request", description: "Aprova um pull request.", fields: {workspace: "Workspace", repo: "Repositório", id: "ID"}}
+      Merge Pull Request: {name: "Fazer merge", description: "Faz o merge de um pull request.", fields: {workspace: "Workspace", repo: "Repositório", id: "ID", merge_strategy: "Estratégia", message: "Mensagem do commit"}}
+      Decline Pull Request: {name: "Recusar pull request", description: "Recusa um pull request.", fields: {workspace: "Workspace", repo: "Repositório", id: "ID"}}
+      Create Issue: {name: "Criar issue", description: "Abre uma issue, quando o repositório tem o rastreador ligado.", fields: {workspace: "Workspace", repo: "Repositório", title: "Título", text: "Comentário", kind: "Tipo", priority: "Prioridade"}}
+      Run Pipeline: {name: "Rodar pipeline", description: "Inicia um pipeline num branch, personalizado se quiser.", fields: {workspace: "Workspace", repo: "Repositório", branch: "Branch", pattern: "Pipeline personalizado", variables: "Variáveis"}}
+      Get Pipeline: {name: "Ler pipeline", description: "Lê um pipeline, com o estado.", fields: {workspace: "Workspace", repo: "Repositório", uuid: "UUID do pipeline"}}
+      List Commits: {name: "Listar commits", description: "Lista os commits de um branch.", fields: {workspace: "Workspace", repo: "Repositório", branch: "Branch"}}
+      Get File: {name: "Ler arquivo", description: "Lê um arquivo num branch ou commit.", fields: {workspace: "Workspace", repo: "Repositório", ref: "Branch ou commit", path: "Caminho"}}

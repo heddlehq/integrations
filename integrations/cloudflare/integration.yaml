@@ -1,0 +1,160 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/heddlehq/Bobbin/main/priv/integration.schema.json
+#
+# Cloudflare API v4 with an API token: zones, DNS records, cache purge, firewall
+# access rules, Pages deployments and Workers KV.
+id: cloudflare
+name: Cloudflare
+version: 1.0.0
+homepage: https://developers.cloudflare.com/api/
+description: Manage zones and DNS records, purge the cache, block or allow IPs, deploy Pages projects and read and write Workers KV on Cloudflare.
+icon: hero-cloud
+logo: |-
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><rect width="24" height="24" rx="5" fill="#FFFFFF"/><svg x="3.00" y="3.00" width="18.00" height="18.00" viewBox="0 0 24 24" fill="#F38020"><path d="M16.5088 16.8447c.1475-.5068.0908-.9707-.1553-1.3154-.2246-.3164-.6045-.499-1.0615-.5205l-8.6592-.1123a.1559.1559 0 0 1-.1333-.0713c-.0283-.042-.0351-.0986-.021-.1553.0278-.084.1123-.1484.2036-.1562l8.7359-.1123c1.0351-.0489 2.1601-.8868 2.5537-1.9136l.499-1.3013c.0215-.0561.0293-.1128.0147-.168-.5625-2.5463-2.835-4.4453-5.5499-4.4453-2.5039 0-4.6284 1.6177-5.3876 3.8614-.4927-.3658-1.1187-.5625-1.794-.499-1.2026.119-2.1665 1.083-2.2861 2.2856-.0283.31-.0069.6128.0635.894C1.5683 13.171 0 14.7754 0 16.752c0 .1748.0142.3515.0352.5273.0141.083.0844.1475.1689.1475h15.9814c.0909 0 .1758-.0645.2032-.1553l.12-.4268zm2.7568-5.5634c-.0771 0-.1611 0-.2383.0112-.0566 0-.1054.0415-.127.0976l-.3378 1.1744c-.1475.5068-.0918.9707.1543 1.3164.2256.3164.6055.498 1.0625.5195l1.8437.1133c.0557 0 .1055.0263.1329.0703.0283.043.0351.1074.0214.1562-.0283.084-.1132.1485-.204.1553l-1.921.1123c-1.041.0488-2.1582.8867-2.5527 1.914l-.1406.3585c-.0283.0713.0215.1416.0986.1416h6.5977c.0771 0 .1474-.0489.169-.126.1122-.4082.1757-.837.1757-1.2803 0-2.6025-2.125-4.727-4.7344-4.727"/></svg></svg>
+category: devops
+base_url: https://api.cloudflare.com/client/v4/
+credential:
+  label: Cloudflare
+  fields:
+    - {name: token, label: API token, secret: true, required: true, description: My Profile › API Tokens.}
+    - {name: account_id, label: Account ID, description: For Pages and KV. On the dashboard sidebar.}
+  auth:
+    type: bearer
+    token: "{{credential.token}}"
+errors:
+  message_path: errors.0.message
+actions:
+  - name: List Zones
+    resource: Zone
+    description: Lists your zones, by domain if you want.
+    fields:
+      - {name: name, label: Domain}
+    request: {method: GET, path: zones, query: {name: "{{fields.name}}", per_page: 50}}
+  - name: Get Zone
+    resource: Zone
+    description: Reads a zone, with its status and name servers.
+    fields:
+      - {name: zone_id, label: Zone ID, required: true}
+    request: {method: GET, path: "zones/{{fields.zone_id}}"}
+  - name: List DNS Records
+    resource: DNS
+    description: Lists the DNS records of a zone, by name or type if you want.
+    fields:
+      - {name: zone_id, label: Zone ID, required: true}
+      - {name: name, label: Name}
+      - {name: type, label: Type, type: select, options: [{label: A, value: A}, {label: AAAA, value: AAAA}, {label: CNAME, value: CNAME}, {label: MX, value: MX}, {label: TXT, value: TXT}, {label: NS, value: NS}, {label: SRV, value: SRV}, {label: CAA, value: CAA}]}
+    request: {method: GET, path: "zones/{{fields.zone_id}}/dns_records", query: {name: "{{fields.name}}", type: "{{fields.type}}", per_page: 100}}
+  - name: Create DNS Record
+    resource: DNS
+    description: Adds a DNS record.
+    fields:
+      - {name: zone_id, label: Zone ID, required: true}
+      - {name: type, label: Type, type: select, required: true, default: A, options: [{label: A, value: A}, {label: AAAA, value: AAAA}, {label: CNAME, value: CNAME}, {label: MX, value: MX}, {label: TXT, value: TXT}, {label: NS, value: NS}, {label: SRV, value: SRV}, {label: CAA, value: CAA}]}
+      - {name: name, label: Name, required: true, description: "Like www or @."}
+      - {name: content, label: Content, required: true, description: "An IP, a host name or text."}
+      - {name: ttl, label: TTL, type: number, default: 1, description: 1 is automatic.}
+      - {name: proxied, label: Proxied, type: boolean}
+      - {name: priority, label: Priority, type: number, description: For MX.}
+      - {name: comment, label: Comment}
+    request: {method: POST, path: "zones/{{fields.zone_id}}/dns_records", body: {type: "{{fields.type}}", name: "{{fields.name}}", content: "{{fields.content}}", ttl: "{{fields.ttl}}", proxied: "{{fields.proxied}}", priority: "{{fields.priority}}", comment: "{{fields.comment}}"}}
+  - name: Update DNS Record
+    resource: DNS
+    description: Changes a DNS record.
+    fields:
+      - {name: zone_id, label: Zone ID, required: true}
+      - {name: id, label: Record ID, required: true}
+      - {name: content, label: Content}
+      - {name: name, label: Name}
+      - {name: ttl, label: TTL, type: number}
+      - {name: proxied, label: Proxied, type: boolean}
+      - {name: comment, label: Comment}
+    request: {method: PATCH, path: "zones/{{fields.zone_id}}/dns_records/{{fields.id}}", body: {content: "{{fields.content}}", name: "{{fields.name}}", ttl: "{{fields.ttl}}", proxied: "{{fields.proxied}}", comment: "{{fields.comment}}"}}
+  - name: Delete DNS Record
+    resource: DNS
+    description: Deletes a DNS record.
+    fields:
+      - {name: zone_id, label: Zone ID, required: true}
+      - {name: id, label: Record ID, required: true}
+    request: {method: DELETE, path: "zones/{{fields.zone_id}}/dns_records/{{fields.id}}"}
+  - name: Purge Cache
+    resource: Cache
+    description: Purges cached files by URL, or everything.
+    fields:
+      - {name: zone_id, label: Zone ID, required: true}
+      - {name: files, label: URLs, description: "With commas. Empty purges everything."}
+    request: {method: POST, path: "zones/{{fields.zone_id}}/purge_cache", body: {files: {_each: "{{fields.files}}", _value: "{{item}}"}, purge_everything: {_if: "{{fields.files}}", _value: false}}}
+  - name: Purge Everything
+    resource: Cache
+    description: Purges every cached file of a zone.
+    fields:
+      - {name: zone_id, label: Zone ID, required: true}
+    request: {method: POST, path: "zones/{{fields.zone_id}}/purge_cache", body: {purge_everything: true}}
+  - name: Block or Allow IP
+    resource: Firewall
+    description: Blocks, challenges or allows an IP or country on a zone.
+    fields:
+      - {name: zone_id, label: Zone ID, required: true}
+      - {name: mode, label: Action, type: select, required: true, default: block, options: [{label: Block, value: block}, {label: Challenge, value: managed_challenge}, {label: Allow, value: whitelist}]}
+      - {name: target, label: Target, type: select, required: true, default: ip, options: [{label: IP, value: ip}, {label: IP range, value: ip_range}, {label: Country, value: country}, {label: ASN, value: asn}]}
+      - {name: value, label: Value, required: true, description: "Like 203.0.113.7 or BR."}
+      - {name: notes, label: Notes}
+    request: {method: POST, path: "zones/{{fields.zone_id}}/firewall/access_rules/rules", body: {mode: "{{fields.mode}}", configuration: {target: "{{fields.target}}", value: "{{fields.value}}"}, notes: "{{fields.notes}}"}}
+  - name: List Pages Projects
+    resource: Pages
+    description: Lists your Pages projects.
+    request: {method: GET, path: "accounts/{{credential.account_id}}/pages/projects"}
+  - name: List Pages Deployments
+    resource: Pages
+    description: Lists the deployments of a Pages project.
+    fields:
+      - {name: project, label: Project, required: true}
+    request: {method: GET, path: "accounts/{{credential.account_id}}/pages/projects/{{fields.project}}/deployments"}
+  - name: Retry Pages Deployment
+    resource: Pages
+    description: Runs a Pages deployment again.
+    fields:
+      - {name: project, label: Project, required: true}
+      - {name: id, label: Deployment ID, required: true}
+    request: {method: POST, path: "accounts/{{credential.account_id}}/pages/projects/{{fields.project}}/deployments/{{fields.id}}/retry"}
+  - name: Read KV Value
+    resource: KV
+    description: Reads a value from a Workers KV namespace.
+    fields:
+      - {name: namespace, label: Namespace ID, required: true}
+      - {name: key, label: Key, required: true}
+    request: {method: GET, path: "accounts/{{credential.account_id}}/storage/kv/namespaces/{{fields.namespace}}/values/{{fields.key}}"}
+  - name: Write KV Value
+    resource: KV
+    description: Writes a value to a Workers KV namespace, expiring if you want.
+    fields:
+      - {name: namespace, label: Namespace ID, required: true}
+      - {name: key, label: Key, required: true}
+      - {name: value, label: Value, type: textarea, required: true, default: "{{result}}"}
+      - {name: expiration_ttl, label: Expires in (s), type: number}
+    request: {method: PUT, path: "accounts/{{credential.account_id}}/storage/kv/namespaces/{{fields.namespace}}/values/{{fields.key}}", query: {expiration_ttl: "{{fields.expiration_ttl}}"}, body_type: form, body: {value: "{{fields.value}}", metadata: "{}"}}
+  - name: Delete KV Value
+    resource: KV
+    description: Deletes a key from a Workers KV namespace.
+    fields:
+      - {name: namespace, label: Namespace ID, required: true}
+      - {name: key, label: Key, required: true}
+    request: {method: DELETE, path: "accounts/{{credential.account_id}}/storage/kv/namespaces/{{fields.namespace}}/values/{{fields.key}}"}
+
+i18n:
+  pt-BR:
+    description: "Gerencie zonas e registros DNS, limpe o cache, bloqueie ou libere IPs, publique projetos do Pages e leia e grave no Workers KV da Cloudflare."
+    actions:
+      List Zones: {name: "Listar zonas", description: "Lista suas zonas, por domínio se quiser.", fields: {name: "Nome"}}
+      Get Zone: {name: "Ler zona", description: "Lê uma zona, com status e servidores de nome.", fields: {zone_id: "ID da zona"}}
+      List DNS Records: {name: "Listar registros DNS", description: "Lista os registros DNS de uma zona, por nome ou tipo se quiser.", fields: {zone_id: "ID da zona", name: "Nome", type: "Tipo"}}
+      Create DNS Record: {name: "Criar registro DNS", description: "Adiciona um registro DNS.", fields: {zone_id: "ID da zona", type: "Tipo", name: "Nome", content: "Conteúdo", ttl: "TTL", proxied: "Com proxy", priority: "Prioridade", comment: "Comentário"}}
+      Update DNS Record: {name: "Atualizar registro DNS", description: "Muda um registro DNS.", fields: {zone_id: "ID da zona", id: "ID", content: "Conteúdo", name: "Nome", ttl: "TTL", proxied: "Com proxy", comment: "Comentário"}}
+      Delete DNS Record: {name: "Excluir registro DNS", description: "Exclui um registro DNS.", fields: {zone_id: "ID da zona", id: "ID"}}
+      Purge Cache: {name: "Limpar cache", description: "Limpa arquivos do cache por URL, ou tudo.", fields: {zone_id: "ID da zona", files: "URLs"}}
+      Purge Everything: {name: "Limpar todo o cache", description: "Limpa todos os arquivos em cache de uma zona.", fields: {zone_id: "ID da zona"}}
+      Block or Allow IP: {name: "Bloquear ou liberar IP", description: "Bloqueia, desafia ou libera um IP ou país numa zona.", fields: {zone_id: "ID da zona", mode: "Ação", target: "Alvo", value: "Valor", notes: "Notas"}}
+      List Pages Projects: {name: "Listar projetos do Pages", description: "Lista seus projetos do Pages."}
+      List Pages Deployments: {name: "Listar deploys do Pages", description: "Lista os deploys de um projeto do Pages.", fields: {project: "Projeto"}}
+      Retry Pages Deployment: {name: "Refazer deploy do Pages", description: "Roda de novo um deploy do Pages.", fields: {project: "Projeto", id: "ID"}}
+      Read KV Value: {name: "Ler valor do KV", description: "Lê um valor de um namespace do Workers KV.", fields: {namespace: "ID do namespace", key: "Chave"}}
+      Write KV Value: {name: "Gravar valor no KV", description: "Grava um valor num namespace do Workers KV, com expiração se quiser.", fields: {namespace: "ID do namespace", key: "Chave", value: "Valor", expiration_ttl: "Expira em (s)"}}
+      Delete KV Value: {name: "Excluir valor do KV", description: "Exclui uma chave de um namespace do Workers KV.", fields: {namespace: "ID do namespace", key: "Chave"}}
