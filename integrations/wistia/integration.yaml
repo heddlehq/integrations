@@ -1,0 +1,98 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/heddlehq/Bobbin/main/priv/integration.schema.json
+#
+# Wistia Data API v1 with an API token: projects, medias, stats and captions,
+# plus a poll for new medias.
+id: wistia
+name: Wistia
+version: 1.0.0
+homepage: https://docs.wistia.com/reference/getting-started-with-the-data-api
+description: List, create and delete projects, list, read, update and delete medias, read media and account stats and react to new medias on Wistia.
+icon: hero-film
+logo: |-
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><rect width="24" height="24" rx="5" fill="#FFFFFF"/><svg x="3.00" y="3.00" width="18.00" height="18.00" viewBox="0 0 24 24" fill="#58B7FE"><title>Wistia</title><path d="M23.69 6.605c.507-3.094-1.24-3.944-1.24-3.944s.073 2.519-4.555 3.053C13.787 6.188 0 5.83 0 5.83l4.43 5.081c1.2 1.378 1.838 1.537 3.187 1.633 1.349.09 4.327.058 6.345-.096 2.206-.169 5.35-.888 7.477-2.535 1.09-.843 2.039-2.016 2.25-3.308m.284 3.205s-.556 1.105-3.33 2.853c-1.182.744-3.637 1.535-6.793 1.84-1.705.166-4.842.031-6.188.031-1.354 0-1.974.285-3.187 1.652L0 21.23s1.55.008 2.72.008c1.17 0 8.488.425 11.735-.468 10.546-2.899 9.518-10.96 9.518-10.96Z"/></svg></svg>
+category: media
+base_url: https://api.wistia.com/v1/
+credential:
+  label: Wistia
+  fields:
+    - {name: token, label: API token, secret: true, required: true, description: "Account › Settings › API Access."}
+  auth:
+    type: bearer
+    token: "{{credential.token}}"
+errors:
+  message_path: error
+triggers:
+  - name: New Media
+    description: Starts the flow when a video or file is added.
+    request: {method: GET, path: medias.json, query: {sort_by: created, sort_direction: 0, per_page: 25}}
+    poll: {every: 10, id: hashed_id}
+actions:
+  - name: List Projects
+    resource: Project
+    description: Lists your projects.
+    request: {method: GET, path: projects.json}
+  - name: Create Project
+    resource: Project
+    description: Creates a project.
+    fields:
+      - {name: name, label: Name, required: true}
+    request: {method: POST, path: projects.json, body: {name: "{{fields.name}}"}}
+  - name: Delete Project
+    resource: Project
+    description: Deletes a project and its medias.
+    fields:
+      - {name: id, label: Project hashed ID, required: true}
+    request: {method: DELETE, path: "projects/{{fields.id}}.json"}
+  - name: List Medias
+    resource: Media
+    description: Lists medias, optionally of one project.
+    fields:
+      - {name: project_id, label: Project hashed ID}
+      - {name: name, label: Name}
+    request: {method: GET, path: medias.json, query: {project_id: "{{fields.project_id}}", name: "{{fields.name}}", per_page: 100}}
+  - name: Get Media
+    resource: Media
+    description: Reads a media.
+    fields:
+      - {name: id, label: Media hashed ID, required: true}
+    request: {method: GET, path: "medias/{{fields.id}}.json"}
+  - name: Update Media
+    resource: Media
+    description: Changes a media's name or description.
+    fields:
+      - {name: id, label: Media hashed ID, required: true}
+      - {name: name, label: Name}
+      - {name: description, label: Description, type: textarea}
+    request: {method: PUT, path: "medias/{{fields.id}}.json", body: {name: "{{fields.name}}", description: "{{fields.description}}"}}
+  - name: Delete Media
+    resource: Media
+    description: Deletes a media.
+    fields:
+      - {name: id, label: Media hashed ID, required: true}
+    request: {method: DELETE, path: "medias/{{fields.id}}.json"}
+  - name: Media Stats
+    resource: Stats
+    description: Reads a media's plays, loads and engagement.
+    fields:
+      - {name: id, label: Media hashed ID, required: true}
+    request: {method: GET, path: "medias/{{fields.id}}/stats.json"}
+  - name: Account Stats
+    resource: Stats
+    description: Reads plays and loads of the whole account.
+    request: {method: GET, path: stats/account.json}
+
+i18n:
+  pt-BR:
+    description: "Liste, crie e exclua projetos, liste, leia, altere e exclua mídias, leia estatísticas da mídia e da conta e reaja a novas mídias no Wistia."
+    triggers:
+      New Media: {name: "Nova mídia", description: "Dispara quando um vídeo ou arquivo é adicionado."}
+    actions:
+      List Projects: {name: "Listar projetos", description: "Lista os seus projetos."}
+      Create Project: {name: "Criar projeto", description: "Cria um projeto.", fields: {name: "Nome"}}
+      Delete Project: {name: "Excluir projeto", description: "Exclui um projeto e as mídias dele.", fields: {id: "ID do projeto"}}
+      List Medias: {name: "Listar mídias", description: "Lista mídias, ou as de um projeto.", fields: {project_id: "ID do projeto", name: "Nome"}}
+      Get Media: {name: "Buscar mídia", description: "Lê uma mídia.", fields: {id: "ID da mídia"}}
+      Update Media: {name: "Atualizar mídia", description: "Altera nome ou descrição.", fields: {id: "ID da mídia", name: "Nome", description: "Descrição"}}
+      Delete Media: {name: "Excluir mídia", description: "Exclui uma mídia.", fields: {id: "ID da mídia"}}
+      Media Stats: {name: "Estatísticas da mídia", description: "Lê reproduções, carregamentos e engajamento.", fields: {id: "ID da mídia"}}
+      Account Stats: {name: "Estatísticas da conta", description: "Lê reproduções e carregamentos da conta."}

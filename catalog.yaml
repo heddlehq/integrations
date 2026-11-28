@@ -341,7 +341,7 @@ integrations:
   - {id: git, name: Git, category: dev, phase: 3, origin: n8n, auth: basic, n8n: Git, kind: package, status: planned}
   - {id: launchdarkly, name: LaunchDarkly, category: dev, phase: 3, origin: extra, auth: header, kind: manifest, status: planned}
   - {id: npm, name: npm, category: dev, phase: 3, origin: n8n, auth: bearer, n8n: Npm, kind: manifest, status: draft}
-  - {id: postman, name: Postman, category: dev, phase: 3, origin: extra, auth: header, kind: manifest, status: planned}
+  - {id: postman, name: Postman, category: dev, phase: 3, origin: extra, auth: header, kind: manifest, status: draft}
   - {id: sonarcloud, name: SonarQube Cloud, category: dev, phase: 3, origin: extra, auth: bearer, kind: manifest, status: planned}
   - {id: statsig, name: Statsig, category: dev, phase: 3, origin: extra, auth: header, kind: manifest, status: planned}
   - {id: aws_certificate_manager, name: AWS Certificate Manager, category: devops, phase: 3, origin: n8n, auth: aws, n8n: Aws/CertificateManager, kind: package, lib: {name: aws, version: 1.0.16, released: 2026-11-16}, status: planned}
@@ -358,7 +358,7 @@ integrations:
   - {id: netscaler, name: NetScaler ADC, category: devops, phase: 3, origin: n8n, auth: header, n8n: Netscaler, host: true, kind: manifest, status: planned}
   - {id: rundeck, name: Rundeck, category: devops, phase: 3, origin: n8n, auth: header, n8n: Rundeck, host: true, kind: manifest, status: planned}
   - {id: ssh, name: SSH, category: devops, phase: 3, origin: n8n, auth: basic, n8n: Ssh, kind: package, status: planned}
-  - {id: travis_ci, name: Travis CI, category: devops, phase: 3, origin: n8n, auth: header, n8n: TravisCi, kind: manifest, status: planned}
+  - {id: travis_ci, name: Travis CI, category: devops, phase: 3, origin: n8n, auth: header, n8n: TravisCi, kind: manifest, status: draft}
   - {id: vercel, name: Vercel, category: devops, phase: 3, origin: extra, auth: bearer, kind: manifest, status: draft}
   - {id: apitemplate_io, name: APITemplate.io, category: documents, phase: 3, origin: n8n, auth: header, n8n: ApiTemplateIo, kind: manifest, status: planned}
   - {id: bannerbear, name: Bannerbear, category: documents, phase: 3, origin: n8n, auth: bearer, n8n: Bannerbear, kind: manifest, status: planned}
@@ -490,7 +490,7 @@ integrations:
   - {id: spotify, name: Spotify, category: media, phase: 3, origin: n8n, auth: oauth2, n8n: Spotify, kind: manifest, status: draft}
   - {id: twitch, name: Twitch, category: media, phase: 3, origin: extra, auth: oauth2_cc, kind: manifest, status: draft}
   - {id: vimeo, name: Vimeo, category: media, phase: 3, origin: extra, auth: bearer, kind: manifest, status: draft}
-  - {id: wistia, name: Wistia, category: media, phase: 3, origin: extra, auth: bearer, kind: manifest, status: planned}
+  - {id: wistia, name: Wistia, category: media, phase: 3, origin: extra, auth: bearer, kind: manifest, status: draft}
   - {id: ably, name: Ably, category: messaging, phase: 3, origin: extra, auth: basic, kind: manifest, status: planned}
   - {id: amqp, name: AMQP 1.0, category: messaging, phase: 3, origin: n8n, auth: basic, n8n: Amqp, kind: package, lib: {name: amqp10_client, version: 4.3.7, released: 2026-10-25}, status: planned}
   - {id: aws_sns, name: AWS SNS, category: messaging, phase: 3, origin: n8n, auth: aws, n8n: Aws, kind: package, lib: {name: aws, version: 1.0.16, released: 2026-11-16}, status: planned}
@@ -603,7 +603,7 @@ integrations:
   - {id: halopsa, name: HaloPSA, category: support, phase: 3, origin: n8n, auth: oauth2_cc, n8n: HaloPSA, host: true, kind: manifest, status: planned}
   - {id: help_scout, name: Help Scout, category: support, phase: 3, origin: n8n, auth: oauth2, n8n: HelpScout, kind: manifest, status: draft}
   - {id: jira_service_management, name: Jira Service Management, category: support, phase: 3, origin: extra, auth: basic, host: true, kind: manifest, status: planned}
-  - {id: livechat, name: LiveChat, category: support, phase: 3, origin: extra, auth: bearer, kind: manifest, status: planned}
+  - {id: livechat, name: LiveChat, category: support, phase: 3, origin: extra, auth: bearer, kind: manifest, status: draft}
   - {id: servicenow, name: ServiceNow, category: support, phase: 3, origin: n8n, auth: oauth2, n8n: ServiceNow, host: true, kind: manifest, status: planned}
   - {id: syncromsp, name: SyncroMSP, category: support, phase: 3, origin: n8n, auth: query, n8n: SyncroMSP, host: true, kind: manifest, status: planned}
   - {id: tawk, name: tawk.to, category: support, phase: 3, origin: extra, auth: basic, kind: manifest, status: planned}

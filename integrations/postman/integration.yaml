@@ -1,0 +1,123 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/heddlehq/Bobbin/main/priv/integration.schema.json
+#
+# Postman API with an API key: workspaces, collections, environments, monitors
+# and mocks.
+id: postman
+name: Postman
+version: 1.0.0
+homepage: https://www.postman.com/postman/postman-public-workspace/documentation/i2uqzpp/postman-api
+description: List workspaces, read and create collections, read, create and update environments, run monitors and list mocks on Postman.
+icon: hero-paper-airplane
+logo: |-
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><rect width="24" height="24" rx="5" fill="#FFFFFF"/><svg x="3.00" y="3.00" width="18.00" height="18.00" viewBox="0 0 24 24" fill="#FF6C37"><title>Postman</title><path d="M13.527.099C6.955-.744.942 3.9.099 10.473c-.843 6.572 3.8 12.584 10.373 13.428 6.573.843 12.587-3.801 13.428-10.374C24.744 6.955 20.101.943 13.527.099zm2.471 7.485a.855.855 0 0 0-.593.25l-4.453 4.453-.307-.307-.643-.643c4.389-4.376 5.18-4.418 5.996-3.753zm-4.863 4.861l4.44-4.44a.62.62 0 1 1 .847.903l-4.699 4.125-.588-.588zm.33.694l-1.1.238a.06.06 0 0 1-.067-.032.06.06 0 0 1 .01-.073l.645-.645.512.512zm-2.803-.459l1.172-1.172.879.878-1.979.426a.074.074 0 0 1-.085-.039.072.072 0 0 1 .013-.093zm-3.646 6.058a.076.076 0 0 1-.069-.083.077.077 0 0 1 .022-.046h.002l.946-.946 1.222 1.222-2.123-.147zm2.425-1.256a.228.228 0 0 0-.117.256l.203.865a.125.125 0 0 1-.211.117h-.003l-.934-.934-.294-.295 3.762-3.758 1.82-.393.874.874c-1.255 1.102-2.971 2.201-5.1 3.268zm5.279-3.428h-.002l-.839-.839 4.699-4.125a.952.952 0 0 0 .119-.127c-.148 1.345-2.029 3.245-3.977 5.091zm3.657-6.46l-.003-.002a1.822 1.822 0 0 1 2.459-2.684l-1.61 1.613a.119.119 0 0 0 0 .169l1.247 1.247a1.817 1.817 0 0 1-2.093-.343zm2.578 0a1.714 1.714 0 0 1-.271.218h-.001l-1.207-1.207 1.533-1.533c.661.72.637 1.832-.054 2.522zM18.855 6.05a.143.143 0 0 0-.053.157.416.416 0 0 1-.053.45.14.14 0 0 0 .023.197.141.141 0 0 0 .084.03.14.14 0 0 0 .106-.05.691.691 0 0 0 .087-.751.138.138 0 0 0-.194-.033z"/></svg></svg>
+category: dev
+base_url: https://api.getpostman.com/
+credential:
+  label: Postman
+  fields:
+    - {name: token, label: API key, secret: true, required: true, description: "Settings › API keys."}
+  auth:
+    type: header
+    name: X-Api-Key
+    value: "{{credential.token}}"
+errors:
+  message_path: error.message
+actions:
+  - name: Get Me
+    resource: Account
+    description: Reads your account.
+    request: {method: GET, path: me}
+    output: {path: user}
+  - name: List Workspaces
+    resource: Workspace
+    description: Lists your workspaces.
+    request: {method: GET, path: workspaces}
+    output: {path: workspaces}
+  - name: List Collections
+    resource: Collection
+    description: Lists collections, optionally of one workspace.
+    fields:
+      - {name: workspace, label: Workspace ID}
+    request: {method: GET, path: collections, query: {workspace: "{{fields.workspace}}"}}
+    output: {path: collections}
+  - name: Get Collection
+    resource: Collection
+    description: Reads a collection with its requests.
+    fields:
+      - {name: id, label: Collection ID, required: true}
+    request: {method: GET, path: "collections/{{fields.id}}"}
+    output: {path: collection}
+  - name: Create Collection
+    resource: Collection
+    description: Creates a collection from Postman collection JSON.
+    fields:
+      - {name: workspace, label: Workspace ID, required: true}
+      - {name: collection, label: Collection, type: json, required: true, default: '{"info": {"name": "New", "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"}, "item": []}'}
+    request: {method: POST, path: collections, query: {workspace: "{{fields.workspace}}"}, body: {collection: "{{fields.collection}}"}}
+    output: {path: collection}
+  - name: List Environments
+    resource: Environment
+    description: Lists environments.
+    fields:
+      - {name: workspace, label: Workspace ID}
+    request: {method: GET, path: environments, query: {workspace: "{{fields.workspace}}"}}
+    output: {path: environments}
+  - name: Get Environment
+    resource: Environment
+    description: Reads an environment with its variables.
+    fields:
+      - {name: id, label: Environment ID, required: true}
+    request: {method: GET, path: "environments/{{fields.id}}"}
+    output: {path: environment}
+  - name: Create Environment
+    resource: Environment
+    description: Creates an environment.
+    fields:
+      - {name: workspace, label: Workspace ID, required: true}
+      - {name: name, label: Name, required: true}
+      - {name: values, label: Variables, type: json, default: "[]", description: 'Like [{"key": "url", "value": "https://x", "enabled": true}].'}
+    request: {method: POST, path: environments, query: {workspace: "{{fields.workspace}}"}, body: {environment: {name: "{{fields.name}}", values: "{{fields.values}}"}}}
+    output: {path: environment}
+  - name: Update Environment
+    resource: Environment
+    description: Replaces an environment's variables.
+    fields:
+      - {name: id, label: Environment ID, required: true}
+      - {name: name, label: Name, required: true}
+      - {name: values, label: Variables, type: json, required: true, default: "[]"}
+    request: {method: PUT, path: "environments/{{fields.id}}", body: {environment: {name: "{{fields.name}}", values: "{{fields.values}}"}}}
+    output: {path: environment}
+  - name: List Monitors
+    resource: Monitor
+    description: Lists monitors.
+    request: {method: GET, path: monitors}
+    output: {path: monitors}
+  - name: Run Monitor
+    resource: Monitor
+    description: Runs a monitor now and returns the result.
+    fields:
+      - {name: id, label: Monitor ID, required: true}
+    request: {method: POST, path: "monitors/{{fields.id}}/run"}
+    output: {path: run}
+  - name: List Mocks
+    resource: Mock
+    description: Lists mock servers.
+    request: {method: GET, path: mocks}
+    output: {path: mocks}
+
+i18n:
+  pt-BR:
+    description: "Liste workspaces, leia e crie coleções, leia, crie e altere ambientes, rode monitores e liste mocks no Postman."
+    actions:
+      Get Me: {name: "Minha conta", description: "Lê a sua conta."}
+      List Workspaces: {name: "Listar workspaces", description: "Lista os seus workspaces."}
+      List Collections: {name: "Listar coleções", description: "Lista coleções, ou as de um workspace.", fields: {workspace: "ID do workspace"}}
+      Get Collection: {name: "Buscar coleção", description: "Lê uma coleção com as requisições.", fields: {id: "ID da coleção"}}
+      Create Collection: {name: "Criar coleção", description: "Cria uma coleção a partir do JSON do Postman.", fields: {workspace: "ID do workspace", collection: "Coleção"}}
+      List Environments: {name: "Listar ambientes", description: "Lista os ambientes.", fields: {workspace: "ID do workspace"}}
+      Get Environment: {name: "Buscar ambiente", description: "Lê um ambiente com as variáveis.", fields: {id: "ID do ambiente"}}
+      Create Environment: {name: "Criar ambiente", description: "Cria um ambiente.", fields: {workspace: "ID do workspace", name: "Nome", values: "Variáveis"}}
+      Update Environment: {name: "Atualizar ambiente", description: "Troca as variáveis de um ambiente.", fields: {id: "ID do ambiente", name: "Nome", values: "Variáveis"}}
+      List Monitors: {name: "Listar monitores", description: "Lista os monitores."}
+      Run Monitor: {name: "Rodar monitor", description: "Roda um monitor agora e devolve o resultado.", fields: {id: "ID do monitor"}}
+      List Mocks: {name: "Listar mocks", description: "Lista os servidores mock."}
