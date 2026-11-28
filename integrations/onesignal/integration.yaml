@@ -1,0 +1,114 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/heddlehq/Bobbin/main/priv/integration.schema.json
+#
+# OneSignal REST API with an app API key: push, email and SMS messages,
+# users and segments.
+id: onesignal
+name: OneSignal
+version: 1.0.0
+homepage: https://documentation.onesignal.com/reference
+description: Send push notifications, emails and SMS to segments or users, cancel scheduled messages, read message stats and manage users on OneSignal.
+icon: hero-bell-alert
+logo: |-
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><rect width="24" height="24" rx="5" fill="#FFFFFF"/><svg x="3.00" y="3.70" width="18.00" height="16.59" viewBox="0 0 256 236"><g> <path d="M128.343773,0 C57.5812604,0 0,57.5812604 0,128.343773 C0,173.437531 23.5875043,212.981288 58.2750105,235.875043 C60.3562609,234.487542 62.4375113,233.100042 64.5187617,231.712542 C65.9062619,231.018792 67.9875123,229.631291 69.3750125,228.937541 C71.4562629,228.243791 73.5375133,226.856291 74.9250135,226.162541 C77.0062639,225.468791 79.0875143,224.775041 81.1687647,223.38754 C82.5562649,222.69379 84.6375153,222.00004 86.0250155,221.30629 C88.1062659,220.61254 90.8812664,219.91879 92.9625168,219.22504 C95.0437672,218.531289 96.4312674,218.531289 98.5125178,217.837539 C100.593768,217.143789 101.981268,217.143789 104.062519,216.450039 C106.143769,215.756289 108.22502,215.756289 110.30627,215.756289 L110.30627,215.756289 C112.38752,215.756289 115.162521,215.062539 117.243771,215.062539 L117.243771,215.062539 L117.243771,206.737537 L117.243771,199.800036 L117.243771,171.356281 L117.243771,164.41878 L117.243771,138.750025 L110.30627,138.750025 L110.30627,124.875023 L117.243771,124.875023 L138.056275,124.875023 L144.993776,124.875023 L144.993776,162.337529 L144.993776,169.968781 L144.993776,199.106286 L144.993776,206.043787 L144.993776,216.450039 C164.41878,219.22504 181.762533,226.162541 197.718786,235.875043 L197.718786,235.875043 C233.100042,212.981288 255.993796,173.437531 255.993796,128.343773 C256.687546,57.5812604 199.106286,0 128.343773,0 L128.343773,0 Z M166.50003,128.343773 C166.50003,107.531269 149.156277,90.1875163 128.343773,90.1875163 C107.531269,90.1875163 90.1875163,107.531269 90.1875163,128.343773 C90.1875163,142.912526 98.5125178,156.093778 111.00002,162.337529 L111.00002,169.968781 C95.0437672,163.031279 83.250015,147.075027 83.250015,128.343773 C83.250015,103.368769 103.368769,83.250015 128.343773,83.250015 C153.318778,83.250015 173.437531,103.368769 173.437531,128.343773 C173.437531,144.300026 165.11253,158.175029 152.625028,166.50003 L152.625028,158.175029 C160.950029,150.543777 166.50003,140.137525 166.50003,128.343773 L166.50003,128.343773 Z M152.625028,203.962537 L152.625028,196.331285 C181.068783,186.618784 201.187536,159.562529 201.187536,127.650023 C201.187536,88.1062659 168.58128,55.50001 128.343773,55.50001 C88.1062659,55.50001 55.50001,88.1062659 55.50001,128.343773 C55.50001,162.337529 79.0875143,191.475035 111.00002,199.106286 L111.00002,206.043787 C75.6187637,198.412536 48.5625088,166.50003 48.5625088,128.343773 C48.5625088,83.9437652 83.9437652,48.5625088 128.343773,48.5625088 C172.743781,48.5625088 208.125038,83.9437652 208.125038,128.343773 C208.125038,163.72503 184.537533,194.250035 152.625028,203.962537 L152.625028,203.962537 Z" fill="#E44A49"></path> </g></svg></svg>
+category: messaging
+base_url: https://api.onesignal.com/
+credential:
+  label: OneSignal
+  fields:
+    - {name: app_id, label: App ID, required: true}
+    - {name: api_key, label: App API key, secret: true, required: true, description: Settings › Keys & IDs.}
+  auth:
+    type: header
+    name: Authorization
+    value: "Key {{credential.api_key}}"
+  test: {method: GET, path: "apps/{{credential.app_id}}/segments"}
+errors:
+  message_path: errors.0
+actions:
+  - name: Send Push to Segments
+    resource: Message
+    description: Sends a push notification to one or more segments.
+    fields:
+      - {name: segments, label: Segments, type: json, required: true, default: "[\"Total Subscriptions\"]"}
+      - {name: heading, label: Title}
+      - {name: content, label: Message, type: textarea, required: true}
+      - {name: url, label: URL}
+      - {name: send_after, label: Send at, type: datetime}
+    request: {method: POST, path: notifications, body: {app_id: "{{credential.app_id}}", target_channel: push, included_segments: "{{fields.segments}}", headings: {en: "{{fields.heading}}"}, contents: {en: "{{fields.content}}"}, url: "{{fields.url}}", send_after: "{{fields.send_after}}"}}
+  - name: Send Push to Users
+    resource: Message
+    description: Sends a push notification to users by external ID.
+    fields:
+      - {name: external_ids, label: External IDs, type: json, required: true, description: "A list of IDs."}
+      - {name: heading, label: Title}
+      - {name: content, label: Message, type: textarea, required: true}
+      - {name: url, label: URL}
+    request: {method: POST, path: notifications, body: {app_id: "{{credential.app_id}}", target_channel: push, include_aliases: {external_id: "{{fields.external_ids}}"}, headings: {en: "{{fields.heading}}"}, contents: {en: "{{fields.content}}"}, url: "{{fields.url}}"}}
+  - name: Send Email
+    resource: Message
+    description: Sends an email to users by external ID.
+    fields:
+      - {name: external_ids, label: External IDs, type: json, required: true}
+      - {name: subject, label: Subject, required: true}
+      - {name: body, label: HTML body, type: textarea, required: true}
+    request: {method: POST, path: notifications, body: {app_id: "{{credential.app_id}}", target_channel: email, include_aliases: {external_id: "{{fields.external_ids}}"}, email_subject: "{{fields.subject}}", email_body: "{{fields.body}}"}}
+  - name: Send SMS
+    resource: Message
+    description: Sends an SMS to users by external ID.
+    fields:
+      - {name: external_ids, label: External IDs, type: json, required: true}
+      - {name: content, label: Message, type: textarea, required: true}
+      - {name: from, label: From number, required: true}
+    request: {method: POST, path: notifications, body: {app_id: "{{credential.app_id}}", target_channel: sms, include_aliases: {external_id: "{{fields.external_ids}}"}, contents: {en: "{{fields.content}}"}, sms_from: "{{fields.from}}"}}
+  - name: Get Message
+    resource: Message
+    description: Reads a message and its delivery stats.
+    fields:
+      - {name: id, label: Message ID, required: true}
+    request: {method: GET, path: "notifications/{{fields.id}}", query: {app_id: "{{credential.app_id}}"}}
+  - name: Cancel Message
+    resource: Message
+    description: Cancels a scheduled message.
+    fields:
+      - {name: id, label: Message ID, required: true}
+    request: {method: DELETE, path: "notifications/{{fields.id}}", query: {app_id: "{{credential.app_id}}"}}
+  - name: Create User
+    resource: User
+    description: Creates or updates a user with an external ID, tags and subscriptions.
+    fields:
+      - {name: external_id, label: External ID, required: true}
+      - {name: tags, label: Tags, type: json}
+      - {name: email, label: Email}
+    request: {method: POST, path: "apps/{{credential.app_id}}/users", body: {identity: {external_id: "{{fields.external_id}}"}, properties: {tags: "{{fields.tags}}"}, subscriptions: [{type: Email, token: "{{fields.email}}"}]}}
+  - name: Get User
+    resource: User
+    description: Reads a user by external ID.
+    fields:
+      - {name: external_id, label: External ID, required: true}
+    request: {method: GET, path: "apps/{{credential.app_id}}/users/by/external_id/{{fields.external_id}}"}
+  - name: Delete User
+    resource: User
+    description: Deletes a user by external ID.
+    fields:
+      - {name: external_id, label: External ID, required: true}
+    request: {method: DELETE, path: "apps/{{credential.app_id}}/users/by/external_id/{{fields.external_id}}"}
+  - name: List Segments
+    resource: Segment
+    description: Lists the segments of the app.
+    request: {method: GET, path: "apps/{{credential.app_id}}/segments"}
+    output: {path: segments}
+
+i18n:
+  pt-BR:
+    description: "Envie notificações push, emails e SMS para segmentos ou usuários, cancele envios agendados, veja estatísticas e gerencie usuários no OneSignal."
+    actions:
+      Send Push to Segments: {name: "Enviar push para segmentos", description: "Envia uma notificação push para um ou mais segmentos.", fields: {segments: "Segmentos", heading: "Título", content: "Mensagem", url: "URL", send_after: "Enviar em"}}
+      Send Push to Users: {name: "Enviar push para usuários", description: "Envia uma notificação push para usuários pelo ID externo.", fields: {external_ids: "IDs externos", heading: "Título", content: "Mensagem", url: "URL"}}
+      Send Email: {name: "Enviar email", description: "Envia um email para usuários pelo ID externo.", fields: {external_ids: "IDs externos", subject: "Assunto", body: "Corpo HTML"}}
+      Send SMS: {name: "Enviar SMS", description: "Envia um SMS para usuários pelo ID externo.", fields: {external_ids: "IDs externos", content: "Mensagem", from: "Número de origem"}}
+      Get Message: {name: "Ler mensagem", description: "Lê uma mensagem e as estatísticas de entrega.", fields: {id: "ID da mensagem"}}
+      Cancel Message: {name: "Cancelar mensagem", description: "Cancela uma mensagem agendada.", fields: {id: "ID da mensagem"}}
+      Create User: {name: "Criar usuário", description: "Cria ou atualiza um usuário com ID externo, tags e inscrições.", fields: {external_id: "ID externo", tags: "Tags", email: "Email"}}
+      Get User: {name: "Ler usuário", description: "Lê um usuário pelo ID externo.", fields: {external_id: "ID externo"}}
+      Delete User: {name: "Excluir usuário", description: "Exclui um usuário pelo ID externo.", fields: {external_id: "ID externo"}}
+      List Segments: {name: "Listar segmentos", description: "Lista os segmentos do app."}

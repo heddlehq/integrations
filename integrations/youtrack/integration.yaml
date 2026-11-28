@@ -1,0 +1,91 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/heddlehq/Bobbin/main/priv/integration.schema.json
+#
+# YouTrack REST API with a permanent token: issues, comments and projects.
+id: youtrack
+name: YouTrack
+version: 1.0.0
+homepage: https://www.jetbrains.com/help/youtrack/devportal/youtrack-rest-api.html
+description: Create, search, read and update issues, run commands, add comments and list projects on YouTrack.
+icon: hero-bug-ant
+logo: |-
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><rect width="24" height="24" rx="5" fill="#FFFFFF"/><svg x="3.00" y="3.00" width="18.00" height="18.00" viewBox="0 0 256 256"><defs> <linearGradient x1="65.7970456%" y1="66.6866128%" x2="2.10470459%" y2="5.57397386%" id="linearGradient-1"> <stop stop-color="#905CFB" offset="0%"></stop> <stop stop-color="#A554E6" offset="7%"></stop> <stop stop-color="#D641B5" offset="25%"></stop> <stop stop-color="#F43597" offset="39%"></stop> <stop stop-color="#FF318C" offset="47%"></stop> </linearGradient> </defs> <g> <path d="M83.6107669,98.1951254 C125.956259,59.5662195 172.999423,16.5034988 174.362261,15.1406612 C176.482791,12.9814044 178.754989,10.9765235 181.161478,9.14135256 C199.029815,-4.02800297 223.685416,-2.85898975 240.227581,11.941895 C256.769746,26.7427798 260.662648,51.1171627 249.553596,70.334301 C247.543353,73.8609563 245.053197,77.0914287 242.154449,79.9331948 C232.755532,89.3321117 196.75968,127.52771 196.75968,127.52771 C196.75968,127.52771 243.954242,172.922479 244.754149,173.52241 C256.450203,182.890563 259.438309,199.453211 251.753343,212.317939 C247.148833,219.91217 239.499035,225.157745 230.755763,226.71628 C228.157586,227.174782 193.841147,194.145434 155.943952,167.422006 C131.986178,194.300464 84.3223529,247.753856 84.1726541,247.753856 C63.9349862,261.912224 39.1778391,254.113123 27.9791296,247.953833 C12.4397548,238.880821 2.15872837,222.941213 0.301747202,205.043075 C-1.55523396,187.144938 5.23447556,169.434194 18.5802127,157.364272 C25.1794522,151.364963 53.176226,125.96789 83.5727232,98.1710932 L83.6107669,98.1951254 Z" fill="#0CB0F2"></path> <path d="M167.802009,111.987903 C166.432513,102.611562 161.45627,94.1404422 153.933232,88.3789144 L80.2202759,13.784129 C67.7425663,1.28876913 49.3116161,-3.15377087 32.5112416,2.2844889 C15.710867,7.72274867 3.37932623,22.1230677 0.590700461,39.5601208 C-2.19792531,56.9971739 5.02747487,74.5251424 19.2938526,84.9317615 L108.278497,147.06068 C120.30609,156.415937 136.826294,157.479716 149.9544,149.7443 C163.082505,142.008884 170.157245,127.04236 167.802009,111.987903 L167.802009,111.987903 Z" fill="url(#linearGradient-1)"></path> <rect fill="#000000" x="47.8545287" y="48.7631944" width="159.382277" height="159.382277"></rect> <path d="M63.9919842,175.87056 L122.365743,175.87056 L122.365743,186.429636 L63.9919842,186.429636 L63.9919842,175.87056 Z M85.3093637,111.918422 L58.4136045,69.6821183 L76.3441107,69.6821183 L93.0792497,97.7732446 L110.013617,69.6821183 L127.505822,69.6821183 L100.610062,111.719194 L100.610062,139.611092 L85.2695182,139.611092 L85.2695182,111.918422 L85.3093637,111.918422 Z M151.054553,83.8272953 L129.737173,83.8272953 L129.737173,69.6821183 L187.513249,69.6821183 L187.513249,83.8272953 L166.395097,83.8272953 L166.395097,139.411864 L151.054553,139.411864 L151.054553,83.8272953 Z" fill="#FFFFFF"></path> </g></svg></svg>
+category: project
+base_url: "{{credential.url}}/api/"
+credential:
+  label: YouTrack
+  fields:
+    - {name: url, label: URL, required: true, description: "Like https://acme.youtrack.cloud."}
+    - {name: token, label: Permanent token, secret: true, required: true}
+  auth:
+    type: bearer
+    token: "{{credential.token}}"
+  test: {method: GET, path: users/me, query: {fields: login}}
+errors:
+  message_path: error_description
+actions:
+  - name: Create Issue
+    resource: Issue
+    description: Creates an issue in a project.
+    fields:
+      - {name: project_id, label: Project ID, required: true, description: "The internal ID, like 0-0."}
+      - {name: summary, label: Summary, required: true}
+      - {name: description, label: Description, type: textarea}
+    request: {method: POST, path: issues, query: {fields: "id,idReadable,summary"}, body: {project: {id: "{{fields.project_id}}"}, summary: "{{fields.summary}}", description: "{{fields.description}}"}}
+  - name: Search Issues
+    resource: Issue
+    description: Finds issues with a YouTrack query.
+    fields:
+      - {name: query, label: Query, required: true, default: "#Unresolved", description: "Like project: ABC #Unresolved."}
+      - {name: top, label: Limit, type: number, default: 50}
+    request: {method: GET, path: issues, query: {query: "{{fields.query}}", "$top": "{{fields.top}}", fields: "id,idReadable,summary,resolved,created,updated,reporter(login)"}}
+  - name: Get Issue
+    resource: Issue
+    description: Reads an issue.
+    fields:
+      - {name: id, label: Issue ID, required: true, description: "Like ABC-123."}
+    request: {method: GET, path: "issues/{{fields.id}}", query: {fields: "id,idReadable,summary,description,resolved,created,updated,customFields(name,value(name))"}}
+  - name: Update Issue
+    resource: Issue
+    description: Changes the summary or description of an issue.
+    fields:
+      - {name: id, label: Issue ID, required: true}
+      - {name: summary, label: Summary}
+      - {name: description, label: Description, type: textarea}
+    request: {method: POST, path: "issues/{{fields.id}}", query: {fields: "id,idReadable,summary"}, body: {summary: "{{fields.summary}}", description: "{{fields.description}}"}}
+  - name: Run Command
+    resource: Issue
+    description: "Applies a command to an issue, like State Fixed or for me."
+    fields:
+      - {name: id, label: Issue ID, required: true}
+      - {name: command, label: Command, required: true}
+    request: {method: POST, path: commands, body: {query: "{{fields.command}}", issues: [{idReadable: "{{fields.id}}"}]}}
+  - name: Add Comment
+    resource: Comment
+    description: Adds a comment to an issue.
+    fields:
+      - {name: id, label: Issue ID, required: true}
+      - {name: text, label: Text, type: textarea, required: true}
+    request: {method: POST, path: "issues/{{fields.id}}/comments", query: {fields: "id,text"}, body: {text: "{{fields.text}}"}}
+  - name: Delete Issue
+    resource: Issue
+    description: Deletes an issue.
+    fields:
+      - {name: id, label: Issue ID, required: true}
+    request: {method: DELETE, path: "issues/{{fields.id}}"}
+  - name: List Projects
+    resource: Project
+    description: Lists projects with their internal IDs.
+    request: {method: GET, path: admin/projects, query: {fields: "id,name,shortName"}}
+
+i18n:
+  pt-BR:
+    description: "Crie, busque, leia e atualize issues, rode comandos, comente e liste projetos no YouTrack."
+    actions:
+      Create Issue: {name: "Criar issue", description: "Cria uma issue num projeto.", fields: {project_id: "ID do projeto", summary: "Resumo", description: "Descrição"}}
+      Search Issues: {name: "Buscar issues", description: "Acha issues com uma consulta do YouTrack.", fields: {query: "Consulta", top: "Limite"}}
+      Get Issue: {name: "Ler issue", description: "Lê uma issue.", fields: {id: "ID da issue"}}
+      Update Issue: {name: "Atualizar issue", description: "Muda o resumo ou a descrição de uma issue.", fields: {id: "ID da issue", summary: "Resumo", description: "Descrição"}}
+      Run Command: {name: "Rodar comando", description: "Aplica um comando a uma issue, como State Fixed ou for me.", fields: {id: "ID da issue", command: "Comando"}}
+      Add Comment: {name: "Comentar", description: "Adiciona um comentário a uma issue.", fields: {id: "ID da issue", text: "Texto"}}
+      Delete Issue: {name: "Excluir issue", description: "Exclui uma issue.", fields: {id: "ID da issue"}}
+      List Projects: {name: "Listar projetos", description: "Lista projetos com os IDs internos."}
