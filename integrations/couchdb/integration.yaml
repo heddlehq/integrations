@@ -1,0 +1,99 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/heddlehq/Bobbin/main/priv/integration.schema.json
+#
+# CouchDB HTTP API with basic auth: databases, documents and Mango queries.
+id: couchdb
+name: CouchDB
+version: 1.0.0
+homepage: https://docs.couchdb.org/en/stable/api/
+description: Create, read, update and delete documents, find them with Mango queries, list all documents and manage databases on CouchDB.
+icon: hero-circle-stack
+logo: |-
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><rect width="24" height="24" rx="5" fill="#FFFFFF"/><svg x="3.00" y="6.09" width="18.00" height="11.81" viewBox="0 0 256 168"><g> <path d="M207.998979,111.999271 C207.998979,122.608868 202.410682,127.807501 191.999417,127.991833 L191.999417,127.998833 L64.0005833,127.998833 L64.0005833,127.991833 C53.5893178,127.807501 48.0010208,122.608868 48.0010208,111.999271 C48.0010208,101.392007 53.5893178,96.1910404 64.0005833,96.0090416 L64.0005833,95.9997083 L191.999417,95.9997083 L191.999417,96.0090416 C202.410682,96.1910404 207.998979,101.392007 207.998979,111.999271 M191.999417,136.009115 L191.999417,135.999781 L64.0005833,135.999781 L64.0005833,136.009115 C53.5893178,136.191113 48.0010208,141.392079 48.0010208,152.001677 C48.0010208,162.611275 53.5893178,167.807574 64.0005833,167.991906 L64.0005833,167.998906 L191.999417,167.998906 L191.999417,167.989573 C202.410682,167.807574 207.998979,162.608941 207.998979,151.999344 C207.998979,141.389746 202.410682,136.191113 191.999417,136.009115 M231.99949,48.0173541 L231.99949,48.0080208 C221.588224,48.1923529 215.999927,53.3909857 215.999927,64.0005833 L215.999927,151.999344 C215.999927,162.608941 221.588224,167.805241 231.99949,167.989573 L231.99949,167.97324 C247.616388,167.42491 256,151.826678 256,120.000219 L256,80.0001458 C256,58.783284 247.616388,48.3860183 231.99949,48.0173541 M24.0005104,48.0080208 L24.0005104,48.0173541 C8.38361209,48.3860183 0,58.783284 0,80.0001458 L0,120.000219 C0,151.826678 8.38361209,167.422577 24.0005104,167.97324 L24.0005104,167.989573 C34.411776,167.807574 40.0000729,162.608941 40.0000729,151.999344 L40.0000729,64.0005833 C40.0000729,53.3909857 34.411776,48.1923529 24.0005104,48.0080208 M231.99949,40.0000729 C231.99949,13.4772456 218.027581,0.480663537 191.999417,0.0209998633 L191.999417,0 L64.0005833,0 L64.0005833,0.0209998633 C37.9747528,0.480663537 24.0005104,13.4772456 24.0005104,40.0000729 L24.0005104,40.0140728 C39.6174087,40.2894044 48.0010208,48.0873536 48.0010208,64.0005833 C48.0010208,79.9138131 56.3846329,87.7117623 72.0015312,87.9870938 L72.0015312,87.9987604 L184.000802,87.9987604 L184.000802,87.9870938 C199.615367,87.7117623 207.998979,79.9138131 207.998979,64.0005833 C207.998979,48.0873536 216.382591,40.2894044 231.99949,40.0140728 L231.99949,40.0000729 Z" fill="#E42528" fill-rule="nonzero"></path> </g></svg></svg>
+category: database
+base_url: "{{credential.url}}/"
+credential:
+  label: CouchDB
+  fields:
+    - {name: url, label: URL, required: true, description: "Like https://couch.acme.com:5984."}
+    - {name: username, label: Username, required: true}
+    - {name: password, label: Password, secret: true, required: true}
+  auth:
+    type: basic
+    username: "{{credential.username}}"
+    password: "{{credential.password}}"
+  test: {method: GET, path: _session}
+errors:
+  message_path: reason
+actions:
+  - name: Create Document
+    resource: Document
+    description: Adds a document with a generated ID.
+    fields:
+      - {name: db, label: Database, required: true}
+      - {name: document, label: Document, type: json, required: true}
+    request: {method: POST, path: "{{fields.db}}", body: "{{fields.document}}"}
+  - name: Get Document
+    resource: Document
+    description: Reads a document.
+    fields:
+      - {name: db, label: Database, required: true}
+      - {name: id, label: ID, required: true}
+    request: {method: GET, path: "{{fields.db}}/{{fields.id}}"}
+  - name: Save Document
+    resource: Document
+    description: Creates or replaces a document by ID. Pass _rev inside the document to update.
+    fields:
+      - {name: db, label: Database, required: true}
+      - {name: id, label: ID, required: true}
+      - {name: document, label: Document, type: json, required: true}
+    request: {method: PUT, path: "{{fields.db}}/{{fields.id}}", body: "{{fields.document}}"}
+  - name: Delete Document
+    resource: Document
+    description: Deletes a document at a revision.
+    fields:
+      - {name: db, label: Database, required: true}
+      - {name: id, label: ID, required: true}
+      - {name: rev, label: Revision, required: true}
+    request: {method: DELETE, path: "{{fields.db}}/{{fields.id}}", query: {rev: "{{fields.rev}}"}}
+  - name: Find
+    resource: Document
+    description: Finds documents with a Mango selector.
+    fields:
+      - {name: db, label: Database, required: true}
+      - {name: selector, label: Selector, type: json, required: true, description: "Like {type: order, total: {$gt: 100}}."}
+      - {name: limit, label: Limit, type: number, default: 25}
+      - {name: sort, label: Sort, type: json}
+    request: {method: POST, path: "{{fields.db}}/_find", body: {selector: "{{fields.selector}}", limit: "{{fields.limit}}", sort: "{{fields.sort}}"}}
+    output: {path: docs}
+  - name: List Documents
+    resource: Document
+    description: Lists the documents of a database.
+    fields:
+      - {name: db, label: Database, required: true}
+      - {name: limit, label: Limit, type: number, default: 50}
+      - {name: include_docs, label: Include documents, type: boolean, default: true}
+    request: {method: GET, path: "{{fields.db}}/_all_docs", query: {limit: "{{fields.limit}}", include_docs: "{{fields.include_docs}}"}}
+    output: {path: rows}
+  - name: List Databases
+    resource: Database
+    description: Lists the databases.
+    request: {method: GET, path: _all_dbs}
+  - name: Create Database
+    resource: Database
+    description: Creates a database.
+    fields:
+      - {name: db, label: Database, required: true}
+    request: {method: PUT, path: "{{fields.db}}"}
+
+i18n:
+  pt-BR:
+    description: "Crie, leia, atualize e exclua documentos, busque com consultas Mango, liste documentos e gerencie bancos no CouchDB."
+    actions:
+      Create Document: {name: "Criar documento", description: "Adiciona um documento com ID gerado.", fields: {db: "Banco", document: "Documento"}}
+      Get Document: {name: "Ler documento", description: "Lê um documento.", fields: {db: "Banco", id: "ID"}}
+      Save Document: {name: "Salvar documento", description: "Cria ou substitui um documento pelo ID. Inclua _rev no documento para atualizar.", fields: {db: "Banco", id: "ID", document: "Documento"}}
+      Delete Document: {name: "Excluir documento", description: "Exclui um documento numa revisão.", fields: {db: "Banco", id: "ID", rev: "Revisão"}}
+      Find: {name: "Buscar", description: "Acha documentos com um seletor Mango.", fields: {db: "Banco", selector: "Seletor", limit: "Limite", sort: "Ordem"}}
+      List Documents: {name: "Listar documentos", description: "Lista os documentos de um banco.", fields: {db: "Banco", limit: "Limite", include_docs: "Incluir documentos"}}
+      List Databases: {name: "Listar bancos", description: "Lista os bancos."}
+      Create Database: {name: "Criar banco", description: "Cria um banco.", fields: {db: "Banco"}}

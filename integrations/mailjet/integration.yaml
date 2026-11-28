@@ -1,0 +1,105 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/heddlehq/Bobbin/main/priv/integration.schema.json
+#
+# Mailjet API with the API key and secret: send v3.1, contacts and lists v3.
+id: mailjet
+name: Mailjet
+version: 1.0.0
+homepage: https://dev.mailjet.com/email/reference
+description: Send emails and template emails, send SMS, create and update contacts, add them to lists and read message status on Mailjet.
+icon: hero-envelope
+logo: |-
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><rect width="24" height="24" rx="5" fill="#FFFFFF"/><svg x="3.00" y="3.04" width="18.00" height="17.93" viewBox="0 0 256 255"><title>Mailjet</title> <g> <polygon fill="#9585F4" points="1.42108547e-14 97.9914749 93.4083546 140.330776 112.177323 121.670929 64.3819267 99.9556692 212.56948 43.2122762 155.607843 190.745098 134.001705 143.386189 115.123615 162.155158 116.105712 164.337596 157.462916 255.017903 256 -7.10542736e-15"></polygon> </g></svg></svg>
+category: email
+base_url: https://api.mailjet.com/
+credential:
+  label: Mailjet
+  fields:
+    - {name: api_key, label: API key, required: true}
+    - {name: secret_key, label: Secret key, secret: true, required: true}
+  auth:
+    type: basic
+    username: "{{credential.api_key}}"
+    password: "{{credential.secret_key}}"
+  test: {method: GET, path: v3/REST/sender, query: {Limit: 1}}
+errors:
+  message_path: ErrorMessage
+actions:
+  - name: Send Email
+    resource: Email
+    description: Sends an email with text or HTML.
+    fields:
+      - {name: from_email, label: From email, required: true}
+      - {name: from_name, label: From name}
+      - {name: to_email, label: To email, required: true}
+      - {name: to_name, label: To name}
+      - {name: subject, label: Subject, required: true}
+      - {name: text, label: Text, type: textarea}
+      - {name: html, label: HTML, type: textarea}
+    request: {method: POST, path: v3.1/send, body: {Messages: [{From: {Email: "{{fields.from_email}}", Name: "{{fields.from_name}}"}, To: [{Email: "{{fields.to_email}}", Name: "{{fields.to_name}}"}], Subject: "{{fields.subject}}", TextPart: "{{fields.text}}", HTMLPart: "{{fields.html}}"}]}}
+    output: {path: Messages.0}
+  - name: Send Template Email
+    resource: Email
+    description: Sends an email from a saved template with variables.
+    fields:
+      - {name: from_email, label: From email, required: true}
+      - {name: to_email, label: To email, required: true}
+      - {name: template_id, label: Template ID, type: number, required: true}
+      - {name: subject, label: Subject}
+      - {name: variables, label: Variables, type: json}
+    request: {method: POST, path: v3.1/send, body: {Messages: [{From: {Email: "{{fields.from_email}}"}, To: [{Email: "{{fields.to_email}}"}], TemplateID: "{{fields.template_id}}", TemplateLanguage: true, Subject: "{{fields.subject}}", Variables: "{{fields.variables}}"}]}}
+    output: {path: Messages.0}
+  - name: Get Message
+    resource: Email
+    description: Reads the status of a sent message.
+    fields:
+      - {name: id, label: Message ID, required: true}
+    request: {method: GET, path: "v3/REST/message/{{fields.id}}"}
+    output: {path: Data.0}
+  - name: Create Contact
+    resource: Contact
+    description: Adds a contact.
+    fields:
+      - {name: email, label: Email, required: true}
+      - {name: name, label: Name}
+    request: {method: POST, path: v3/REST/contact, body: {Email: "{{fields.email}}", Name: "{{fields.name}}"}}
+    output: {path: Data.0}
+  - name: Get Contact
+    resource: Contact
+    description: Reads a contact by email or ID.
+    fields:
+      - {name: id, label: Email or ID, required: true}
+    request: {method: GET, path: "v3/REST/contact/{{fields.id}}"}
+    output: {path: Data.0}
+  - name: Update Contact Properties
+    resource: Contact
+    description: Sets contact properties.
+    fields:
+      - {name: id, label: Email or ID, required: true}
+      - {name: data, label: Properties, type: json, required: true, description: "A list of {Name, Value}."}
+    request: {method: PUT, path: "v3/REST/contactdata/{{fields.id}}", body: {Data: "{{fields.data}}"}}
+  - name: Add Contact to List
+    resource: List
+    description: Subscribes a contact to a list.
+    fields:
+      - {name: list_id, label: List ID, required: true}
+      - {name: email, label: Email, required: true}
+      - {name: action, label: Action, type: select, default: addnoforce, options: [addforce, addnoforce, remove, unsub]}
+    request: {method: POST, path: "v3/REST/contactslist/{{fields.list_id}}/managecontact", body: {Email: "{{fields.email}}", Action: "{{fields.action}}"}}
+  - name: List Contact Lists
+    resource: List
+    description: Lists the contact lists.
+    request: {method: GET, path: v3/REST/contactslist, query: {Limit: 100}}
+    output: {path: Data}
+
+i18n:
+  pt-BR:
+    description: "Envie emails comuns e por template, crie e atualize contatos, adicione a listas e veja o status de mensagens no Mailjet."
+    actions:
+      Send Email: {name: "Enviar email", description: "Envia um email em texto ou HTML.", fields: {from_email: "Email do remetente", from_name: "Nome do remetente", to_email: "Email do destinatário", to_name: "Nome do destinatário", subject: "Assunto", text: "Texto", html: "HTML"}}
+      Send Template Email: {name: "Enviar email por template", description: "Envia um email a partir de um template salvo, com variáveis.", fields: {from_email: "Email do remetente", to_email: "Email do destinatário", template_id: "ID do template", subject: "Assunto", variables: "Variáveis"}}
+      Get Message: {name: "Ler mensagem", description: "Lê o status de uma mensagem enviada.", fields: {id: "ID da mensagem"}}
+      Create Contact: {name: "Criar contato", description: "Adiciona um contato.", fields: {email: "Email", name: "Nome"}}
+      Get Contact: {name: "Ler contato", description: "Lê um contato por email ou ID.", fields: {id: "Email ou ID"}}
+      Update Contact Properties: {name: "Atualizar propriedades do contato", description: "Grava propriedades do contato.", fields: {id: "Email ou ID", data: "Propriedades"}}
+      Add Contact to List: {name: "Adicionar contato à lista", description: "Inscreve um contato numa lista.", fields: {list_id: "ID da lista", email: "Email", action: "Ação"}}
+      List Contact Lists: {name: "Listar listas", description: "Lista as listas de contatos."}
