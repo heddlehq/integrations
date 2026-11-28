@@ -1,0 +1,112 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/heddlehq/Bobbin/main/priv/integration.schema.json
+#
+# Taiga API v1, logging in with a username and password.
+id: taiga
+name: Taiga
+version: 1.0.0
+homepage: https://docs.taiga.io/api.html
+description: Create, read, list, update and delete issues and user stories, create tasks and list projects in Taiga.
+icon: hero-clipboard-document-list
+logo: |-
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><rect width="24" height="24" rx="5" fill="#FFFFFF"/><svg x="3.00" y="3.00" width="18.00" height="18.00" viewBox="0 0 256 256"><g> <path d="M224.287568,43.9155813 L212.324664,128.115466 L128.124779,116.152563 L140.087683,31.9526775 L224.287568,43.9155813 L224.287568,43.9155813 Z" opacity="0.8" fill="#A295AE"></path> <path d="M31.8853252,212.290983 L43.848229,128.091098 L128.048114,140.054002 L116.08521,224.253887 L31.8853252,212.290983 L31.8853252,212.290983 Z" opacity="0.8" fill="#5D6F6D"></path> <path d="M43.8482612,32.0645356 L128.048146,44.0274395 L116.085243,128.227325 L31.8853574,116.264421 L43.8482612,32.0645356 L43.8482612,32.0645356 Z" opacity="0.8" fill="#8CD592"></path> <path d="M212.226084,224.263692 L128.026199,212.300788 L139.989103,128.100903 L224.188988,140.063807 L212.226084,224.263692 L212.226084,224.263692 Z" opacity="0.8" fill="#665E74"></path> <path d="M119.642193,255.595097 L68.562934,187.597737 L136.560294,136.518478 L187.639553,204.515838 L119.642193,255.595097 L119.642193,255.595097 Z" opacity="0.8" fill="#3C3647"></path> <path d="M255.463211,136.38964 L187.465851,187.4689 L136.386592,119.47154 L204.383953,68.3922807 L255.463211,136.38964 L255.463211,136.38964 Z" opacity="0.8" fill="#837193"></path> <path d="M136.436624,0.553850534 L187.515883,68.5512107 L119.518523,119.63047 L68.4392642,51.6331097 L136.436624,0.553850534 L136.436624,0.553850534 Z" opacity="0.8" fill="#A2F4AC"></path> <path d="M0.463311092,119.700163 L68.4606712,68.6209042 L119.53993,136.618264 L51.5425699,187.697523 L0.463311092,119.700163 L0.463311092,119.700163 Z" opacity="0.8" fill="#7EA685"></path> <path d="M127.963225,95.7423436 L160.2954,128.074519 L127.963225,160.406694 L95.6310499,128.074519 L127.963225,95.7423436 L127.963225,95.7423436 Z" fill="#3C3647"></path> </g></svg></svg>
+category: project
+base_url: "{{credential.url}}/api/v1/"
+credential:
+  label: Taiga
+  fields:
+    - {name: url, label: URL, required: true, default: "https://api.taiga.io"}
+    - {name: username, label: Username or email, required: true}
+    - {name: password, label: Password, secret: true, required: true}
+  auth:
+    type: login
+    request:
+      method: POST
+      path: auth
+      body: {type: normal, username: "{{credential.username}}", password: "{{credential.password}}"}
+    token_path: auth_token
+    apply: {type: bearer, token: "{{auth.token}}"}
+  test: {method: GET, path: users/me}
+errors:
+  message_path: _error_message
+actions:
+  - name: Create Issue
+    resource: Issue
+    description: Creates an issue in a project.
+    fields:
+      - {name: project, label: Project ID, type: number, required: true}
+      - {name: subject, label: Subject, required: true}
+      - {name: description, label: Description, type: textarea}
+      - {name: assigned_to, label: Assignee ID, type: number}
+      - {name: tags, label: Tags, type: json}
+    request: {method: POST, path: issues, body: {project: "{{fields.project}}", subject: "{{fields.subject}}", description: "{{fields.description}}", assigned_to: "{{fields.assigned_to}}", tags: "{{fields.tags}}"}}
+  - name: Get Issue
+    resource: Issue
+    description: Reads an issue.
+    fields:
+      - {name: id, label: Issue ID, required: true}
+    request: {method: GET, path: "issues/{{fields.id}}"}
+  - name: List Issues
+    resource: Issue
+    description: Lists the issues of a project.
+    fields:
+      - {name: project, label: Project ID, type: number, required: true}
+    request: {method: GET, path: issues, query: {project: "{{fields.project}}"}}
+  - name: Update Issue
+    resource: Issue
+    description: Changes an issue. Needs its current version.
+    fields:
+      - {name: id, label: Issue ID, required: true}
+      - {name: version, label: Version, type: number, required: true}
+      - {name: subject, label: Subject}
+      - {name: description, label: Description, type: textarea}
+      - {name: status, label: Status ID, type: number}
+      - {name: assigned_to, label: Assignee ID, type: number}
+    request: {method: PATCH, path: "issues/{{fields.id}}", body: {version: "{{fields.version}}", subject: "{{fields.subject}}", description: "{{fields.description}}", status: "{{fields.status}}", assigned_to: "{{fields.assigned_to}}"}}
+  - name: Delete Issue
+    resource: Issue
+    description: Deletes an issue.
+    fields:
+      - {name: id, label: Issue ID, required: true}
+    request: {method: DELETE, path: "issues/{{fields.id}}"}
+  - name: Create User Story
+    resource: User Story
+    description: Creates a user story in a project.
+    fields:
+      - {name: project, label: Project ID, type: number, required: true}
+      - {name: subject, label: Subject, required: true}
+      - {name: description, label: Description, type: textarea}
+    request: {method: POST, path: userstories, body: {project: "{{fields.project}}", subject: "{{fields.subject}}", description: "{{fields.description}}"}}
+  - name: List User Stories
+    resource: User Story
+    description: Lists the user stories of a project.
+    fields:
+      - {name: project, label: Project ID, type: number, required: true}
+    request: {method: GET, path: userstories, query: {project: "{{fields.project}}"}}
+  - name: Create Task
+    resource: Task
+    description: Creates a task, optionally in a user story.
+    fields:
+      - {name: project, label: Project ID, type: number, required: true}
+      - {name: subject, label: Subject, required: true}
+      - {name: user_story, label: User story ID, type: number}
+    request: {method: POST, path: tasks, body: {project: "{{fields.project}}", subject: "{{fields.subject}}", user_story: "{{fields.user_story}}"}}
+  - name: List Projects
+    resource: Project
+    description: Lists the projects you're a member of.
+    fields:
+      - {name: member, label: Member ID, type: number, required: true, description: Your user ID.}
+    request: {method: GET, path: projects, query: {member: "{{fields.member}}"}}
+
+i18n:
+  pt-BR:
+    description: "Crie, leia, liste, atualize e exclua issues e user stories, crie tarefas e liste projetos no Taiga."
+    actions:
+      Create Issue: {name: "Criar issue", description: "Cria uma issue num projeto.", fields: {project: "ID do projeto", subject: "Assunto", description: "Descrição", assigned_to: "ID do responsável", tags: "Tags"}}
+      Get Issue: {name: "Ler issue", description: "Lê uma issue.", fields: {id: "ID"}}
+      List Issues: {name: "Listar issues", description: "Lista as issues de um projeto.", fields: {project: "ID do projeto"}}
+      Update Issue: {name: "Atualizar issue", description: "Muda uma issue. Precisa da versão atual.", fields: {id: "ID", version: "Versão", subject: "Assunto", description: "Descrição", status: "ID do status", assigned_to: "ID do responsável"}}
+      Delete Issue: {name: "Excluir issue", description: "Exclui uma issue.", fields: {id: "ID"}}
+      Create User Story: {name: "Criar user story", description: "Cria uma user story num projeto.", fields: {project: "ID do projeto", subject: "Assunto", description: "Descrição"}}
+      List User Stories: {name: "Listar user stories", description: "Lista as user stories de um projeto.", fields: {project: "ID do projeto"}}
+      Create Task: {name: "Criar tarefa", description: "Cria uma tarefa, opcionalmente numa user story.", fields: {project: "ID do projeto", subject: "Assunto", user_story: "ID da user story"}}
+      List Projects: {name: "Listar projetos", description: "Lista os projetos dos quais você é membro.", fields: {member: "ID do membro"}}
