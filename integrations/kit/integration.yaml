@@ -1,0 +1,121 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/heddlehq/Bobbin/main/priv/integration.schema.json
+#
+# Kit (formerly ConvertKit) API v4 with an API key: subscribers, tags,
+# forms, sequences and broadcasts.
+id: kit
+name: Kit
+version: 1.0.0
+homepage: https://developers.kit.com/v4
+description: Create and find subscribers, tag and untag them, add them to forms and sequences, unsubscribe them, create broadcasts and react to subscriber events in Kit.
+icon: hero-envelope
+logo: |-
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><rect width="24" height="24" rx="5" fill="#FFFFFF"/><svg x="3.00" y="3.00" width="18.00" height="18.00" viewBox="0 0 24 24" fill="#000000"><title>Kit</title><path d="m3.5 11.633-2.434 2.408V8.687a.53.53 0 0 0-.533-.527.53.53 0 0 0-.533.527v6.624a.528.528 0 0 0 .532.526.533.533 0 0 0 .377-.153l2.974-2.939 2.974 2.94a.535.535 0 0 0 .754 0 .522.522 0 0 0 0-.746l-2.974-2.938L7.61 9.06a.522.522 0 0 0 0-.745.538.538 0 0 0-.753 0l-3.344 3.307c-.003 0-.005.003-.007.005l-.007.006v-.001zm8.826 4.206a.53.53 0 0 1-.533-.526V8.688a.53.53 0 0 1 .533-.528.53.53 0 0 1 .533.528v6.624a.53.53 0 0 1-.533.526v.001zm7.257-6.624v6.098c0 .29.238.526.532.526a.53.53 0 0 0 .533-.526V9.215h2.818A.53.53 0 0 0 24 8.688a.53.53 0 0 0-.533-.527h-6.702a.53.53 0 0 0-.533.527.53.53 0 0 0 .533.527h2.819-.001z"/></svg></svg>
+category: marketing
+base_url: https://api.kit.com/v4/
+credential:
+  label: Kit
+  fields:
+    - {name: api_key, label: API key, secret: true, required: true, description: Settings › Developer › API keys (v4).}
+  auth:
+    type: header
+    name: X-Kit-Api-Key
+    value: "{{credential.api_key}}"
+  test: {method: GET, path: account}
+errors:
+  message_path: errors.0
+triggers:
+  - name: Subscriber Event
+    description: Fires when a subscriber is activated, unsubscribes, bounces or completes a form.
+    fields:
+      - {name: event, label: Event, type: select, required: true, default: subscriber.subscriber_activate, options: [subscriber.subscriber_activate, subscriber.subscriber_unsubscribe, subscriber.subscriber_bounce, subscriber.subscriber_complain]}
+    webhook:
+      register:
+        request: {method: POST, path: webhooks, body: {target_url: "{{webhook.url}}", event: {name: "{{fields.event}}"}}}
+        id_path: webhook.id
+      unregister:
+        request: {method: DELETE, path: "webhooks/{{webhook.id}}"}
+actions:
+  - name: Create Subscriber
+    resource: Subscriber
+    description: Creates a subscriber, or updates the one with the same email.
+    fields:
+      - {name: email, label: Email, required: true}
+      - {name: first_name, label: First name}
+      - {name: fields, label: Custom fields, type: json}
+    request: {method: POST, path: subscribers, body: {email_address: "{{fields.email}}", first_name: "{{fields.first_name}}", fields: "{{fields.fields}}"}}
+    output: {path: subscriber}
+  - name: Find Subscriber
+    resource: Subscriber
+    description: Finds a subscriber by email.
+    fields:
+      - {name: email, label: Email, required: true}
+    request: {method: GET, path: subscribers, query: {email_address: "{{fields.email}}"}}
+    output: {path: subscribers.0}
+  - name: Unsubscribe
+    resource: Subscriber
+    description: Unsubscribes a subscriber.
+    fields:
+      - {name: id, label: Subscriber ID, required: true}
+    request: {method: POST, path: "subscribers/{{fields.id}}/unsubscribe"}
+  - name: Tag Subscriber
+    resource: Tag
+    description: Tags a subscriber by email.
+    fields:
+      - {name: tag_id, label: Tag ID, required: true}
+      - {name: email, label: Email, required: true}
+    request: {method: POST, path: "tags/{{fields.tag_id}}/subscribers", body: {email_address: "{{fields.email}}"}}
+    output: {path: subscriber}
+  - name: Remove Tag
+    resource: Tag
+    description: Removes a tag from a subscriber.
+    fields:
+      - {name: tag_id, label: Tag ID, required: true}
+      - {name: id, label: Subscriber ID, required: true}
+    request: {method: DELETE, path: "tags/{{fields.tag_id}}/subscribers/{{fields.id}}"}
+  - name: List Tags
+    resource: Tag
+    description: Lists tags.
+    request: {method: GET, path: tags}
+    output: {path: tags}
+  - name: Add to Form
+    resource: Form
+    description: Adds a subscriber to a form by email.
+    fields:
+      - {name: form_id, label: Form ID, required: true}
+      - {name: email, label: Email, required: true}
+    request: {method: POST, path: "forms/{{fields.form_id}}/subscribers", body: {email_address: "{{fields.email}}"}}
+    output: {path: subscriber}
+  - name: Add to Sequence
+    resource: Sequence
+    description: Adds a subscriber to a sequence by email.
+    fields:
+      - {name: sequence_id, label: Sequence ID, required: true}
+      - {name: email, label: Email, required: true}
+    request: {method: POST, path: "sequences/{{fields.sequence_id}}/subscribers", body: {email_address: "{{fields.email}}"}}
+    output: {path: subscriber}
+  - name: Create Broadcast
+    resource: Broadcast
+    description: Creates a broadcast, as a draft or scheduled.
+    fields:
+      - {name: subject, label: Subject, required: true}
+      - {name: content, label: HTML content, type: textarea, required: true}
+      - {name: send_at, label: Send at, type: datetime}
+      - {name: public, label: Public on the web, type: boolean, default: false}
+    request: {method: POST, path: broadcasts, body: {subject: "{{fields.subject}}", content: "{{fields.content}}", send_at: "{{fields.send_at}}", public: "{{fields.public}}"}}
+    output: {path: broadcast}
+
+i18n:
+  pt-BR:
+    description: "Crie e ache assinantes, aplique e remova tags, adicione a formulários e sequências, descadastre, crie broadcasts e reaja a eventos de assinantes no Kit."
+    triggers:
+      Subscriber Event: {name: "Evento de assinante", description: "Dispara quando um assinante é ativado, se descadastra, tem bounce ou reclama.", fields: {event: "Evento"}}
+    actions:
+      Create Subscriber: {name: "Criar assinante", description: "Cria um assinante ou atualiza o de mesmo email.", fields: {email: "Email", first_name: "Nome", fields: "Campos personalizados"}}
+      Find Subscriber: {name: "Achar assinante", description: "Acha um assinante pelo email.", fields: {email: "Email"}}
+      Unsubscribe: {name: "Descadastrar", description: "Descadastra um assinante.", fields: {id: "ID do assinante"}}
+      Tag Subscriber: {name: "Aplicar tag", description: "Aplica uma tag a um assinante pelo email.", fields: {tag_id: "ID da tag", email: "Email"}}
+      Remove Tag: {name: "Remover tag", description: "Remove uma tag de um assinante.", fields: {tag_id: "ID da tag", id: "ID do assinante"}}
+      List Tags: {name: "Listar tags", description: "Lista as tags."}
+      Add to Form: {name: "Adicionar a formulário", description: "Adiciona um assinante a um formulário pelo email.", fields: {form_id: "ID do formulário", email: "Email"}}
+      Add to Sequence: {name: "Adicionar a sequência", description: "Adiciona um assinante a uma sequência pelo email.", fields: {sequence_id: "ID da sequência", email: "Email"}}
+      Create Broadcast: {name: "Criar broadcast", description: "Cria um broadcast, como rascunho ou agendado.", fields: {subject: "Assunto", content: "Conteúdo HTML", send_at: "Enviar em", public: "Público na web"}}

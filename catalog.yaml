@@ -434,7 +434,7 @@ integrations:
   - {id: deel, name: Deel, category: hr, phase: 3, origin: extra, auth: bearer, kind: manifest, status: planned}
   - {id: greenhouse, name: Greenhouse, category: hr, phase: 3, origin: extra, auth: basic, kind: manifest, status: draft}
   - {id: gusto, name: Gusto, category: hr, phase: 3, origin: extra, auth: oauth2, kind: manifest, status: draft}
-  - {id: hibob, name: HiBob, category: hr, phase: 3, origin: extra, auth: basic, kind: manifest, status: planned}
+  - {id: hibob, name: HiBob, category: hr, phase: 3, origin: extra, auth: basic, kind: manifest, status: draft}
   - {id: lattice, name: Lattice, category: hr, phase: 3, origin: extra, auth: bearer, kind: manifest, status: planned}
   - {id: lever, name: Lever, category: hr, phase: 3, origin: extra, auth: basic, kind: manifest, status: planned}
   - {id: personio, name: Personio, category: hr, phase: 3, origin: extra, auth: oauth2_cc, kind: manifest, status: draft}
@@ -467,7 +467,7 @@ integrations:
   - {id: google_business_profile, name: Google Business Profile, category: marketing, phase: 3, origin: n8n, auth: oauth2, n8n: Google/BusinessProfile, kind: package, lib: {name: google_api_my_business_business_information, version: 0.5.2, released: 2025-04-15}, status: planned}
   - {id: google_search_console, name: Google Search Console, category: marketing, phase: 3, origin: extra, auth: oauth2, kind: manifest, status: draft}
   - {id: iterable, name: Iterable, category: marketing, phase: 3, origin: n8n, auth: header, n8n: Iterable, kind: manifest, status: planned}
-  - {id: kit, name: Kit (ConvertKit), category: marketing, phase: 3, origin: n8n, auth: header, n8n: ConvertKit, kind: manifest, status: planned}
+  - {id: kit, name: Kit (ConvertKit), category: marketing, phase: 3, origin: n8n, auth: header, n8n: ConvertKit, kind: manifest, status: draft}
   - {id: klaviyo, name: Klaviyo, category: marketing, phase: 3, origin: extra, auth: header, kind: manifest, status: planned}
   - {id: lemlist, name: lemlist, category: marketing, phase: 3, origin: n8n, auth: basic, n8n: Lemlist, kind: manifest, status: planned}
   - {id: linkedin_ads, name: LinkedIn Ads, category: marketing, phase: 3, origin: extra, auth: oauth2, kind: manifest, status: planned}
@@ -499,7 +499,7 @@ integrations:
   - {id: clicksend, name: ClickSend, category: messaging, phase: 3, origin: extra, auth: basic, kind: manifest, status: planned}
   - {id: expo_push, name: Expo Push, category: messaging, phase: 3, origin: extra, auth: bearer, kind: manifest, status: planned}
   - {id: firebase_cloud_messaging, name: Firebase Cloud Messaging, category: messaging, phase: 3, origin: extra, auth: oauth2, kind: package, lib: {name: pigeon, version: 2.1.0, released: 2026-09-08}, status: planned}
-  - {id: google_pubsub, name: Google Cloud Pub/Sub, category: messaging, phase: 3, origin: extra, auth: oauth2, kind: package, lib: {name: broadway_cloud_pub_sub, version: 2.1.0, released: 2026-11-20}, status: planned}
+  - {id: google_pubsub, name: Google Cloud Pub/Sub, category: messaging, phase: 3, origin: extra, auth: oauth2, kind: manifest, status: draft}
   - {id: gotify, name: Gotify, category: messaging, phase: 3, origin: n8n, auth: header, n8n: Gotify, host: true, kind: manifest, status: planned}
   - {id: infobip, name: Infobip, category: messaging, phase: 3, origin: extra, auth: header, host: true, kind: manifest, status: planned}
   - {id: kafka, name: Kafka, category: messaging, phase: 3, origin: n8n, auth: basic, n8n: Kafka, kind: package, lib: {name: brod, version: 4.7.0, released: 2026-09-25}, status: planned}
@@ -530,7 +530,7 @@ integrations:
   - {id: statuspage, name: Statuspage, category: monitoring, phase: 3, origin: extra, auth: header, kind: manifest, status: draft}
   - {id: uptimerobot, name: UptimeRobot, category: monitoring, phase: 3, origin: n8n, auth: body, n8n: UptimeRobot, kind: manifest, status: planned}
   - {id: adyen, name: Adyen, category: payments, phase: 3, origin: extra, auth: header, kind: manifest, status: draft}
-  - {id: braintree, name: Braintree, category: payments, phase: 3, origin: extra, auth: basic, kind: package, lib: {name: braintree, version: 0.17.0, released: 2026-07-08}, status: planned}
+  - {id: braintree, name: Braintree, category: payments, phase: 3, origin: extra, auth: basic, kind: manifest, status: draft}
   - {id: chargebee, name: Chargebee, category: payments, phase: 3, origin: n8n, auth: basic, n8n: Chargebee, host: true, kind: manifest, status: draft}
   - {id: gocardless, name: GoCardless, category: payments, phase: 3, origin: extra, auth: bearer, kind: manifest, status: planned}
   - {id: lemon_squeezy, name: Lemon Squeezy, category: payments, phase: 3, origin: extra, auth: bearer, kind: manifest, status: draft}
