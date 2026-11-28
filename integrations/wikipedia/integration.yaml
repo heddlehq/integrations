@@ -46,8 +46,8 @@ actions:
     description: Reads the text of a page without markup, for a model to read.
     fields:
       - {name: title, label: Title, required: true}
-      - {name: intro, label: Only the intro, type: boolean}
-    request: {method: GET, path: w/api.php, query: {action: query, format: json, formatversion: "2", prop: extracts, explaintext: "1", exintro: {_if: "{{fields.intro}}", _value: "1"}, titles: "{{fields.title}}"}}
+      - {name: intro, label: Only the intro, type: select, options: [{label: "Yes", value: "1"}]}
+    request: {method: GET, path: w/api.php, query: {action: query, format: json, formatversion: "2", prop: extracts, explaintext: "1", exintro: "{{fields.intro}}", titles: "{{fields.title}}"}}
   - name: Random Article
     resource: Page
     description: Reads the summary of a random page.

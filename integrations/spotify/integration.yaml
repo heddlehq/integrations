@@ -1,0 +1,172 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/heddlehq/Bobbin/main/priv/integration.schema.json
+#
+# Spotify Web API with OAuth: search the catalog, control playback, manage playlists and
+# saved tracks, and react to tracks you played.
+id: spotify
+name: Spotify
+version: 1.0.0
+homepage: https://developer.spotify.com/documentation/web-api
+description: Search songs, albums and artists, control playback and the queue, create and edit playlists, save tracks and react to what you played on Spotify.
+icon: hero-musical-note
+logo: |-
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><rect width="24" height="24" rx="5" fill="#FFFFFF"/><svg x="3.00" y="3.00" width="18.00" height="18.00" viewBox="0 0 24 24" fill="#1ED760"><path d="M12 0C5.4 0 0 5.4 0 12s5.4 12 12 12 12-5.4 12-12S18.66 0 12 0zm5.521 17.34c-.24.359-.66.48-1.021.24-2.82-1.74-6.36-2.101-10.561-1.141-.418.122-.779-.179-.899-.539-.12-.421.18-.78.54-.9 4.56-1.021 8.52-.6 11.64 1.32.42.18.479.659.301 1.02zm1.44-3.3c-.301.42-.841.6-1.262.3-3.239-1.98-8.159-2.58-11.939-1.38-.479.12-1.02-.12-1.14-.6-.12-.48.12-1.021.6-1.141C9.6 9.9 15 10.561 18.72 12.84c.361.181.54.78.241 1.2zm.12-3.36C15.24 8.4 8.82 8.16 5.16 9.301c-.6.179-1.2-.181-1.38-.721-.18-.601.18-1.2.72-1.381 4.26-1.26 11.28-1.02 15.721 1.621.539.3.719 1.02.419 1.56-.299.421-1.02.599-1.559.3z"/></svg></svg>
+category: media
+base_url: https://api.spotify.com/v1/
+credential:
+  label: Spotify
+  auth:
+    type: oauth2
+    authorize_url: https://accounts.spotify.com/authorize
+    token_url: https://accounts.spotify.com/api/token
+    scopes: [user-read-private, user-read-email, user-read-playback-state, user-modify-playback-state, user-read-currently-playing, user-read-recently-played, playlist-read-private, playlist-modify-public, playlist-modify-private, user-library-read, user-library-modify]
+errors:
+  message_path: error.message
+triggers:
+  - name: Track Played
+    description: Starts the flow for each track you finished playing, checking every 15 minutes.
+    request: {method: GET, path: me/player/recently-played, query: {limit: 50}}
+    output: {path: items}
+    poll: {every: 15, id: played_at}
+actions:
+  - name: Search
+    resource: Catalog
+    description: Searches tracks, albums, artists or playlists.
+    fields:
+      - {name: q, label: Search, required: true, default: "{{result}}", description: "Words, or filters like artist:Gil year:1970."}
+      - {name: type, label: Type, type: select, required: true, default: track, options: [{label: Track, value: track}, {label: Album, value: album}, {label: Artist, value: artist}, {label: Playlist, value: playlist}, {label: Show, value: show}, {label: Episode, value: episode}]}
+      - {name: market, label: Market, default: BR}
+      - {name: limit, label: Limit, type: number, default: 10}
+    request: {method: GET, path: search, query: {q: "{{fields.q}}", type: "{{fields.type}}", market: "{{fields.market}}", limit: "{{fields.limit}}"}}
+  - name: Get Track
+    resource: Catalog
+    description: Reads a track.
+    fields:
+      - {name: id, label: Track ID, required: true}
+    request: {method: GET, path: "tracks/{{fields.id}}"}
+  - name: Get Album
+    resource: Catalog
+    description: Reads an album, with its tracks.
+    fields:
+      - {name: id, label: Album ID, required: true}
+    request: {method: GET, path: "albums/{{fields.id}}"}
+  - name: Get Artist
+    resource: Catalog
+    description: Reads an artist.
+    fields:
+      - {name: id, label: Artist ID, required: true}
+    request: {method: GET, path: "artists/{{fields.id}}"}
+  - name: Get Artist Top Tracks
+    resource: Catalog
+    description: Lists an artist's most played tracks in a market.
+    fields:
+      - {name: id, label: Artist ID, required: true}
+      - {name: market, label: Market, default: BR}
+    request: {method: GET, path: "artists/{{fields.id}}/top-tracks", query: {market: "{{fields.market}}"}}
+  - name: Get Currently Playing
+    resource: Player
+    description: Reads what is playing now.
+    request: {method: GET, path: me/player/currently-playing}
+  - name: Play
+    resource: Player
+    description: Starts or resumes playback, of a track, album or playlist if you want.
+    fields:
+      - {name: context_uri, label: Album or playlist URI, description: "Like spotify:playlist:37i9dQZF1DXcBWIGoYBM5M."}
+      - {name: uris, label: Track URIs, description: With commas.}
+      - {name: device_id, label: Device ID}
+    request: {method: PUT, path: me/player/play, query: {device_id: "{{fields.device_id}}"}, body: {context_uri: "{{fields.context_uri}}", uris: {_each: "{{fields.uris}}", _value: "{{item}}"}}}
+  - name: Pause
+    resource: Player
+    description: Pauses playback.
+    request: {method: PUT, path: me/player/pause}
+  - name: Next Track
+    resource: Player
+    description: Skips to the next track.
+    request: {method: POST, path: me/player/next}
+  - name: Previous Track
+    resource: Player
+    description: Goes back to the previous track.
+    request: {method: POST, path: me/player/previous}
+  - name: Add to Queue
+    resource: Player
+    description: Adds a track to the queue.
+    fields:
+      - {name: uri, label: Track URI, required: true}
+    request: {method: POST, path: me/player/queue, query: {uri: "{{fields.uri}}"}}
+  - name: Get Me
+    resource: User
+    description: Reads your profile.
+    request: {method: GET, path: me}
+  - name: List My Playlists
+    resource: Playlist
+    description: Lists your playlists.
+    fields:
+      - {name: limit, label: Limit, type: number, default: 50}
+    request: {method: GET, path: me/playlists, query: {limit: "{{fields.limit}}"}}
+  - name: Get Playlist
+    resource: Playlist
+    description: Reads a playlist, with its tracks.
+    fields:
+      - {name: id, label: Playlist ID, required: true}
+    request: {method: GET, path: "playlists/{{fields.id}}"}
+  - name: Create Playlist
+    resource: Playlist
+    description: Creates a playlist on your account.
+    fields:
+      - {name: user_id, label: Your user ID, required: true, description: From Get Me.}
+      - {name: name, label: Name, required: true}
+      - {name: description, label: Description}
+      - {name: public, label: Public, type: boolean}
+    request: {method: POST, path: "users/{{fields.user_id}}/playlists", body: {name: "{{fields.name}}", description: "{{fields.description}}", public: "{{fields.public}}"}}
+  - name: Add to Playlist
+    resource: Playlist
+    description: Adds tracks to a playlist.
+    fields:
+      - {name: id, label: Playlist ID, required: true}
+      - {name: uris, label: Track URIs, required: true, description: With commas.}
+      - {name: position, label: Position, type: number}
+    request: {method: POST, path: "playlists/{{fields.id}}/tracks", body: {uris: {_each: "{{fields.uris}}", _value: "{{item}}"}, position: "{{fields.position}}"}}
+  - name: Remove from Playlist
+    resource: Playlist
+    description: Removes tracks from a playlist.
+    fields:
+      - {name: id, label: Playlist ID, required: true}
+      - {name: uris, label: Track URIs, required: true, description: With commas.}
+    request: {method: DELETE, path: "playlists/{{fields.id}}/tracks", body: {tracks: {_each: "{{fields.uris}}", uri: "{{item}}"}}}
+  - name: Save Tracks
+    resource: Library
+    description: Saves tracks to your liked songs.
+    fields:
+      - {name: ids, label: Track IDs, required: true, description: With commas.}
+    request: {method: PUT, path: me/tracks, body: {ids: {_each: "{{fields.ids}}", _value: "{{item}}"}}}
+  - name: List Saved Tracks
+    resource: Library
+    description: Lists your liked songs.
+    fields:
+      - {name: limit, label: Limit, type: number, default: 50}
+    request: {method: GET, path: me/tracks, query: {limit: "{{fields.limit}}"}}
+
+i18n:
+  pt-BR:
+    description: "Busque músicas, álbuns e artistas, controle a reprodução e a fila, crie e edite playlists, salve faixas e reaja ao que você ouviu no Spotify."
+    triggers:
+      Track Played: {name: "Faixa tocada", description: "Inicia o fluxo para cada faixa que você terminou de ouvir, verificando a cada 15 minutos."}
+    actions:
+      Search: {name: "Buscar", description: "Busca faixas, álbuns, artistas ou playlists.", fields: {q: "Busca", type: "Tipo", market: "Mercado", limit: "Limite"}}
+      Get Track: {name: "Ler faixa", description: "Lê uma faixa.", fields: {id: "ID"}}
+      Get Album: {name: "Ler álbum", description: "Lê um álbum, com as faixas.", fields: {id: "ID"}}
+      Get Artist: {name: "Ler artista", description: "Lê um artista.", fields: {id: "ID"}}
+      Get Artist Top Tracks: {name: "Mais tocadas do artista", description: "Lista as faixas mais tocadas de um artista num mercado.", fields: {id: "ID", market: "Mercado"}}
+      Get Currently Playing: {name: "Tocando agora", description: "Lê o que está tocando agora."}
+      Play: {name: "Tocar", description: "Inicia ou retoma a reprodução, de uma faixa, álbum ou playlist se quiser.", fields: {context_uri: "URI do álbum ou playlist", uris: "URIs das faixas", device_id: "ID do dispositivo"}}
+      Pause: {name: "Pausar", description: "Pausa a reprodução."}
+      Next Track: {name: "Próxima faixa", description: "Pula para a próxima faixa."}
+      Previous Track: {name: "Faixa anterior", description: "Volta para a faixa anterior."}
+      Add to Queue: {name: "Adicionar à fila", description: "Adiciona uma faixa à fila.", fields: {uri: "URI da faixa"}}
+      Get Me: {name: "Ler meu perfil", description: "Lê seu perfil."}
+      List My Playlists: {name: "Listar minhas playlists", description: "Lista suas playlists.", fields: {limit: "Limite"}}
+      Get Playlist: {name: "Ler playlist", description: "Lê uma playlist, com as faixas.", fields: {id: "ID"}}
+      Create Playlist: {name: "Criar playlist", description: "Cria uma playlist na sua conta.", fields: {user_id: "Seu ID de usuário", name: "Nome", description: "Descrição", public: "Pública"}}
+      Add to Playlist: {name: "Adicionar à playlist", description: "Adiciona faixas a uma playlist.", fields: {id: "ID", uris: "URIs das faixas", position: "Posição"}}
+      Remove from Playlist: {name: "Remover da playlist", description: "Remove faixas de uma playlist.", fields: {id: "ID", uris: "URIs das faixas"}}
+      Save Tracks: {name: "Curtir faixas", description: "Salva faixas nas suas músicas curtidas.", fields: {ids: "IDs das faixas"}}
+      List Saved Tracks: {name: "Listar curtidas", description: "Lista suas músicas curtidas.", fields: {limit: "Limite"}}

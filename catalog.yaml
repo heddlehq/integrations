@@ -484,12 +484,12 @@ integrations:
   - {id: vero, name: Vero, category: marketing, phase: 3, origin: n8n, auth: body, n8n: Vero, kind: manifest, status: planned}
   - {id: yourls, name: YOURLS, category: marketing, phase: 3, origin: n8n, auth: query, n8n: Yourls, host: true, kind: manifest, status: planned}
   - {id: zoho_campaigns, name: Zoho Campaigns, category: marketing, phase: 3, origin: extra, auth: oauth2, host: true, kind: manifest, status: planned}
-  - {id: cloudinary, name: Cloudinary, category: media, phase: 3, origin: extra, auth: basic, kind: manifest, status: planned}
+  - {id: cloudinary, name: Cloudinary, category: media, phase: 3, origin: extra, auth: basic, kind: manifest, status: draft}
   - {id: loom, name: Loom, category: media, phase: 3, origin: extra, auth: oauth2, kind: manifest, status: planned}
   - {id: mux, name: Mux, category: media, phase: 3, origin: extra, auth: basic, kind: manifest, status: planned}
-  - {id: spotify, name: Spotify, category: media, phase: 3, origin: n8n, auth: oauth2, n8n: Spotify, kind: package, lib: {name: spotify_ex, version: 2.4.0, released: 2025-08-19}, status: planned}
-  - {id: twitch, name: Twitch, category: media, phase: 3, origin: extra, auth: oauth2_cc, kind: manifest, status: planned}
-  - {id: vimeo, name: Vimeo, category: media, phase: 3, origin: extra, auth: bearer, kind: manifest, status: planned}
+  - {id: spotify, name: Spotify, category: media, phase: 3, origin: n8n, auth: oauth2, n8n: Spotify, kind: manifest, status: draft}
+  - {id: twitch, name: Twitch, category: media, phase: 3, origin: extra, auth: oauth2_cc, kind: manifest, status: draft}
+  - {id: vimeo, name: Vimeo, category: media, phase: 3, origin: extra, auth: bearer, kind: manifest, status: draft}
   - {id: wistia, name: Wistia, category: media, phase: 3, origin: extra, auth: bearer, kind: manifest, status: planned}
   - {id: ably, name: Ably, category: messaging, phase: 3, origin: extra, auth: basic, kind: manifest, status: planned}
   - {id: amqp, name: AMQP 1.0, category: messaging, phase: 3, origin: n8n, auth: basic, n8n: Amqp, kind: package, lib: {name: amqp10_client, version: 4.3.7, released: 2026-10-25}, status: planned}

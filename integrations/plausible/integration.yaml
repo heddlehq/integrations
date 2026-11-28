@@ -49,8 +49,8 @@ actions:
       - {name: site_id, label: Site, required: true}
       - {name: period, label: Period, type: select, default: 30d, options: [{label: Today, value: day}, {label: Last 7 days, value: 7d}, {label: Last 30 days, value: 30d}, {label: This month, value: month}, {label: Last 6 months, value: 6mo}, {label: Last 12 months, value: 12mo}]}
       - {name: metrics, label: Metrics, default: "visitors,pageviews,bounce_rate,visit_duration", description: With commas.}
-      - {name: compare, label: Compare with previous, type: boolean}
-    request: {method: GET, path: v1/stats/aggregate, query: {site_id: "{{fields.site_id}}", period: "{{fields.period}}", metrics: "{{fields.metrics}}", compare: {_if: "{{fields.compare}}", _value: previous_period}}}
+      - {name: compare, label: Compare with, type: select, options: [{label: Previous period, value: previous_period}]}
+    request: {method: GET, path: v1/stats/aggregate, query: {site_id: "{{fields.site_id}}", period: "{{fields.period}}", metrics: "{{fields.metrics}}", compare: "{{fields.compare}}"}}
   - name: Timeseries
     resource: Stats
     description: Reads stats over time, day by day or month by month.
@@ -85,13 +85,14 @@ actions:
       headers: {User-Agent: Heddle}
       body: {domain: "{{fields.domain}}", name: "{{fields.name}}", url: "{{fields.url}}", props: "{{fields.props}}", revenue: "{{fields.revenue}}"}
 
+
 i18n:
   pt-BR:
     description: "Consulte visitantes, pageviews e conversões, veja visitantes em tempo real, detalhe estatísticas por página ou origem e registre eventos no Plausible."
     actions:
       Query Stats: {name: "Consultar estatísticas", description: "Roda uma consulta com métricas, dimensões e filtros.", fields: {site_id: "Site", metrics: "Métricas", date_range: "Período", dimensions: "Agrupar por", filters: "Filtros"}}
       Realtime Visitors: {name: "Visitantes agora", description: "Lê quantas pessoas estão no site agora.", fields: {site_id: "Site"}}
-      Aggregate: {name: "Totais", description: "Lê os totais de um período, comparando com o anterior se quiser.", fields: {site_id: "Site", period: "Período", metrics: "Métricas", compare: "Comparar com o anterior"}}
+      Aggregate: {name: "Totais", description: "Lê os totais de um período, comparando com o anterior se quiser.", fields: {site_id: "Site", period: "Período", metrics: "Métricas", compare: "Comparar com"}}
       Timeseries: {name: "Série temporal", description: "Lê estatísticas ao longo do tempo, por dia ou mês.", fields: {site_id: "Site", period: "Período", metrics: "Métricas", interval: "Intervalo"}}
       Breakdown: {name: "Detalhar", description: "Detalha estatísticas por página, origem, país, dispositivo e mais.", fields: {site_id: "Site", property: "Por", period: "Período", metrics: "Métricas", limit: "Limite"}}
       Send Event: {name: "Enviar evento", description: "Registra um pageview ou evento, como um cadastro vindo do backend.", fields: {domain: "Site", name: "Evento", url: "URL da página", props: "Propriedades", revenue: "Receita"}}
