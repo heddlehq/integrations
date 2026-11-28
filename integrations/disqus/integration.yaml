@@ -1,0 +1,126 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/heddlehq/Bobbin/main/priv/integration.schema.json
+#
+# Disqus API 3.0 with an app's public key and an access token: forums, threads
+# and posts, plus a poll for new comments.
+id: disqus
+name: Disqus
+version: 1.0.0
+homepage: https://disqus.com/api/docs/
+description: Read forums, threads and comments, post comments, approve, remove or mark comments as spam and react to new comments on Disqus.
+icon: hero-chat-bubble-left-right
+logo: |-
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><rect width="24" height="24" rx="5" fill="#FFFFFF"/><svg x="3.00" y="3.00" width="18.00" height="18.00" viewBox="0 0 24 24" fill="#2E9FFF"><title>Disqus</title><path d="M12.438 23.654c-2.853 0-5.46-1.04-7.476-2.766L0 21.568l1.917-4.733C1.25 15.36.875 13.725.875 12 .875 5.564 6.05.346 12.44.346 18.82.346 24 5.564 24 12c0 6.438-5.176 11.654-11.562 11.654zm6.315-11.687v-.033c0-3.363-2.373-5.76-6.462-5.76H7.877V17.83h4.35c4.12 0 6.525-2.5 6.525-5.863h.004zm-6.415 2.998h-1.29V9.04h1.29c1.897 0 3.157 1.08 3.157 2.945v.03c0 1.884-1.26 2.95-3.157 2.95z"/></svg></svg>
+category: social
+base_url: https://disqus.com/api/3.0/
+credential:
+  label: Disqus
+  fields:
+    - {name: api_key, label: API key, required: true, description: "disqus.com/api/applications, the public key."}
+    - {name: access_token, label: Access token, secret: true, required: true, description: "Same page, needed to post and moderate."}
+  auth:
+    type: query
+    name: api_key
+    value: "{{credential.api_key}}"
+errors:
+  message_path: response
+triggers:
+  - name: New Comment
+    description: Starts the flow when a comment is posted on a forum.
+    fields:
+      - {name: forum, label: Forum shortname, required: true}
+    request: {method: GET, path: forums/listPosts.json, query: {forum: "{{fields.forum}}", order: desc, limit: 50, access_token: "{{credential.access_token}}"}}
+    output: {path: response}
+    poll: {every: 5, id: id}
+actions:
+  - name: Get Forum
+    resource: Forum
+    description: Reads a forum.
+    fields:
+      - {name: forum, label: Forum shortname, required: true}
+    request: {method: GET, path: forums/details.json, query: {forum: "{{fields.forum}}"}}
+    output: {path: response}
+  - name: List Threads
+    resource: Forum
+    description: Lists a forum's threads.
+    fields:
+      - {name: forum, label: Forum shortname, required: true}
+      - {name: limit, label: Limit, type: number, default: 25}
+    request: {method: GET, path: forums/listThreads.json, query: {forum: "{{fields.forum}}", limit: "{{fields.limit}}"}}
+    output: {path: response}
+  - name: List Forum Comments
+    resource: Forum
+    description: Lists a forum's latest comments.
+    fields:
+      - {name: forum, label: Forum shortname, required: true}
+      - {name: limit, label: Limit, type: number, default: 25}
+    request: {method: GET, path: forums/listPosts.json, query: {forum: "{{fields.forum}}", limit: "{{fields.limit}}", order: desc}}
+    output: {path: response}
+  - name: Get Thread
+    resource: Thread
+    description: Reads a thread.
+    fields:
+      - {name: thread, label: Thread ID, required: true}
+    request: {method: GET, path: threads/details.json, query: {thread: "{{fields.thread}}"}}
+    output: {path: response}
+  - name: List Thread Comments
+    resource: Thread
+    description: Lists a thread's comments.
+    fields:
+      - {name: thread, label: Thread ID, required: true}
+      - {name: limit, label: Limit, type: number, default: 25}
+    request: {method: GET, path: threads/listPosts.json, query: {thread: "{{fields.thread}}", limit: "{{fields.limit}}"}}
+    output: {path: response}
+  - name: Get Comment
+    resource: Comment
+    description: Reads a comment.
+    fields:
+      - {name: post, label: Comment ID, required: true}
+    request: {method: GET, path: posts/details.json, query: {post: "{{fields.post}}"}}
+    output: {path: response}
+  - name: Post Comment
+    resource: Comment
+    description: Posts a comment on a thread.
+    fields:
+      - {name: thread, label: Thread ID, required: true}
+      - {name: message, label: Comment, type: textarea, required: true}
+      - {name: parent, label: Reply to comment ID}
+    request: {method: POST, path: posts/create.json, query: {access_token: "{{credential.access_token}}", thread: "{{fields.thread}}", message: "{{fields.message}}", parent: "{{fields.parent}}"}}
+    output: {path: response}
+  - name: Approve Comment
+    resource: Comment
+    description: Approves a comment.
+    fields:
+      - {name: post, label: Comment ID, required: true}
+    request: {method: POST, path: posts/approve.json, query: {access_token: "{{credential.access_token}}", post: "{{fields.post}}"}}
+    output: {path: response}
+  - name: Remove Comment
+    resource: Comment
+    description: Removes a comment.
+    fields:
+      - {name: post, label: Comment ID, required: true}
+    request: {method: POST, path: posts/remove.json, query: {access_token: "{{credential.access_token}}", post: "{{fields.post}}"}}
+    output: {path: response}
+  - name: Mark as Spam
+    resource: Comment
+    description: Marks a comment as spam.
+    fields:
+      - {name: post, label: Comment ID, required: true}
+    request: {method: POST, path: posts/spam.json, query: {access_token: "{{credential.access_token}}", post: "{{fields.post}}"}}
+    output: {path: response}
+
+i18n:
+  pt-BR:
+    description: "Leia fóruns, threads e comentários, publique comentários, aprove, remova ou marque como spam e reaja a novos comentários no Disqus."
+    triggers:
+      New Comment: {name: "Novo comentário", description: "Dispara quando sai um comentário no fórum.", fields: {forum: "Nome curto do fórum"}}
+    actions:
+      Get Forum: {name: "Buscar fórum", description: "Lê um fórum.", fields: {forum: "Nome curto do fórum"}}
+      List Threads: {name: "Listar threads", description: "Lista as threads de um fórum.", fields: {forum: "Nome curto do fórum", limit: "Limite"}}
+      List Forum Comments: {name: "Comentários do fórum", description: "Lista os últimos comentários de um fórum.", fields: {forum: "Nome curto do fórum", limit: "Limite"}}
+      Get Thread: {name: "Buscar thread", description: "Lê uma thread.", fields: {thread: "ID da thread"}}
+      List Thread Comments: {name: "Comentários da thread", description: "Lista os comentários de uma thread.", fields: {thread: "ID da thread", limit: "Limite"}}
+      Get Comment: {name: "Buscar comentário", description: "Lê um comentário.", fields: {post: "ID do comentário"}}
+      Post Comment: {name: "Publicar comentário", description: "Comenta numa thread.", fields: {thread: "ID da thread", message: "Comentário", parent: "Responder ao comentário"}}
+      Approve Comment: {name: "Aprovar comentário", description: "Aprova um comentário.", fields: {post: "ID do comentário"}}
+      Remove Comment: {name: "Remover comentário", description: "Remove um comentário.", fields: {post: "ID do comentário"}}
+      Mark as Spam: {name: "Marcar como spam", description: "Marca um comentário como spam.", fields: {post: "ID do comentário"}}

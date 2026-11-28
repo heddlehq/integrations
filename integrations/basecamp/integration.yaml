@@ -1,0 +1,142 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/heddlehq/Bobbin/main/priv/integration.schema.json
+#
+# Basecamp 4 API with OAuth2 (Launchpad): projects, to-dos, messages, chat and
+# comments, plus project webhooks.
+id: basecamp
+name: Basecamp
+version: 1.0.0
+homepage: https://github.com/basecamp/bc3-api
+description: List and create projects, create, read and complete to-dos, post messages, chat lines and comments, list people and react to project activity on Basecamp.
+icon: hero-briefcase
+logo: |-
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><rect width="24" height="24" rx="5" fill="#FFFFFF"/><svg x="3.00" y="3.00" width="18.00" height="18.00" viewBox="0 0 24 24" fill="#1D2D35"><title>Basecamp</title><path d="M12.6516 22.453c-4.0328 0-7.575-1.5542-10.244-4.4946a1.11 1.11 0 0 1-.219-1.1338c.7008-1.8884 2.5935-6.2808 5.0205-6.2948h.0125c1.219 0 2.1312.9655 2.8648 1.7412.2192.2324.555.5875.7818.7611.5656-.5587 1.6775-2.4158 2.5422-4.2779.259-.5567.9203-.7985 1.4765-.5402.557.2584.7988.919.5404 1.4762-2.6217 5.6503-4.019 5.6503-4.478 5.6503-1.022 0-1.7628-.7843-2.4791-1.5422-.3208-.339-.9878-1.045-1.2482-1.045h-.0004c-.5665.095-1.8085 2.0531-2.6966 4.2034 2.1925 2.1722 4.9232 3.2726 8.1266 3.2726 4.3955 0 7.683-1.1964 9.0996-3.2953-.4888-5.585-3.5642-13.1634-9.0996-13.1634-4.6855 0-8.2152 3.264-10.4915 9.7007-.205.579-.8416.8828-1.4187.6776-.5789-.2047-.882-.8398-.6776-1.4185 2.624-7.421 6.859-11.1833 12.5878-11.1833 7.4826 0 10.9304 9.5613 11.3458 15.588a1.1154 1.1154 0 0 1-.1456.6314c-1.7407 3.0221-5.7182 4.6864-11.2002 4.6864Z"/></svg></svg>
+category: project
+base_url: "https://3.basecampapi.com/{{credential.account_id}}/"
+headers:
+  User-Agent: "Heddle (https://heddle.dev)"
+credential:
+  label: Basecamp
+  fields:
+    - {name: account_id, label: Account ID, required: true, description: "The number after 3.basecamp.com/ in your address bar."}
+    - {name: client_id, label: Client ID, required: true, description: launchpad.37signals.com/integrations.}
+    - {name: client_secret, label: Client secret, secret: true, required: true}
+  auth:
+    type: oauth2
+    authorize_url: https://launchpad.37signals.com/authorization/new
+    token_url: https://launchpad.37signals.com/authorization/token?type=web_server
+    authorize_params: {type: web_server}
+    scopes: []
+errors:
+  message_path: error
+triggers:
+  - name: Project Activity
+    description: Starts the flow on new to-dos, messages, comments and more in a project.
+    fields:
+      - {name: project_id, label: Project ID, required: true}
+      - name: types
+        label: Types
+        type: multiselect
+        required: true
+        default: [Todo, Comment]
+        options:
+          - {label: To-dos, value: Todo}
+          - {label: To-do lists, value: Todolist}
+          - {label: Messages, value: Message}
+          - {label: Comments, value: Comment}
+          - {label: Documents, value: Document}
+          - {label: Uploads, value: Upload}
+          - {label: Schedule entries, value: Schedule::Entry}
+    webhook:
+      register:
+        request: {method: POST, path: "buckets/{{fields.project_id}}/webhooks.json", body: {payload_url: "{{webhook.url}}", types: "{{fields.types}}"}}
+        id_path: id
+      unregister:
+        request: {method: DELETE, path: "buckets/{{fields.project_id}}/webhooks/{{webhook.id}}.json"}
+actions:
+  - name: List Projects
+    resource: Project
+    description: Lists your projects.
+    request: {method: GET, path: projects.json}
+  - name: Get Project
+    resource: Project
+    description: Reads a project with its tools, like the to-do set and message board.
+    fields:
+      - {name: project_id, label: Project ID, required: true}
+    request: {method: GET, path: "projects/{{fields.project_id}}.json"}
+  - name: Create Project
+    resource: Project
+    description: Creates a project.
+    fields:
+      - {name: name, label: Name, required: true}
+      - {name: description, label: Description}
+    request: {method: POST, path: projects.json, body: {name: "{{fields.name}}", description: "{{fields.description}}"}}
+  - name: List To-dos
+    resource: To-do
+    description: Lists the to-dos in a list.
+    fields:
+      - {name: project_id, label: Project ID, required: true}
+      - {name: todolist_id, label: To-do list ID, required: true}
+    request: {method: GET, path: "buckets/{{fields.project_id}}/todolists/{{fields.todolist_id}}/todos.json"}
+  - name: Create To-do
+    resource: To-do
+    description: Adds a to-do to a list.
+    fields:
+      - {name: project_id, label: Project ID, required: true}
+      - {name: todolist_id, label: To-do list ID, required: true}
+      - {name: content, label: To-do, required: true}
+      - {name: description, label: Notes, type: textarea}
+      - {name: due_on, label: Due date, description: Like 2026-12-31.}
+    request: {method: POST, path: "buckets/{{fields.project_id}}/todolists/{{fields.todolist_id}}/todos.json", body: {content: "{{fields.content}}", description: "{{fields.description}}", due_on: "{{fields.due_on}}"}}
+  - name: Complete To-do
+    resource: To-do
+    description: Marks a to-do as done.
+    fields:
+      - {name: project_id, label: Project ID, required: true}
+      - {name: todo_id, label: To-do ID, required: true}
+    request: {method: POST, path: "buckets/{{fields.project_id}}/todos/{{fields.todo_id}}/completion.json"}
+  - name: Post Message
+    resource: Message
+    description: Posts to a project's message board.
+    fields:
+      - {name: project_id, label: Project ID, required: true}
+      - {name: board_id, label: Message board ID, required: true}
+      - {name: subject, label: Subject, required: true}
+      - {name: content, label: Message, type: textarea}
+    request: {method: POST, path: "buckets/{{fields.project_id}}/message_boards/{{fields.board_id}}/messages.json", body: {subject: "{{fields.subject}}", content: "{{fields.content}}", status: active}}
+  - name: Post Chat Line
+    resource: Message
+    description: Says something in a project's chat.
+    fields:
+      - {name: project_id, label: Project ID, required: true}
+      - {name: chat_id, label: Chat ID, required: true}
+      - {name: content, label: Message, required: true}
+    request: {method: POST, path: "buckets/{{fields.project_id}}/chats/{{fields.chat_id}}/lines.json", body: {content: "{{fields.content}}"}}
+  - name: Add Comment
+    resource: Comment
+    description: Comments on a to-do, message or other item.
+    fields:
+      - {name: project_id, label: Project ID, required: true}
+      - {name: recording_id, label: Item ID, required: true}
+      - {name: content, label: Comment, type: textarea, required: true}
+    request: {method: POST, path: "buckets/{{fields.project_id}}/recordings/{{fields.recording_id}}/comments.json", body: {content: "{{fields.content}}"}}
+  - name: List People
+    resource: Person
+    description: Lists the people in the account.
+    request: {method: GET, path: people.json}
+
+i18n:
+  pt-BR:
+    description: "Liste e crie projetos, crie, leia e conclua tarefas, publique mensagens, linhas de chat e comentários, liste pessoas e reaja à atividade dos projetos no Basecamp."
+    triggers:
+      Project Activity: {name: "Atividade do projeto", description: "Dispara em novas tarefas, mensagens, comentários e mais num projeto.", fields: {project_id: "ID do projeto", types: "Tipos"}}
+    actions:
+      List Projects: {name: "Listar projetos", description: "Lista os seus projetos."}
+      Get Project: {name: "Buscar projeto", description: "Lê um projeto com as ferramentas dele.", fields: {project_id: "ID do projeto"}}
+      Create Project: {name: "Criar projeto", description: "Cria um projeto.", fields: {name: "Nome", description: "Descrição"}}
+      List To-dos: {name: "Listar tarefas", description: "Lista as tarefas de uma lista.", fields: {project_id: "ID do projeto", todolist_id: "ID da lista"}}
+      Create To-do: {name: "Criar tarefa", description: "Põe uma tarefa numa lista.", fields: {project_id: "ID do projeto", todolist_id: "ID da lista", content: "Tarefa", description: "Notas", due_on: "Prazo"}}
+      Complete To-do: {name: "Concluir tarefa", description: "Marca uma tarefa como feita.", fields: {project_id: "ID do projeto", todo_id: "ID da tarefa"}}
+      Post Message: {name: "Publicar mensagem", description: "Publica no quadro de mensagens.", fields: {project_id: "ID do projeto", board_id: "ID do quadro", subject: "Assunto", content: "Mensagem"}}
+      Post Chat Line: {name: "Falar no chat", description: "Escreve no chat do projeto.", fields: {project_id: "ID do projeto", chat_id: "ID do chat", content: "Mensagem"}}
+      Add Comment: {name: "Comentar", description: "Comenta numa tarefa, mensagem ou outro item.", fields: {project_id: "ID do projeto", recording_id: "ID do item", content: "Comentário"}}
+      List People: {name: "Listar pessoas", description: "Lista as pessoas da conta."}

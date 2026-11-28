@@ -1,0 +1,110 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/heddlehq/Bobbin/main/priv/integration.schema.json
+#
+# Gusto API v1 with OAuth2: companies, employees, contractors, payrolls,
+# locations and departments, plus a poll for new employees.
+id: gusto
+name: Gusto
+version: 1.0.0
+homepage: https://docs.gusto.com/app-integrations/reference
+description: Read companies, list, read and create employees, list contractors, payrolls, locations and departments and react to new employees on Gusto.
+icon: hero-banknotes
+logo: |-
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><rect width="24" height="24" rx="5" fill="#FFFFFF"/><svg x="3.00" y="3.00" width="18.00" height="18.00" viewBox="0 0 24 24" fill="#F45D48"><title>Gusto</title><path d="M21.311 8.768c-1.482 0-2.69 1.212-2.69 2.702s1.208 2.701 2.69 2.701c1.483 0 2.689-1.212 2.689-2.701s-1.206-2.702-2.689-2.702Zm0 4.123a1.42 1.42 0 0 1-1.415-1.421 1.42 1.42 0 0 1 1.415-1.422c.78 0 1.415.638 1.415 1.422s-.635 1.42-1.415 1.42Zm-7.919-1.969-.47-.235c-.204-.102-.332-.18-.384-.239a.283.283 0 0 1-.078-.19c0-.091.04-.168.122-.228.08-.063.193-.091.338-.091.264 0 .556.16.878.48l.794-.797a2.09 2.09 0 0 0-.744-.63 2.06 2.06 0 0 0-.937-.22c-.484 0-.884.143-1.196.431a1.367 1.367 0 0 0-.468 1.04c0 .63.412 1.154 1.24 1.57l.433.218c.373.189.559.381.559.58 0 .108-.052.201-.155.284a.63.63 0 0 1-.409.122c-.156 0-.336-.054-.538-.163a1.81 1.81 0 0 1-.528-.427l-.79.864c.446.584 1.04.878 1.786.878.561 0 1.009-.153 1.34-.458.335-.304.502-.685.502-1.141 0-.342-.093-.642-.277-.897-.185-.255-.525-.504-1.018-.75Zm-7.985 2.66V8.876H4.131v.316a2.662 2.662 0 0 0-1.442-.423C1.206 8.768 0 9.98 0 11.47s1.206 2.701 2.689 2.701c.505 0 1-.142 1.427-.412l-.002.104a1.42 1.42 0 0 1-1.415 1.42c-.265 0-.524-.075-.748-.217l-.631 1.11c.416.255.894.39 1.382.39a2.713 2.713 0 0 0 2.705-2.702c0-.057.004-.227 0-.281ZM2.69 12.89a1.42 1.42 0 0 1-1.415-1.42c0-.784.636-1.422 1.415-1.422s1.415.638 1.415 1.422a1.42 1.42 0 0 1-1.415 1.42Zm7.803-4.016H9.21v2.568c.002.365.002.995-.265 1.264-.128.128-.269.245-.563.245a.707.707 0 0 1-.565-.245c-.269-.27-.266-.901-.265-1.264V8.874H6.27v2.56c-.004.528-.01 1.509.633 2.16.377.38.827.575 1.476.575.65 0 1.1-.193 1.477-.576.643-.65.637-1.633.633-2.159l.004-2.56Zm7.27 3.787c-.104.078-.353.253-.636.213-.23-.03-.418-.2-.447-.768v-2.13h1.507V8.87H16.68V7.434H15.4v.281h-.002v4.223c0 .671.17 2.231 1.726 2.231.788-.012 1.266-.441 1.467-.609l.026-.02-.767-.95a4.174 4.174 0 0 1-.089.07Z"/></svg></svg>
+category: hr
+base_url: https://api.gusto.com/v1/
+headers:
+  X-Gusto-API-Version: "2024-04-01"
+credential:
+  label: Gusto
+  fields:
+    - {name: client_id, label: Client ID, required: true, description: dev.gusto.com.}
+    - {name: client_secret, label: Client secret, secret: true, required: true}
+  auth:
+    type: oauth2
+    authorize_url: https://api.gusto.com/oauth/authorize
+    token_url: https://api.gusto.com/oauth/token
+    scopes: []
+errors:
+  message_path: errors.0.message
+triggers:
+  - name: New Employee
+    description: Starts the flow when an employee is added.
+    fields:
+      - {name: company_id, label: Company UUID, required: true}
+    request: {method: GET, path: "companies/{{fields.company_id}}/employees", query: {per: 100}}
+    poll: {every: 15, id: uuid}
+actions:
+  - name: Get Me
+    resource: Account
+    description: Reads your user and the companies you can access.
+    request: {method: GET, path: me}
+  - name: Get Company
+    resource: Company
+    description: Reads a company.
+    fields:
+      - {name: company_id, label: Company UUID, required: true}
+    request: {method: GET, path: "companies/{{fields.company_id}}"}
+  - name: List Employees
+    resource: Employee
+    description: Lists a company's employees.
+    fields:
+      - {name: company_id, label: Company UUID, required: true}
+      - {name: terminated, label: Terminated only, type: boolean, default: false}
+    request: {method: GET, path: "companies/{{fields.company_id}}/employees", query: {terminated: "{{fields.terminated}}", per: 100}}
+  - name: Get Employee
+    resource: Employee
+    description: Reads an employee.
+    fields:
+      - {name: employee_id, label: Employee UUID, required: true}
+    request: {method: GET, path: "employees/{{fields.employee_id}}"}
+  - name: Create Employee
+    resource: Employee
+    description: Adds an employee to onboard.
+    fields:
+      - {name: company_id, label: Company UUID, required: true}
+      - {name: first_name, label: First name, required: true}
+      - {name: last_name, label: Last name, required: true}
+      - {name: email, label: Email, required: true}
+      - {name: self_onboarding, label: Self onboarding, type: boolean, default: true}
+    request: {method: POST, path: "companies/{{fields.company_id}}/employees", body: {first_name: "{{fields.first_name}}", last_name: "{{fields.last_name}}", email: "{{fields.email}}", self_onboarding: "{{fields.self_onboarding}}"}}
+  - name: List Contractors
+    resource: Contractor
+    description: Lists a company's contractors.
+    fields:
+      - {name: company_id, label: Company UUID, required: true}
+    request: {method: GET, path: "companies/{{fields.company_id}}/contractors"}
+  - name: List Payrolls
+    resource: Payroll
+    description: Lists a company's payrolls.
+    fields:
+      - {name: company_id, label: Company UUID, required: true}
+      - {name: processing_statuses, label: Status, type: select, default: processed, options: [{label: Processed, value: processed}, {label: Unprocessed, value: unprocessed}]}
+    request: {method: GET, path: "companies/{{fields.company_id}}/payrolls", query: {processing_statuses: "{{fields.processing_statuses}}"}}
+  - name: List Locations
+    resource: Company
+    description: Lists a company's locations.
+    fields:
+      - {name: company_id, label: Company UUID, required: true}
+    request: {method: GET, path: "companies/{{fields.company_id}}/locations"}
+  - name: List Departments
+    resource: Company
+    description: Lists a company's departments.
+    fields:
+      - {name: company_id, label: Company UUID, required: true}
+    request: {method: GET, path: "companies/{{fields.company_id}}/departments"}
+
+i18n:
+  pt-BR:
+    description: "Leia empresas, liste, leia e crie funcionários, liste prestadores, folhas, locais e departamentos e reaja a novos funcionários no Gusto."
+    triggers:
+      New Employee: {name: "Novo funcionário", description: "Dispara quando um funcionário é adicionado.", fields: {company_id: "UUID da empresa"}}
+    actions:
+      Get Me: {name: "Minha conta", description: "Lê o seu usuário e as empresas que você acessa."}
+      Get Company: {name: "Buscar empresa", description: "Lê uma empresa.", fields: {company_id: "UUID da empresa"}}
+      List Employees: {name: "Listar funcionários", description: "Lista os funcionários da empresa.", fields: {company_id: "UUID da empresa", terminated: "Só desligados"}}
+      Get Employee: {name: "Buscar funcionário", description: "Lê um funcionário.", fields: {employee_id: "UUID do funcionário"}}
+      Create Employee: {name: "Criar funcionário", description: "Adiciona um funcionário para admissão.", fields: {company_id: "UUID da empresa", first_name: "Nome", last_name: "Sobrenome", email: "E-mail", self_onboarding: "Admissão pelo próprio funcionário"}}
+      List Contractors: {name: "Listar prestadores", description: "Lista os prestadores da empresa.", fields: {company_id: "UUID da empresa"}}
+      List Payrolls: {name: "Listar folhas", description: "Lista as folhas de pagamento.", fields: {company_id: "UUID da empresa", processing_statuses: "Status"}}
+      List Locations: {name: "Listar locais", description: "Lista os locais da empresa.", fields: {company_id: "UUID da empresa"}}
+      List Departments: {name: "Listar departamentos", description: "Lista os departamentos da empresa.", fields: {company_id: "UUID da empresa"}}

@@ -433,7 +433,7 @@ integrations:
   - {id: bamboohr, name: BambooHR, category: hr, phase: 3, origin: n8n, auth: basic, n8n: BambooHr, host: true, kind: manifest, status: planned}
   - {id: deel, name: Deel, category: hr, phase: 3, origin: extra, auth: bearer, kind: manifest, status: planned}
   - {id: greenhouse, name: Greenhouse, category: hr, phase: 3, origin: extra, auth: basic, kind: manifest, status: draft}
-  - {id: gusto, name: Gusto, category: hr, phase: 3, origin: extra, auth: oauth2, kind: manifest, status: planned}
+  - {id: gusto, name: Gusto, category: hr, phase: 3, origin: extra, auth: oauth2, kind: manifest, status: draft}
   - {id: hibob, name: HiBob, category: hr, phase: 3, origin: extra, auth: basic, kind: manifest, status: planned}
   - {id: lattice, name: Lattice, category: hr, phase: 3, origin: extra, auth: bearer, kind: manifest, status: planned}
   - {id: lever, name: Lever, category: hr, phase: 3, origin: extra, auth: basic, kind: manifest, status: planned}
@@ -456,7 +456,7 @@ integrations:
   - {id: aweber, name: AWeber, category: marketing, phase: 3, origin: extra, auth: oauth2, kind: manifest, status: planned}
   - {id: beehiiv, name: beehiiv, category: marketing, phase: 3, origin: extra, auth: bearer, kind: manifest, status: planned}
   - {id: bitly, name: Bitly, category: marketing, phase: 3, origin: n8n, auth: bearer, n8n: Bitly, kind: manifest, status: draft}
-  - {id: campaign_monitor, name: Campaign Monitor, category: marketing, phase: 3, origin: extra, auth: basic, kind: manifest, status: planned}
+  - {id: campaign_monitor, name: Campaign Monitor, category: marketing, phase: 3, origin: extra, auth: basic, kind: manifest, status: draft}
   - {id: constant_contact, name: Constant Contact, category: marketing, phase: 3, origin: extra, auth: oauth2, kind: manifest, status: planned}
   - {id: customer_io, name: Customer.io, category: marketing, phase: 3, origin: n8n, auth: bearer, n8n: CustomerIo, kind: manifest, status: planned}
   - {id: drip, name: Drip, category: marketing, phase: 3, origin: extra, auth: basic, kind: manifest, status: planned}
@@ -551,7 +551,7 @@ integrations:
   - {id: ticktick, name: TickTick, category: productivity, phase: 3, origin: extra, auth: oauth2, kind: manifest, status: draft}
   - {id: toggl, name: Toggl Track, category: productivity, phase: 3, origin: n8n, auth: basic, n8n: Toggl, kind: manifest, status: draft}
   - {id: zoho_sheet, name: Zoho Sheet, category: productivity, phase: 3, origin: extra, auth: oauth2, host: true, kind: manifest, status: planned}
-  - {id: basecamp, name: Basecamp, category: project, phase: 3, origin: extra, auth: oauth2, kind: manifest, status: planned}
+  - {id: basecamp, name: Basecamp, category: project, phase: 3, origin: extra, auth: oauth2, kind: manifest, status: draft}
   - {id: canny, name: Canny, category: project, phase: 3, origin: extra, auth: body, kind: manifest, status: planned}
   - {id: microsoft_planner, name: Microsoft Planner, category: project, phase: 3, origin: extra, auth: oauth2, kind: manifest, status: planned}
   - {id: productboard, name: Productboard, category: project, phase: 3, origin: extra, auth: bearer, kind: manifest, status: planned}
@@ -586,7 +586,7 @@ integrations:
   - {id: venafi, name: Venafi, category: security, phase: 3, origin: n8n, auth: header, n8n: Venafi, host: true, kind: manifest, status: planned}
   - {id: bluesky, name: Bluesky, category: social, phase: 3, origin: extra, auth: login, kind: manifest, status: draft}
   - {id: buffer, name: Buffer, category: social, phase: 3, origin: extra, auth: oauth2, kind: manifest, status: planned}
-  - {id: disqus, name: Disqus, category: social, phase: 3, origin: n8n, auth: query, n8n: Disqus, kind: manifest, status: planned}
+  - {id: disqus, name: Disqus, category: social, phase: 3, origin: n8n, auth: query, n8n: Disqus, kind: manifest, status: draft}
   - {id: mastodon, name: Mastodon, category: social, phase: 3, origin: extra, auth: bearer, host: true, kind: manifest, status: draft}
   - {id: medium, name: Medium, category: social, phase: 3, origin: n8n, auth: bearer, n8n: Medium, kind: manifest, status: planned}
   - {id: pinterest, name: Pinterest, category: social, phase: 3, origin: extra, auth: oauth2, kind: manifest, status: draft}
