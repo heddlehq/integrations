@@ -397,7 +397,7 @@ integrations:
   - {id: unleashed, name: Unleashed Software, category: erp, phase: 3, origin: n8n, auth: hmac, n8n: UnleashedSoftware, kind: manifest, status: planned}
   - {id: zoho_inventory, name: Zoho Inventory, category: erp, phase: 3, origin: extra, auth: oauth2, host: true, kind: manifest, status: planned}
   - {id: adobe_sign, name: Adobe Acrobat Sign, category: esign, phase: 3, origin: extra, auth: oauth2, kind: manifest, status: draft}
-  - {id: docusign, name: DocuSign, category: esign, phase: 3, origin: extra, auth: oauth2, kind: package, lib: {name: docusign, version: 4.1.0, released: 2026-10-22}, status: planned}
+  - {id: docusign, name: DocuSign, category: esign, phase: 3, origin: extra, auth: oauth2, kind: manifest, status: draft}
   - {id: dropbox_sign, name: Dropbox Sign, category: esign, phase: 3, origin: extra, auth: basic, kind: manifest, status: planned}
   - {id: pandadoc, name: PandaDoc, category: esign, phase: 3, origin: extra, auth: header, kind: manifest, status: planned}
   - {id: zoho_sign, name: Zoho Sign, category: esign, phase: 3, origin: extra, auth: oauth2, host: true, kind: manifest, status: planned}
@@ -421,7 +421,7 @@ integrations:
   - {id: fillout, name: Fillout, category: forms, phase: 3, origin: extra, auth: bearer, kind: manifest, status: planned}
   - {id: form_io, name: Form.io, category: forms, phase: 3, origin: n8n, auth: login, n8n: FormIo, host: true, kind: manifest, status: planned}
   - {id: formstack, name: Formstack, category: forms, phase: 3, origin: n8n, auth: oauth2, n8n: Formstack, kind: manifest, status: draft}
-  - {id: jotform, name: Jotform, category: forms, phase: 3, origin: n8n, auth: header, n8n: JotForm, kind: manifest, status: planned}
+  - {id: jotform, name: Jotform, category: forms, phase: 3, origin: n8n, auth: header, n8n: JotForm, kind: manifest, status: draft}
   - {id: kobotoolbox, name: KoBoToolbox, category: forms, phase: 3, origin: n8n, auth: header, n8n: KoBoToolbox, host: true, kind: manifest, status: planned}
   - {id: qualtrics, name: Qualtrics, category: forms, phase: 3, origin: extra, auth: header, host: true, kind: manifest, status: draft}
   - {id: surveymonkey, name: SurveyMonkey, category: forms, phase: 3, origin: n8n, auth: oauth2, n8n: SurveyMonkey, kind: manifest, status: draft}
@@ -430,7 +430,7 @@ integrations:
   - {id: fitbit, name: Fitbit, category: health, phase: 3, origin: extra, auth: oauth2, kind: manifest, status: draft}
   - {id: oura, name: Oura, category: health, phase: 3, origin: n8n, auth: bearer, n8n: Oura, kind: manifest, status: planned}
   - {id: strava, name: Strava, category: health, phase: 3, origin: n8n, auth: oauth2, n8n: Strava, kind: manifest, status: draft}
-  - {id: bamboohr, name: BambooHR, category: hr, phase: 3, origin: n8n, auth: basic, n8n: BambooHr, host: true, kind: manifest, status: planned}
+  - {id: bamboohr, name: BambooHR, category: hr, phase: 3, origin: n8n, auth: basic, n8n: BambooHr, host: true, kind: manifest, status: draft}
   - {id: deel, name: Deel, category: hr, phase: 3, origin: extra, auth: bearer, kind: manifest, status: planned}
   - {id: greenhouse, name: Greenhouse, category: hr, phase: 3, origin: extra, auth: basic, kind: manifest, status: draft}
   - {id: gusto, name: Gusto, category: hr, phase: 3, origin: extra, auth: oauth2, kind: manifest, status: draft}
@@ -438,7 +438,7 @@ integrations:
   - {id: lattice, name: Lattice, category: hr, phase: 3, origin: extra, auth: bearer, kind: manifest, status: planned}
   - {id: lever, name: Lever, category: hr, phase: 3, origin: extra, auth: basic, kind: manifest, status: planned}
   - {id: personio, name: Personio, category: hr, phase: 3, origin: extra, auth: oauth2_cc, kind: manifest, status: draft}
-  - {id: workable, name: Workable, category: hr, phase: 3, origin: n8n, auth: bearer, n8n: Workable, host: true, kind: manifest, status: planned}
+  - {id: workable, name: Workable, category: hr, phase: 3, origin: n8n, auth: bearer, n8n: Workable, host: true, kind: manifest, status: draft}
   - {id: workday, name: Workday, category: hr, phase: 3, origin: extra, auth: oauth2, host: true, kind: manifest, status: planned}
   - {id: zoho_people, name: Zoho People, category: hr, phase: 3, origin: extra, auth: oauth2, host: true, kind: manifest, status: planned}
   - {id: zoho_recruit, name: Zoho Recruit, category: hr, phase: 3, origin: extra, auth: oauth2, host: true, kind: manifest, status: planned}
@@ -462,7 +462,7 @@ integrations:
   - {id: drip, name: Drip, category: marketing, phase: 3, origin: extra, auth: basic, kind: manifest, status: draft}
   - {id: egoi, name: E-goi, category: marketing, phase: 3, origin: n8n, auth: header, n8n: Egoi, kind: manifest, status: planned}
   - {id: emelia, name: Emelia, category: marketing, phase: 3, origin: n8n, auth: header, n8n: Emelia, kind: manifest, status: planned}
-  - {id: getresponse, name: GetResponse, category: marketing, phase: 3, origin: n8n, auth: header, n8n: GetResponse, kind: manifest, status: planned}
+  - {id: getresponse, name: GetResponse, category: marketing, phase: 3, origin: n8n, auth: header, n8n: GetResponse, kind: manifest, status: draft}
   - {id: google_ads, name: Google Ads, category: marketing, phase: 3, origin: n8n, auth: oauth2, n8n: Google/Ads, kind: manifest, status: draft}
   - {id: google_business_profile, name: Google Business Profile, category: marketing, phase: 3, origin: n8n, auth: oauth2, n8n: Google/BusinessProfile, kind: package, lib: {name: google_api_my_business_business_information, version: 0.5.2, released: 2025-04-15}, status: planned}
   - {id: google_search_console, name: Google Search Console, category: marketing, phase: 3, origin: extra, auth: oauth2, kind: manifest, status: draft}
@@ -471,7 +471,7 @@ integrations:
   - {id: klaviyo, name: Klaviyo, category: marketing, phase: 3, origin: extra, auth: header, kind: manifest, status: planned}
   - {id: lemlist, name: lemlist, category: marketing, phase: 3, origin: n8n, auth: basic, n8n: Lemlist, kind: manifest, status: planned}
   - {id: linkedin_ads, name: LinkedIn Ads, category: marketing, phase: 3, origin: extra, auth: oauth2, kind: manifest, status: planned}
-  - {id: mailerlite, name: MailerLite, category: marketing, phase: 3, origin: n8n, auth: bearer, n8n: MailerLite, kind: manifest, status: planned}
+  - {id: mailerlite, name: MailerLite, category: marketing, phase: 3, origin: n8n, auth: bearer, n8n: MailerLite, kind: manifest, status: draft}
   - {id: manychat, name: ManyChat, category: marketing, phase: 3, origin: extra, auth: bearer, kind: manifest, status: planned}
   - {id: mautic, name: Mautic, category: marketing, phase: 3, origin: n8n, auth: basic, n8n: Mautic, host: true, kind: manifest, status: draft}
   - {id: meta_ads, name: Meta Ads, category: marketing, phase: 3, origin: extra, auth: oauth2, kind: manifest, status: planned}
