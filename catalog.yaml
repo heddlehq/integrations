@@ -312,7 +312,7 @@ integrations:
   - {id: dynamodb, name: Amazon DynamoDB, category: database, phase: 3, origin: n8n, auth: aws, n8n: Aws/DynamoDB, kind: package, lib: {name: aws, version: 1.0.16, released: 2026-11-16}, status: official}
   - {id: elasticsearch, name: Elasticsearch, category: database, phase: 3, origin: n8n, auth: basic, n8n: Elastic/Elasticsearch, kind: package, lib: {name: snap, version: 0.17.0, released: 2026-07-27}, status: official}
   - {id: filemaker, name: FileMaker, category: database, phase: 3, origin: n8n, auth: login, n8n: FileMaker, host: true, kind: manifest, status: draft}
-  - {id: google_firebase_realtime, name: Firebase Realtime Database, category: database, phase: 3, origin: n8n, auth: oauth2, n8n: Google/Firebase, kind: package, lib: {name: google_api_firebase_database, version: 0.4.0, released: 2024-12-05}, status: planned}
+  - {id: google_firebase_realtime, name: Firebase Realtime Database, category: database, phase: 3, origin: n8n, auth: oauth2, n8n: Google/Firebase, kind: manifest, status: draft}
   - {id: google_firestore, name: Google Firestore, category: database, phase: 3, origin: n8n, auth: oauth2, n8n: Google/Firebase, kind: package, lib: {name: google_api_firestore, version: 0.33.0, released: 2025-04-15}, status: planned}
   - {id: grist, name: Grist, category: database, phase: 3, origin: n8n, auth: bearer, n8n: Grist, host: true, kind: manifest, status: draft}
   - {id: influxdb, name: InfluxDB, category: database, phase: 3, origin: extra, auth: header, host: true, kind: manifest, status: draft}
@@ -458,7 +458,7 @@ integrations:
   - {id: bitly, name: Bitly, category: marketing, phase: 3, origin: n8n, auth: bearer, n8n: Bitly, kind: manifest, status: draft}
   - {id: campaign_monitor, name: Campaign Monitor, category: marketing, phase: 3, origin: extra, auth: basic, kind: manifest, status: draft}
   - {id: constant_contact, name: Constant Contact, category: marketing, phase: 3, origin: extra, auth: oauth2, kind: manifest, status: draft}
-  - {id: customer_io, name: Customer.io, category: marketing, phase: 3, origin: n8n, auth: bearer, n8n: CustomerIo, kind: manifest, status: planned}
+  - {id: customer_io, name: Customer.io, category: marketing, phase: 3, origin: n8n, auth: bearer, n8n: CustomerIo, kind: manifest, status: draft}
   - {id: drip, name: Drip, category: marketing, phase: 3, origin: extra, auth: basic, kind: manifest, status: draft}
   - {id: egoi, name: E-goi, category: marketing, phase: 3, origin: n8n, auth: header, n8n: Egoi, kind: manifest, status: planned}
   - {id: emelia, name: Emelia, category: marketing, phase: 3, origin: n8n, auth: header, n8n: Emelia, kind: manifest, status: planned}
@@ -476,7 +476,7 @@ integrations:
   - {id: mautic, name: Mautic, category: marketing, phase: 3, origin: n8n, auth: basic, n8n: Mautic, host: true, kind: manifest, status: draft}
   - {id: meta_ads, name: Meta Ads, category: marketing, phase: 3, origin: extra, auth: oauth2, kind: manifest, status: planned}
   - {id: omnisend, name: Omnisend, category: marketing, phase: 3, origin: extra, auth: header, kind: manifest, status: planned}
-  - {id: sendgrid_marketing, name: SendGrid Marketing Campaigns, category: marketing, phase: 3, origin: extra, auth: bearer, kind: manifest, status: planned}
+  - {id: sendgrid_marketing, name: SendGrid Marketing Campaigns, category: marketing, phase: 3, origin: extra, auth: bearer, kind: manifest, status: draft}
   - {id: sendpulse, name: SendPulse, category: marketing, phase: 3, origin: extra, auth: oauth2_cc, kind: manifest, status: draft}
   - {id: sendy, name: Sendy, category: marketing, phase: 3, origin: n8n, auth: body, n8n: Sendy, host: true, kind: manifest, status: planned}
   - {id: tapfiliate, name: Tapfiliate, category: marketing, phase: 3, origin: n8n, auth: header, n8n: Tapfiliate, kind: manifest, status: planned}
@@ -498,7 +498,7 @@ integrations:
   - {id: bird, name: Bird (MessageBird), category: messaging, phase: 3, origin: n8n, auth: header, n8n: MessageBird, kind: manifest, status: planned}
   - {id: clicksend, name: ClickSend, category: messaging, phase: 3, origin: extra, auth: basic, kind: manifest, status: planned}
   - {id: expo_push, name: Expo Push, category: messaging, phase: 3, origin: extra, auth: bearer, kind: manifest, status: draft}
-  - {id: firebase_cloud_messaging, name: Firebase Cloud Messaging, category: messaging, phase: 3, origin: extra, auth: oauth2, kind: package, lib: {name: pigeon, version: 2.1.0, released: 2026-09-08}, status: planned}
+  - {id: firebase_cloud_messaging, name: Firebase Cloud Messaging, category: messaging, phase: 3, origin: extra, auth: oauth2, kind: manifest, status: draft}
   - {id: google_pubsub, name: Google Cloud Pub/Sub, category: messaging, phase: 3, origin: extra, auth: oauth2, kind: manifest, status: draft}
   - {id: gotify, name: Gotify, category: messaging, phase: 3, origin: n8n, auth: header, n8n: Gotify, host: true, kind: manifest, status: planned}
   - {id: infobip, name: Infobip, category: messaging, phase: 3, origin: extra, auth: header, host: true, kind: manifest, status: planned}

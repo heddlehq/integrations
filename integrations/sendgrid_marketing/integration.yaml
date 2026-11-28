@@ -1,0 +1,89 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/heddlehq/Bobbin/main/priv/integration.schema.json
+#
+# SendGrid Marketing Campaigns API v3 with an API key.
+id: sendgrid_marketing
+name: SendGrid Marketing Campaigns
+version: 1.0.0
+homepage: https://www.twilio.com/docs/sendgrid/api-reference/contacts
+description: Add or update, search, read and delete contacts, create and list lists, and list and send Single Sends in SendGrid Marketing Campaigns.
+icon: hero-megaphone
+logo: |-
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><rect width="24" height="24" rx="5" fill="#FFFFFF"/><svg x="3.00" y="3.00" width="18.00" height="18.00" viewBox="0 0 24 24" fill="#51A9E3"><title>SendGrid</title><path d="M.8 24h13.6c.88 0 1.6-.72 1.6-1.6v-4.8c0-.88-.72-1.6-1.6-1.6H9.6c-.88 0-1.6-.72-1.6-1.6V9.6C8 8.72 7.28 8 6.4 8H1.6C.72 8 0 8.72 0 9.6v13.6c0 .44.36.8.8.8zM23.2 0H9.6C8.72 0 8 .72 8 1.6v4.8C8 7.28 8.72 8 9.6 8h4.8c.88 0 1.6.72 1.6 1.6v4.8c0 .88.72 1.6 1.6 1.6h4.8c.88 0 1.6-.72 1.6-1.6V.8c0-.44-.36-.8-.8-.8Z"/></svg></svg>
+category: marketing
+base_url: https://api.sendgrid.com/v3/
+credential:
+  label: SendGrid
+  fields:
+    - {name: api_key, label: API key, secret: true, required: true}
+  auth:
+    type: bearer
+    token: "{{credential.api_key}}"
+  test: {method: GET, path: marketing/lists, query: {page_size: 1}}
+errors:
+  message_path: errors.0.message
+actions:
+  - name: Upsert Contact
+    resource: Contact
+    description: Adds a contact or updates the one with that email, optionally into lists. It runs in the background.
+    fields:
+      - {name: email, label: Email, required: true}
+      - {name: first_name, label: First name}
+      - {name: last_name, label: Last name}
+      - {name: list_ids, label: List IDs, type: json}
+      - {name: custom_fields, label: Custom fields, type: json, description: "Field IDs to values."}
+    request: {method: PUT, path: marketing/contacts, body: {list_ids: "{{fields.list_ids}}", contacts: [{email: "{{fields.email}}", first_name: "{{fields.first_name}}", last_name: "{{fields.last_name}}", custom_fields: "{{fields.custom_fields}}"}]}}
+  - name: Get Contacts by Email
+    resource: Contact
+    description: Reads contacts by their emails.
+    fields:
+      - {name: emails, label: Emails, type: json, required: true}
+    request: {method: POST, path: marketing/contacts/search/emails, body: {emails: "{{fields.emails}}"}}
+    output: {path: result}
+  - name: Search Contacts
+    resource: Contact
+    description: Finds contacts with an SGQL query.
+    fields:
+      - {name: query, label: Query, required: true, description: "Like email LIKE '%@acme.com'."}
+    request: {method: POST, path: marketing/contacts/search, body: {query: "{{fields.query}}"}}
+    output: {path: result}
+  - name: Delete Contacts
+    resource: Contact
+    description: Deletes contacts by ID.
+    fields:
+      - {name: ids, label: Contact IDs, required: true, description: Comma-separated.}
+    request: {method: DELETE, path: marketing/contacts, query: {ids: "{{fields.ids}}"}}
+  - name: Create List
+    resource: List
+    description: Creates a contact list.
+    fields:
+      - {name: name, label: Name, required: true}
+    request: {method: POST, path: marketing/lists, body: {name: "{{fields.name}}"}}
+  - name: List Lists
+    resource: List
+    description: Lists contact lists.
+    request: {method: GET, path: marketing/lists, query: {page_size: 1000}}
+    output: {path: result}
+  - name: List Single Sends
+    resource: Single Send
+    description: Lists Single Sends.
+    request: {method: GET, path: marketing/singlesends}
+    output: {path: result}
+  - name: Send Single Send
+    resource: Single Send
+    description: Sends a Single Send now.
+    fields:
+      - {name: id, label: Single Send ID, required: true}
+    request: {method: PUT, path: "marketing/singlesends/{{fields.id}}/schedule", body: {send_at: now}}
+
+i18n:
+  pt-BR:
+    description: "Adicione ou atualize, busque, leia e exclua contatos, crie e liste listas, e liste e envie Single Sends no SendGrid Marketing Campaigns."
+    actions:
+      Upsert Contact: {name: "Criar ou atualizar contato", description: "Adiciona um contato ou atualiza o que tem esse e-mail, opcionalmente em listas. Roda em segundo plano.", fields: {email: "E-mail", first_name: "Nome", last_name: "Sobrenome", list_ids: "IDs das listas", custom_fields: "Campos personalizados"}}
+      Get Contacts by Email: {name: "Ler contatos por e-mail", description: "Lê contatos pelos e-mails.", fields: {emails: "E-mails"}}
+      Search Contacts: {name: "Buscar contatos", description: "Encontra contatos com uma consulta SGQL.", fields: {query: "Consulta"}}
+      Delete Contacts: {name: "Excluir contatos", description: "Exclui contatos pelo ID.", fields: {ids: "IDs dos contatos"}}
+      Create List: {name: "Criar lista", description: "Cria uma lista de contatos.", fields: {name: "Nome"}}
+      List Lists: {name: "Listar listas", description: "Lista as listas de contatos."}
+      List Single Sends: {name: "Listar Single Sends", description: "Lista os Single Sends."}
+      Send Single Send: {name: "Enviar Single Send", description: "Envia um Single Send agora.", fields: {id: "ID"}}
