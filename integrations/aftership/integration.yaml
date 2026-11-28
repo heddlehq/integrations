@@ -1,0 +1,125 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/heddlehq/Bobbin/main/priv/integration.schema.json
+#
+# AfterShip Tracking API (2024-10) with an API key: trackings and couriers,
+# plus a poll for tracking updates.
+id: aftership
+name: AfterShip
+version: 1.0.0
+homepage: https://www.aftership.com/docs/tracking/quickstart/api-quick-start
+description: Create, read, update, retrack and delete shipment trackings, detect and list couriers and react to tracking updates on AfterShip.
+icon: hero-truck
+logo: |-
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><rect width="24" height="24" rx="5" fill="#FFFFFF"/><svg x="3.00" y="3.00" width="18.00" height="18.00" viewBox="0 0 24 24" fill="#FF6B2B"><title>AfterShip</title><path d="M22.549 9.604a10.462 10.462 0 0 0-3.388-6.838A10.632 10.632 0 0 0 12 0a10.64 10.64 0 0 0-7.16 2.764 10.465 10.465 0 0 0-3.428 7.74c0 2.371.81 4.672 2.298 6.529a10.617 10.617 0 0 0 5.895 3.698L12 24l2.395-3.27a10.593 10.593 0 0 0 5.895-3.697 10.442 10.442 0 0 0 2.26-7.43zm-11.306 6.28a.26.26 0 0 1-.034.125.254.254 0 0 1-.347.092l-3.906-2.237a1.005 1.005 0 0 1-.505-.865V8.624a.26.26 0 0 1 .033-.126.254.254 0 0 1 .347-.092l3.907 2.237c.152.089.281.214.368.366.09.151.135.324.135.5v4.372zM12 9.48c-.176 0-.35-.047-.503-.133L7.5 7.057a.241.241 0 0 1-.09-.092.249.249 0 0 1 .09-.342l3.997-2.289a1.025 1.025 0 0 1 1.007 0l3.996 2.29a.24.24 0 0 1 .09.092.247.247 0 0 1 0 .25.271.271 0 0 1-.09.092l-3.997 2.289A1.005 1.005 0 0 1 12 9.48ZM17.546 13a.996.996 0 0 1-.503.866l-3.908 2.237a.254.254 0 0 1-.38-.218V11.51c0-.175.047-.348.135-.501.089-.152.216-.28.368-.366l3.907-2.238a.254.254 0 0 1 .38.219z"/></svg></svg>
+category: logistics
+base_url: https://api.aftership.com/tracking/2024-10/
+credential:
+  label: AfterShip
+  fields:
+    - {name: token, label: API key, secret: true, required: true, description: "Settings › API keys."}
+  auth:
+    type: header
+    name: as-api-key
+    value: "{{credential.token}}"
+errors:
+  message_path: meta.message
+triggers:
+  - name: Tracking Updated
+    description: Starts the flow when a tracking gets a new checkpoint.
+    request: {method: GET, path: trackings, query: {updated_at_min: "{{time.day_ago}}", limit: 100}}
+    output: {path: data.trackings}
+    poll: {every: 15, id: updated_at}
+actions:
+  - name: Create Tracking
+    resource: Tracking
+    description: Starts tracking a shipment.
+    fields:
+      - {name: tracking_number, label: Tracking number, required: true}
+      - {name: slug, label: Courier, description: Like correios or fedex. Empty to detect.}
+      - {name: title, label: Title}
+      - {name: order_id, label: Order ID}
+      - {name: email, label: Customer email}
+    request: {method: POST, path: trackings, body: {tracking_number: "{{fields.tracking_number}}", slug: "{{fields.slug}}", title: "{{fields.title}}", order_id: "{{fields.order_id}}", customers: [{email: "{{fields.email}}"}]}}
+    output: {path: data}
+  - name: Get Tracking
+    resource: Tracking
+    description: Reads a tracking with its checkpoints.
+    fields:
+      - {name: id, label: Tracking ID, required: true}
+    request: {method: GET, path: "trackings/{{fields.id}}"}
+    output: {path: data}
+  - name: List Trackings
+    resource: Tracking
+    description: Lists trackings, optionally by status.
+    fields:
+      - name: tag
+        label: Status
+        type: select
+        options:
+          - {label: Pending, value: Pending}
+          - {label: In transit, value: InTransit}
+          - {label: Out for delivery, value: OutForDelivery}
+          - {label: Delivered, value: Delivered}
+          - {label: Exception, value: Exception}
+          - {label: Failed attempt, value: AttemptFail}
+      - {name: keyword, label: Search}
+    request: {method: GET, path: trackings, query: {tag: "{{fields.tag}}", keyword: "{{fields.keyword}}", limit: 100}}
+    output: {path: data.trackings}
+  - name: Update Tracking
+    resource: Tracking
+    description: Changes a tracking's title, order or note.
+    fields:
+      - {name: id, label: Tracking ID, required: true}
+      - {name: title, label: Title}
+      - {name: order_id, label: Order ID}
+      - {name: note, label: Note}
+    request: {method: PUT, path: "trackings/{{fields.id}}", body: {title: "{{fields.title}}", order_id: "{{fields.order_id}}", note: "{{fields.note}}"}}
+    output: {path: data}
+  - name: Retrack
+    resource: Tracking
+    description: Restarts an expired tracking.
+    fields:
+      - {name: id, label: Tracking ID, required: true}
+    request: {method: POST, path: "trackings/{{fields.id}}/retrack"}
+    output: {path: data}
+  - name: Mark Completed
+    resource: Tracking
+    description: Marks a tracking as delivered or lost.
+    fields:
+      - {name: id, label: Tracking ID, required: true}
+      - {name: reason, label: Reason, type: select, default: DELIVERED, options: [{label: Delivered, value: DELIVERED}, {label: Lost, value: LOST}, {label: Returned to sender, value: RETURNED_TO_SENDER}]}
+    request: {method: POST, path: "trackings/{{fields.id}}/mark-as-completed", body: {reason: "{{fields.reason}}"}}
+    output: {path: data}
+  - name: Delete Tracking
+    resource: Tracking
+    description: Deletes a tracking.
+    fields:
+      - {name: id, label: Tracking ID, required: true}
+    request: {method: DELETE, path: "trackings/{{fields.id}}"}
+  - name: Detect Courier
+    resource: Courier
+    description: Guesses the courier from a tracking number.
+    fields:
+      - {name: tracking_number, label: Tracking number, required: true}
+    request: {method: POST, path: couriers/detect, body: {tracking_number: "{{fields.tracking_number}}"}}
+    output: {path: data.couriers}
+  - name: List Couriers
+    resource: Courier
+    description: Lists the couriers turned on in your account.
+    request: {method: GET, path: couriers}
+    output: {path: data.couriers}
+
+i18n:
+  pt-BR:
+    description: "Crie, leia, altere, reative e exclua rastreios de envio, detecte e liste transportadoras e reaja a atualizações de rastreio no AfterShip."
+    triggers:
+      Tracking Updated: {name: "Rastreio atualizado", description: "Dispara quando um rastreio ganha um novo evento."}
+    actions:
+      Create Tracking: {name: "Criar rastreio", description: "Começa a rastrear um envio.", fields: {tracking_number: "Código de rastreio", slug: "Transportadora", title: "Título", order_id: "ID do pedido", email: "E-mail do cliente"}}
+      Get Tracking: {name: "Buscar rastreio", description: "Lê um rastreio com os eventos.", fields: {id: "ID do rastreio"}}
+      List Trackings: {name: "Listar rastreios", description: "Lista rastreios, ou os de um status.", fields: {tag: "Status", keyword: "Busca"}}
+      Update Tracking: {name: "Atualizar rastreio", description: "Altera título, pedido ou nota.", fields: {id: "ID do rastreio", title: "Título", order_id: "ID do pedido", note: "Nota"}}
+      Retrack: {name: "Rastrear de novo", description: "Reativa um rastreio expirado.", fields: {id: "ID do rastreio"}}
+      Mark Completed: {name: "Marcar concluído", description: "Marca como entregue ou perdido.", fields: {id: "ID do rastreio", reason: "Motivo"}}
+      Delete Tracking: {name: "Excluir rastreio", description: "Exclui um rastreio.", fields: {id: "ID do rastreio"}}
+      Detect Courier: {name: "Detectar transportadora", description: "Descobre a transportadora pelo código.", fields: {tracking_number: "Código de rastreio"}}
+      List Couriers: {name: "Listar transportadoras", description: "Lista as transportadoras ativas na conta."}
