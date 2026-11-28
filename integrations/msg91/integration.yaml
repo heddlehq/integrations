@@ -32,7 +32,7 @@ actions:
     description: Sends an OTP to a mobile number.
     fields:
       - {name: template_id, label: Template ID, required: true}
-      - {name: mobile, label: Mobile, required: true, description: With country code, like 5511999999999.}
+      - {name: mobile, label: Mobile, required: true, description: "With country code, like 5511999999999."}
       - {name: otp_length, label: OTP length, type: number}
       - {name: otp_expiry, label: Expiry in minutes, type: number}
     request: {method: POST, path: otp, query: {template_id: "{{fields.template_id}}", mobile: "{{fields.mobile}}", otp_length: "{{fields.otp_length}}", otp_expiry: "{{fields.otp_expiry}}"}}

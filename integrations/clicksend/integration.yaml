@@ -31,7 +31,7 @@ actions:
     resource: SMS
     description: Sends an SMS.
     fields:
-      - {name: to, label: To, required: true, description: With country code, like +5511999999999.}
+      - {name: to, label: To, required: true, description: "With country code, like +5511999999999."}
       - {name: body, label: Text, type: textarea, required: true}
       - {name: from, label: From, description: A sender ID or dedicated number.}
     request: {method: POST, path: sms/send, body: {messages: [{to: "{{fields.to}}", body: "{{fields.body}}", from: "{{fields.from}}", source: heddle}]}}

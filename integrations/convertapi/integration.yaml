@@ -24,8 +24,8 @@ actions:
     resource: File
     description: Converts a file at a URL and returns links to the results.
     fields:
-      - {name: from, label: From format, required: true, description: Like docx, xlsx or html.}
-      - {name: to, label: To format, required: true, description: Like pdf, jpg or png.}
+      - {name: from, label: From format, required: true, description: "Like docx, xlsx or html."}
+      - {name: to, label: To format, required: true, description: "Like pdf, jpg or png."}
       - {name: url, label: File URL, required: true}
     request: {method: POST, path: "convert/{{fields.from}}/to/{{fields.to}}", body: {Parameters: [{Name: File, FileValue: {Url: "{{fields.url}}"}}, {Name: StoreFile, Value: true}]}}
     output: {path: Files}

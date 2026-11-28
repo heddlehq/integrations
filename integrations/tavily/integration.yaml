@@ -48,7 +48,7 @@ actions:
     description: Crawls a site from a URL and returns the content of its pages.
     fields:
       - {name: url, label: URL, required: true}
-      - {name: instructions, label: Instructions, type: textarea, description: What to look for, in plain words.}
+      - {name: instructions, label: Instructions, type: textarea, description: "What to look for, in plain words."}
       - {name: max_depth, label: Max depth, type: number, default: 1}
       - {name: limit, label: Limit, type: number, default: 20}
     request: {method: POST, path: crawl, body: {url: "{{fields.url}}", instructions: "{{fields.instructions}}", max_depth: "{{fields.max_depth}}", limit: "{{fields.limit}}"}}

@@ -27,7 +27,7 @@ actions:
       - {name: q, label: Query, required: true}
       - {name: gl, label: Country, default: br}
       - {name: hl, label: Language, default: pt-br}
-      - {name: location, label: Location, description: Like São Paulo, Brazil.}
+      - {name: location, label: Location, description: "Like São Paulo, Brazil."}
       - {name: num, label: Results, type: number, default: 10}
     request: {method: GET, path: search.json, query: {engine: google, q: "{{fields.q}}", gl: "{{fields.gl}}", hl: "{{fields.hl}}", location: "{{fields.location}}", num: "{{fields.num}}"}}
     output: {path: organic_results}
@@ -62,7 +62,7 @@ actions:
     resource: Search
     description: Runs any SerpApi engine with its parameters.
     fields:
-      - {name: engine, label: Engine, required: true, description: Like bing, youtube or google_scholar.}
+      - {name: engine, label: Engine, required: true, description: "Like bing, youtube or google_scholar."}
       - {name: params, label: Parameters, type: json, description: 'Like {"q": "heddle"}.'}
     request: {method: GET, path: search.json, query: {_merge: "{{fields.params}}", engine: "{{fields.engine}}"}}
   - name: Get Account

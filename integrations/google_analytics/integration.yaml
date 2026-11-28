@@ -36,7 +36,7 @@ actions:
       - {name: metrics, label: Metrics, required: true, default: activeUsers, description: "Separated by commas, like activeUsers,sessions,screenPageViews."}
       - {name: dimensions, label: Dimensions, description: "Separated by commas, like date,country,pagePath."}
       - {name: order_by_metric, label: Order by metric, description: "Sorts by this metric, highest first."}
-      - {name: limit, label: Limit, type: number, default: 1000, description: Rows, up to 250000.}
+      - {name: limit, label: Limit, type: number, default: 1000, description: "Rows, up to 250000."}
       - {name: keep_empty_rows, label: Keep empty rows, type: boolean, default: false}
     request:
       method: POST

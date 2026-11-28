@@ -196,7 +196,7 @@ integrations:
   - {id: google_vision, name: Google Cloud Vision, category: ai, phase: 3, origin: ai, auth: oauth2, kind: manifest, status: planned}
   - {id: heygen, name: HeyGen, category: ai, phase: 3, origin: ai, auth: header, kind: manifest, status: draft}
   - {id: hugging_face, name: Hugging Face Inference, category: ai, phase: 3, origin: ai, auth: bearer, kind: manifest, status: draft}
-  - {id: humantic_ai, name: Humantic AI, category: ai, phase: 3, origin: n8n, auth: query, n8n: HumanticAI, kind: manifest, status: planned}
+  - {id: humantic_ai, name: Humantic AI, category: ai, phase: 3, origin: n8n, auth: query, n8n: HumanticAI, kind: manifest, status: draft}
   - {id: jina_ai, name: Jina AI, category: ai, phase: 3, origin: n8n, auth: bearer, n8n: JinaAI, kind: manifest, status: draft}
   - {id: langfuse, name: Langfuse, category: ai, phase: 3, origin: ai, auth: basic, host: true, kind: manifest, status: draft}
   - {id: lingvanex, name: Lingvanex, category: ai, phase: 3, origin: n8n, auth: bearer, n8n: LingvaNex, kind: manifest, status: draft}
@@ -228,7 +228,7 @@ integrations:
   - {id: profitwell, name: ProfitWell, category: analytics, phase: 3, origin: n8n, auth: header, n8n: ProfitWell, kind: manifest, status: planned}
   - {id: segment, name: Segment, category: analytics, phase: 3, origin: n8n, auth: basic, n8n: Segment, kind: manifest, status: draft}
   - {id: umami, name: Umami, category: analytics, phase: 3, origin: extra, auth: login, host: true, kind: manifest, status: draft}
-  - {id: mercury, name: Mercury, category: banking, phase: 3, origin: extra, auth: bearer, kind: manifest, status: planned}
+  - {id: mercury, name: Mercury, category: banking, phase: 3, origin: extra, auth: bearer, kind: manifest, status: draft}
   - {id: revolut_business, name: Revolut Business, category: banking, phase: 3, origin: extra, auth: oauth2, kind: manifest, status: planned}
   - {id: cockpit, name: Cockpit CMS, category: cms, phase: 3, origin: n8n, auth: header, n8n: Cockpit, host: true, kind: manifest, status: draft}
   - {id: contentful, name: Contentful, category: cms, phase: 3, origin: n8n, auth: bearer, n8n: Contentful, kind: manifest, status: draft}
@@ -251,7 +251,7 @@ integrations:
   - {id: ringcentral, name: RingCentral, category: communication, phase: 3, origin: extra, auth: oauth2, kind: manifest, status: draft}
   - {id: rocketchat, name: Rocket.Chat, category: communication, phase: 3, origin: n8n, auth: header, n8n: Rocketchat, host: true, kind: manifest, status: draft}
   - {id: twake, name: Twake, category: communication, phase: 3, origin: n8n, auth: bearer, n8n: Twake, kind: manifest, status: planned}
-  - {id: twist, name: Twist, category: communication, phase: 3, origin: n8n, auth: oauth2, n8n: Twist, kind: manifest, status: planned}
+  - {id: twist, name: Twist, category: communication, phase: 3, origin: n8n, auth: oauth2, n8n: Twist, kind: manifest, status: draft}
   - {id: webex, name: Cisco Webex, category: communication, phase: 3, origin: n8n, auth: oauth2, n8n: Cisco/Webex, kind: manifest, status: draft}
   - {id: zulip, name: Zulip, category: communication, phase: 3, origin: n8n, auth: basic, n8n: Zulip, host: true, kind: manifest, status: draft}
   - {id: affinity, name: Affinity, category: crm, phase: 3, origin: n8n, auth: basic, n8n: Affinity, kind: manifest, status: planned}
@@ -343,7 +343,7 @@ integrations:
   - {id: npm, name: npm, category: dev, phase: 3, origin: n8n, auth: bearer, n8n: Npm, kind: manifest, status: draft}
   - {id: postman, name: Postman, category: dev, phase: 3, origin: extra, auth: header, kind: manifest, status: draft}
   - {id: sonarcloud, name: SonarQube Cloud, category: dev, phase: 3, origin: extra, auth: bearer, kind: manifest, status: draft}
-  - {id: statsig, name: Statsig, category: dev, phase: 3, origin: extra, auth: header, kind: manifest, status: planned}
+  - {id: statsig, name: Statsig, category: dev, phase: 3, origin: extra, auth: header, kind: manifest, status: draft}
   - {id: aws_certificate_manager, name: AWS Certificate Manager, category: devops, phase: 3, origin: n8n, auth: aws, n8n: Aws/CertificateManager, kind: manifest, status: draft}
   - {id: aws_elb, name: AWS Elastic Load Balancing, category: devops, phase: 3, origin: n8n, auth: aws, n8n: Aws/ELB, kind: package, lib: {name: aws, version: 1.0.16, released: 2026-11-16}, status: planned}
   - {id: aws_lambda, name: AWS Lambda, category: devops, phase: 3, origin: n8n, auth: aws, n8n: Aws, kind: manifest, status: draft}
@@ -453,7 +453,7 @@ integrations:
   - {id: shipstation, name: ShipStation, category: logistics, phase: 3, origin: extra, auth: basic, kind: manifest, status: draft}
   - {id: action_network, name: Action Network, category: marketing, phase: 3, origin: n8n, auth: header, n8n: ActionNetwork, kind: manifest, status: planned}
   - {id: autopilot, name: Ortto (Autopilot), category: marketing, phase: 3, origin: n8n, auth: header, n8n: Autopilot, kind: manifest, status: planned}
-  - {id: aweber, name: AWeber, category: marketing, phase: 3, origin: extra, auth: oauth2, kind: manifest, status: planned}
+  - {id: aweber, name: AWeber, category: marketing, phase: 3, origin: extra, auth: oauth2, kind: manifest, status: draft}
   - {id: beehiiv, name: beehiiv, category: marketing, phase: 3, origin: extra, auth: bearer, kind: manifest, status: planned}
   - {id: bitly, name: Bitly, category: marketing, phase: 3, origin: n8n, auth: bearer, n8n: Bitly, kind: manifest, status: draft}
   - {id: campaign_monitor, name: Campaign Monitor, category: marketing, phase: 3, origin: extra, auth: basic, kind: manifest, status: draft}
@@ -565,7 +565,7 @@ integrations:
   - {id: zoho_projects, name: Zoho Projects, category: project, phase: 3, origin: extra, auth: oauth2, host: true, kind: manifest, status: planned}
   - {id: gong, name: Gong, category: sales, phase: 3, origin: n8n, auth: basic, n8n: Gong, kind: manifest, status: draft}
   - {id: outreach, name: Outreach, category: sales, phase: 3, origin: extra, auth: oauth2, kind: manifest, status: planned}
-  - {id: salesloft, name: Salesloft, category: sales, phase: 3, origin: extra, auth: oauth2, kind: manifest, status: planned}
+  - {id: salesloft, name: Salesloft, category: sales, phase: 3, origin: extra, auth: oauth2, kind: manifest, status: draft}
   - {id: acuity_scheduling, name: Acuity Scheduling, category: scheduling, phase: 3, origin: n8n, auth: basic, n8n: AcuityScheduling, kind: manifest, status: planned}
   - {id: cal_com, name: Cal.com, category: scheduling, phase: 3, origin: n8n, auth: header, n8n: Cal, kind: manifest, status: draft}
   - {id: microsoft_bookings, name: Microsoft Bookings, category: scheduling, phase: 3, origin: extra, auth: oauth2, kind: manifest, status: planned}
