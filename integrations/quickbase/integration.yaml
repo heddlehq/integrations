@@ -1,0 +1,79 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/heddlehq/Bobbin/main/priv/integration.schema.json
+#
+# Quickbase JSON API with a user token; the realm goes in a header.
+id: quickbase
+name: Quickbase
+version: 1.0.0
+homepage: https://developer.quickbase.com/
+description: Query, add or update and delete records, and read apps, tables and fields in Quickbase.
+icon: hero-table-cells
+logo: |-
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><rect width="24" height="24" rx="5" fill="#FFFFFF"/><svg x="3.00" y="3.00" width="18.00" height="18.00" viewBox="0 0 64 64" fill="#74489d"><path d="M53.115 52.632c-.186.273-.487.445-.817.467H42.083c-.117.015-.232-.04-.295-.14s-.06-.228.003-.327l10.74-19.028a1.05 1.05 0 0 0 0-.934L41.733 12.825c-.065-.1-.066-.226-.003-.327s.178-.155.295-.14h10.273a1.17 1.17 0 0 1 .817.467L63.913 32.67a1.29 1.29 0 0 1 0 .934zm-17.452-5.487c3.794-4.027 6.48-8.872 6.48-15.176 0-11.637-9.434-21.07-21.07-21.07S0 20.333 0 31.97C0 43.235 8.814 52.924 20.02 53.1h18.9c.098.002.2-.05.238-.135s.047-.2-.004-.273c-.117-.117-3.502-5.545-3.502-5.545zM21.07 43.06a11.09 11.09 0 1 1 11.09-11.09c0 6.125-4.965 11.1-11.1 11.1z"/></svg></svg>
+category: database
+base_url: https://api.quickbase.com/v1/
+credential:
+  label: Quickbase
+  fields:
+    - {name: realm, label: Realm, required: true, description: "Like acme.quickbase.com."}
+    - {name: token, label: User token, secret: true, required: true}
+  auth:
+    type: header
+    name: Authorization
+    value: "QB-USER-TOKEN {{credential.token}}"
+errors:
+  message_path: message
+actions:
+  - name: Query Records
+    resource: Record
+    description: Finds records of a table with a Quickbase query.
+    fields:
+      - {name: table_id, label: Table ID, required: true}
+      - {name: where, label: Query, description: "Like {6.EX.'Ana'}."}
+      - {name: select, label: Field IDs, type: json, description: "Like [3, 6, 7]."}
+      - {name: limit, label: Limit, type: number, default: 100}
+    request: {method: POST, path: records/query, headers: {QB-Realm-Hostname: "{{credential.realm}}"}, body: {from: "{{fields.table_id}}", where: "{{fields.where}}", select: "{{fields.select}}", options: {top: "{{fields.limit}}"}}}
+    output: {path: data}
+  - name: Upsert Records
+    resource: Record
+    description: Adds records, or updates the ones matching a merge field.
+    fields:
+      - {name: table_id, label: Table ID, required: true}
+      - {name: data, label: Records, type: json, required: true, description: "Like [{6: {value: Ana}}]."}
+      - {name: merge_field, label: Merge field ID, type: number}
+    request: {method: POST, path: records, headers: {QB-Realm-Hostname: "{{credential.realm}}"}, body: {to: "{{fields.table_id}}", data: "{{fields.data}}", mergeFieldId: "{{fields.merge_field}}", fieldsToReturn: [3]}}
+  - name: Delete Records
+    resource: Record
+    description: Deletes the records matching a query.
+    fields:
+      - {name: table_id, label: Table ID, required: true}
+      - {name: where, label: Query, required: true}
+    request: {method: DELETE, path: records, headers: {QB-Realm-Hostname: "{{credential.realm}}"}, body: {from: "{{fields.table_id}}", where: "{{fields.where}}"}}
+  - name: Get App
+    resource: App
+    description: Reads an app.
+    fields:
+      - {name: app_id, label: App ID, required: true}
+    request: {method: GET, path: "apps/{{fields.app_id}}", headers: {QB-Realm-Hostname: "{{credential.realm}}"}}
+  - name: List Tables
+    resource: Table
+    description: Lists the tables of an app.
+    fields:
+      - {name: app_id, label: App ID, required: true}
+    request: {method: GET, path: tables, query: {appId: "{{fields.app_id}}"}, headers: {QB-Realm-Hostname: "{{credential.realm}}"}}
+  - name: List Fields
+    resource: Field
+    description: Lists the fields of a table.
+    fields:
+      - {name: table_id, label: Table ID, required: true}
+    request: {method: GET, path: fields, query: {tableId: "{{fields.table_id}}"}, headers: {QB-Realm-Hostname: "{{credential.realm}}"}}
+
+i18n:
+  pt-BR:
+    description: "Consulte, adicione ou atualize e exclua registros, e leia apps, tabelas e campos no Quickbase."
+    actions:
+      Query Records: {name: "Consultar registros", description: "Encontra registros de uma tabela com uma consulta do Quickbase.", fields: {table_id: "ID da tabela", where: "Consulta", select: "IDs dos campos", limit: "Limite"}}
+      Upsert Records: {name: "Adicionar ou atualizar registros", description: "Adiciona registros, ou atualiza os que batem com um campo de mesclagem.", fields: {table_id: "ID da tabela", data: "Registros", merge_field: "ID do campo de mesclagem"}}
+      Delete Records: {name: "Excluir registros", description: "Exclui os registros que batem com uma consulta.", fields: {table_id: "ID da tabela", where: "Consulta"}}
+      Get App: {name: "Ler app", description: "Lê um app.", fields: {app_id: "ID do app"}}
+      List Tables: {name: "Listar tabelas", description: "Lista as tabelas de um app.", fields: {app_id: "ID do app"}}
+      List Fields: {name: "Listar campos", description: "Lista os campos de uma tabela.", fields: {table_id: "ID da tabela"}}

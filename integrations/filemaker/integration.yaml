@@ -1,0 +1,104 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/heddlehq/Bobbin/main/priv/integration.schema.json
+#
+# Claris FileMaker Data API, with a session token from a basic login.
+id: filemaker
+name: FileMaker
+version: 1.0.0
+homepage: https://help.claris.com/en/data-api-guide/
+description: Create, read, list, find, update and delete records and run scripts in a FileMaker database.
+icon: hero-circle-stack
+logo: |-
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><rect width="24" height="24" rx="5" fill="#FFFFFF"/><svg x="3.00" y="3.00" width="18.00" height="18.00" viewBox="0 0 4.9345536 4.9345536"><defs id="defs22" /> <sodipodi:namedview pagecolor="#ffffff" bordercolor="#666666" borderopacity="1" objecttolerance="10" gridtolerance="10" guidetolerance="10" inkscape:pageopacity="0" inkscape:pageshadow="2" inkscape:window-width="1920" inkscape:window-height="1001" id="namedview20" showgrid="false" inkscape:zoom="4.2720563" inkscape:cx="35.130491" inkscape:cy="52.318297" inkscape:window-x="-9" inkscape:window-y="-9" inkscape:window-maximized="1" inkscape:current-layer="svg18" /> <g id="g844" transform="matrix(0.02730154,0,0,0.02730154,-0.25062082,5.5233918)"> <path d="m 92.178,-144.34086 c 1.625,0.731 2.42,2.925 2.979,5.883 l 17.392,93.543004 -83.526,-49.204 -19.747,-73.049004 c -0.544,-2.132 1.317,-3.502 3.078,-2.942 l 34.17,11.239 c 3.863,1.245 1.915,-5.403 4.843,-4.518 l 25.689,7.746 c 2.544,0.917 1.52,6.492 4.08,7.626 z" id="path4" inkscape:connector-curvature="0" style="clip-rule:evenodd;fill:#236bb3;fill-rule:evenodd" /> <path d="m 136.512,-156.22386 -87.8,-22.644 c -1.699,-0.397 -2.802,0.445 -3.417,2.415 l -4.097,15.831 5.325,1.752 c 3.863,1.245 1.915,-5.403 4.843,-4.518 l 25.689,7.746 c 2.544,0.917 1.52,6.492 4.08,7.626 l 11.042,3.675 c 1.625,0.731 2.42,2.925 2.979,5.883 l 17.388,93.516004 0.01,0.016 26.523,-106.202004 c 0.493,-2.318 -0.706,-4.527 -2.565,-5.096 z" id="path6" inkscape:connector-curvature="0" style="clip-rule:evenodd;fill:#eebd31;fill-rule:evenodd" /> <path d="m 186.252,-80.619856 -60.047,-18.969 -13.65,54.662 -0.01,-0.016 0.004,0.027 76.779,-32.961 c 1.832,-1.007 -0.963,-1.884 -3.076,-2.743 z" id="path8" inkscape:connector-curvature="0" style="clip-rule:evenodd;fill:#c9d3eb;fill-rule:evenodd" /> </g></svg></svg>
+category: database
+base_url: "{{credential.url}}/fmi/data/vLatest/databases/{{credential.database}}/"
+credential:
+  label: FileMaker
+  fields:
+    - {name: url, label: Server URL, required: true, description: "Like https://fms.acme.com."}
+    - {name: database, label: Database, required: true}
+    - {name: username, label: Account, required: true}
+    - {name: password, label: Password, secret: true, required: true}
+  auth:
+    type: login
+    request:
+      method: POST
+      path: sessions
+      basic: {username: "{{credential.username}}", password: "{{credential.password}}"}
+      body: {}
+    token_path: response.token
+    apply: {type: bearer, token: "{{auth.token}}"}
+  test: {method: GET, path: layouts}
+errors:
+  message_path: messages.0.message
+actions:
+  - name: Create Record
+    resource: Record
+    description: Creates a record in a layout.
+    fields:
+      - {name: layout, label: Layout, required: true}
+      - {name: data, label: Fields, type: json, required: true, description: "Field names to values."}
+    request: {method: POST, path: "layouts/{{fields.layout}}/records", body: {fieldData: "{{fields.data}}"}}
+    output: {path: response}
+  - name: Get Record
+    resource: Record
+    description: Reads a record by its record ID.
+    fields:
+      - {name: layout, label: Layout, required: true}
+      - {name: id, label: Record ID, required: true}
+    request: {method: GET, path: "layouts/{{fields.layout}}/records/{{fields.id}}"}
+    output: {path: response.data.0}
+  - name: List Records
+    resource: Record
+    description: Lists records of a layout.
+    fields:
+      - {name: layout, label: Layout, required: true}
+      - {name: limit, label: Limit, type: number, default: 100}
+      - {name: offset, label: Start at, type: number, default: 1}
+    request: {method: GET, path: "layouts/{{fields.layout}}/records", query: {_limit: "{{fields.limit}}", _offset: "{{fields.offset}}"}}
+    output: {path: response.data}
+  - name: Find Records
+    resource: Record
+    description: Finds records with one or more find requests.
+    fields:
+      - {name: layout, label: Layout, required: true}
+      - {name: query, label: Query, type: json, required: true, description: "Like [{Name: '=Ana'}]."}
+      - {name: limit, label: Limit, type: number, default: 100}
+    request: {method: POST, path: "layouts/{{fields.layout}}/_find", body: {query: "{{fields.query}}", limit: "{{fields.limit}}"}}
+    output: {path: response.data}
+  - name: Update Record
+    resource: Record
+    description: Changes fields of a record.
+    fields:
+      - {name: layout, label: Layout, required: true}
+      - {name: id, label: Record ID, required: true}
+      - {name: data, label: Fields, type: json, required: true}
+    request: {method: PATCH, path: "layouts/{{fields.layout}}/records/{{fields.id}}", body: {fieldData: "{{fields.data}}"}}
+    output: {path: response}
+  - name: Delete Record
+    resource: Record
+    description: Deletes a record.
+    fields:
+      - {name: layout, label: Layout, required: true}
+      - {name: id, label: Record ID, required: true}
+    request: {method: DELETE, path: "layouts/{{fields.layout}}/records/{{fields.id}}"}
+  - name: Run Script
+    resource: Script
+    description: Runs a script with an optional parameter.
+    fields:
+      - {name: layout, label: Layout, required: true}
+      - {name: script, label: Script, required: true}
+      - {name: param, label: Parameter}
+    request: {method: GET, path: "layouts/{{fields.layout}}/script/{{fields.script}}", query: {script.param: "{{fields.param}}"}}
+    output: {path: response}
+
+i18n:
+  pt-BR:
+    description: "Crie, leia, liste, encontre, atualize e exclua registros e rode scripts num banco FileMaker."
+    actions:
+      Create Record: {name: "Criar registro", description: "Cria um registro num layout.", fields: {layout: "Layout", data: "Campos"}}
+      Get Record: {name: "Ler registro", description: "Lê um registro pelo ID.", fields: {layout: "Layout", id: "ID"}}
+      List Records: {name: "Listar registros", description: "Lista registros de um layout.", fields: {layout: "Layout", limit: "Limite", offset: "Começar em"}}
+      Find Records: {name: "Encontrar registros", description: "Encontra registros com uma ou mais buscas.", fields: {layout: "Layout", query: "Consulta", limit: "Limite"}}
+      Update Record: {name: "Atualizar registro", description: "Muda campos de um registro.", fields: {layout: "Layout", id: "ID", data: "Campos"}}
+      Delete Record: {name: "Excluir registro", description: "Exclui um registro.", fields: {layout: "Layout", id: "ID"}}
+      Run Script: {name: "Rodar script", description: "Roda um script com um parâmetro opcional.", fields: {layout: "Layout", script: "Script", param: "Parâmetro"}}
