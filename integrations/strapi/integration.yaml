@@ -1,0 +1,126 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/heddlehq/Bobbin/main/priv/integration.schema.json
+#
+# Strapi v5 REST API with an API token on your own server: entries of any collection type,
+# single types, media uploads, and new entries by polling.
+id: strapi
+name: Strapi
+version: 1.0.0
+homepage: https://docs.strapi.io/cms/api/rest
+description: List, read, create, update and delete entries of any collection, read and update single types, upload media and react to new entries on Strapi.
+icon: hero-document-text
+logo: |-
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><rect width="24" height="24" rx="5" fill="#FFFFFF"/><svg x="3.00" y="3.00" width="18.00" height="18.00" viewBox="0 0 24 24" fill="#4945FF"><path d="M8.32 0c-3.922 0-5.882 0-7.1 1.219C0 2.438 0 4.399 0 8.32v7.36c0 3.922 0 5.882 1.219 7.101C2.438 24 4.399 24 8.32 24h7.36c3.922 0 5.882 0 7.101-1.219C24 21.562 24 19.601 24 15.68V8.32c0-3.922 0-5.882-1.219-7.101C21.562 0 19.601 0 15.68 0H8.32zm.41 7.28h7.83a.16.16 0 0 1 .16.16v7.83h-3.87v-3.71a.41.41 0 0 0-.313-.398l-.086-.012h-3.72V7.28zm-.5.25v3.87H4.553a.08.08 0 0 1-.057-.136L8.23 7.529zm.25 4.12h3.87v3.87H8.64a.16.16 0 0 1-.16-.16v-3.71zm4.12 4.12h3.87l-3.734 3.734a.08.08 0 0 1-.136-.057V15.77z"/></svg></svg>
+category: cms
+base_url: "{{credential.url}}/api/"
+credential:
+  label: Strapi
+  fields:
+    - {name: url, label: URL, required: true, description: "Your Strapi, like https://cms.acme.com."}
+    - {name: token, label: API token, secret: true, required: true, description: Settings › API Tokens.}
+  auth:
+    type: bearer
+    token: "{{credential.token}}"
+errors:
+  message_path: error.message
+triggers:
+  - name: New Entry
+    description: Starts the flow on new entries of a collection, checking every 5 minutes.
+    fields:
+      - {name: collection, label: Collection, required: true, description: "Its plural API ID, like articles."}
+    request: {method: GET, path: "{{fields.collection}}", query: {sort: "createdAt:desc", "pagination[pageSize]": 50}}
+    output: {path: data}
+    poll: {every: 5, id: documentId}
+actions:
+  - name: List Entries
+    resource: Entry
+    description: Lists entries of a collection, with sort and related data if you want.
+    fields:
+      - {name: collection, label: Collection, required: true, description: "Its plural API ID, like articles."}
+      - {name: sort, label: Sort, description: "Like publishedAt:desc."}
+      - {name: populate, label: Related data, description: "Fields with commas, or * for all."}
+      - {name: status, label: Status, type: select, options: [{label: Published, value: published}, {label: Draft, value: draft}]}
+      - {name: locale, label: Locale}
+      - {name: page, label: Page, type: number, default: 1}
+      - {name: pageSize, label: Page size, type: number, default: 25}
+    request:
+      method: GET
+      path: "{{fields.collection}}"
+      query: {sort: "{{fields.sort}}", populate: "{{fields.populate}}", status: "{{fields.status}}", locale: "{{fields.locale}}", "pagination[page]": "{{fields.page}}", "pagination[pageSize]": "{{fields.pageSize}}"}
+  - name: Get Entry
+    resource: Entry
+    description: Reads an entry by its document ID.
+    fields:
+      - {name: collection, label: Collection, required: true}
+      - {name: id, label: Document ID, required: true}
+      - {name: populate, label: Related data, description: "Fields with commas, or * for all."}
+    request: {method: GET, path: "{{fields.collection}}/{{fields.id}}", query: {populate: "{{fields.populate}}"}}
+  - name: Create Entry
+    resource: Entry
+    description: Creates an entry in a collection.
+    fields:
+      - {name: collection, label: Collection, required: true}
+      - {name: data, label: Data, type: json, required: true, description: "The fields, like {\"title\": \"Hello\"}."}
+      - {name: status, label: Status, type: select, options: [{label: Published, value: published}, {label: Draft, value: draft}]}
+    request: {method: POST, path: "{{fields.collection}}", query: {status: "{{fields.status}}"}, body: {data: "{{fields.data}}"}}
+  - name: Update Entry
+    resource: Entry
+    description: Changes fields of an entry.
+    fields:
+      - {name: collection, label: Collection, required: true}
+      - {name: id, label: Document ID, required: true}
+      - {name: data, label: Data, type: json, required: true}
+    request: {method: PUT, path: "{{fields.collection}}/{{fields.id}}", body: {data: "{{fields.data}}"}}
+  - name: Delete Entry
+    resource: Entry
+    description: Deletes an entry.
+    fields:
+      - {name: collection, label: Collection, required: true}
+      - {name: id, label: Document ID, required: true}
+    request: {method: DELETE, path: "{{fields.collection}}/{{fields.id}}"}
+  - name: Get Single Type
+    resource: Single Type
+    description: Reads a single type, like the home page.
+    fields:
+      - {name: single, label: Single type, required: true, description: "Its API ID, like homepage."}
+      - {name: populate, label: Related data}
+    request: {method: GET, path: "{{fields.single}}", query: {populate: "{{fields.populate}}"}}
+  - name: Update Single Type
+    resource: Single Type
+    description: Changes fields of a single type.
+    fields:
+      - {name: single, label: Single type, required: true}
+      - {name: data, label: Data, type: json, required: true}
+    request: {method: PUT, path: "{{fields.single}}", body: {data: "{{fields.data}}"}}
+  - name: Upload File
+    resource: Media
+    description: Uploads a file to the media library.
+    fields:
+      - {name: files, label: File, type: file, required: true, default: "{{result}}"}
+    request: {method: POST, path: upload, body_type: multipart, body: {files: "{{fields.files}}"}}
+  - name: List Files
+    resource: Media
+    description: Lists the files of the media library.
+    request: {method: GET, path: upload/files}
+  - name: Delete File
+    resource: Media
+    description: Deletes a file from the media library.
+    fields:
+      - {name: id, label: File ID, required: true}
+    request: {method: DELETE, path: "upload/files/{{fields.id}}"}
+
+i18n:
+  pt-BR:
+    description: "Liste, leia, crie, atualize e exclua entradas de qualquer coleção, leia e atualize tipos únicos, envie mídia e reaja a novas entradas no Strapi."
+    triggers:
+      New Entry: {name: "Nova entrada", description: "Inicia o fluxo com novas entradas de uma coleção, verificando a cada 5 minutos.", fields: {collection: "Coleção"}}
+    actions:
+      List Entries: {name: "Listar entradas", description: "Lista entradas de uma coleção, com ordem e dados relacionados se quiser.", fields: {collection: "Coleção", sort: "Ordenar", populate: "Dados relacionados", status: "Status", locale: "Idioma", page: "Página", pageSize: "Itens por página"}}
+      Get Entry: {name: "Ler entrada", description: "Lê uma entrada pelo ID do documento.", fields: {collection: "Coleção", id: "ID", populate: "Dados relacionados"}}
+      Create Entry: {name: "Criar entrada", description: "Cria uma entrada numa coleção.", fields: {collection: "Coleção", data: "Dados", status: "Status"}}
+      Update Entry: {name: "Atualizar entrada", description: "Muda campos de uma entrada.", fields: {collection: "Coleção", id: "ID", data: "Dados"}}
+      Delete Entry: {name: "Excluir entrada", description: "Exclui uma entrada.", fields: {collection: "Coleção", id: "ID"}}
+      Get Single Type: {name: "Ler tipo único", description: "Lê um tipo único, como a página inicial.", fields: {single: "Tipo único", populate: "Dados relacionados"}}
+      Update Single Type: {name: "Atualizar tipo único", description: "Muda campos de um tipo único.", fields: {single: "Tipo único", data: "Dados"}}
+      Upload File: {name: "Enviar arquivo", description: "Envia um arquivo para a biblioteca de mídia.", fields: {files: "Arquivo"}}
+      List Files: {name: "Listar arquivos", description: "Lista os arquivos da biblioteca de mídia."}
+      Delete File: {name: "Excluir arquivo", description: "Exclui um arquivo da biblioteca de mídia.", fields: {id: "ID"}}

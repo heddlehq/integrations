@@ -1,0 +1,137 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/heddlehq/Bobbin/main/priv/integration.schema.json
+#
+# Sanity HTTP API with a project token: GROQ queries, documents through mutations,
+# image and file assets, and new documents by polling a query.
+id: sanity
+name: Sanity
+version: 1.0.0
+homepage: https://www.sanity.io/docs/http-api
+description: Query content with GROQ, create, replace, patch, publish and delete documents, upload images and files, and react to new documents on Sanity.
+icon: hero-document-text
+logo: |-
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><rect width="24" height="24" rx="5" fill="#FFFFFF"/><svg x="3.00" y="3.00" width="18.00" height="18.00" viewBox="0 0 24 24" fill="#F03E2F"><path d="m23.327 15.205-.893-1.555-4.321 2.632 4.799-6.11.726-.426-.179-.27.33-.421-1.515-1.261-.693.883-13.992 8.186 5.173-6.221 9.636-5.282-.915-1.769-5.248 2.876 2.584-3.106-1.481-1.305-5.816 6.994-5.777 3.168 4.423-5.847 2.771-1.442-.88-1.789-8.075 4.203L6.186 4.43 4.648 3.198 0 9.349l.072.058.868 1.768 5.153-2.683-4.696 6.207.77.617.458.885 5.425-2.974-5.974 7.185 1.481 1.304.297-.358 14.411-8.459-4.785 6.094.078.065-.007.005.992 1.726 6.364-3.877-2.451 3.954 1.642 1.077L24 15.648z"/></svg></svg>
+category: cms
+base_url: "https://{{credential.project_id}}.api.sanity.io/v2025-02-19/"
+credential:
+  label: Sanity
+  fields:
+    - {name: project_id, label: Project ID, required: true, description: sanity.io/manage › your project.}
+    - {name: dataset, label: Dataset, required: true, default: production}
+    - {name: token, label: API token, secret: true, required: true, description: Project › API › Tokens.}
+  auth:
+    type: bearer
+    token: "{{credential.token}}"
+errors:
+  message_path: error.description
+triggers:
+  - name: New Document
+    description: Starts the flow on new documents of a type, checking every 5 minutes.
+    fields:
+      - {name: type, label: Type, required: true, description: "Like post."}
+    request: {method: GET, path: "data/query/{{credential.dataset}}", query: {query: '*[_type == $type] | order(_createdAt desc) [0...50]', "$type": '"{{fields.type}}"'}}
+    output: {path: result}
+    poll: {every: 5, id: _id}
+actions:
+  - name: Query
+    resource: Document
+    description: Runs a GROQ query and returns the result.
+    fields:
+      - {name: query, label: GROQ query, type: textarea, required: true, description: "Like *[_type == \"post\"]{title, slug}."}
+      - {name: perspective, label: Perspective, type: select, options: [{label: Published, value: published}, {label: Drafts, value: drafts}, {label: Raw, value: raw}]}
+    request: {method: POST, path: "data/query/{{credential.dataset}}", body: {query: "{{fields.query}}", perspective: "{{fields.perspective}}"}}
+  - name: Get Document
+    resource: Document
+    description: Reads documents by ID.
+    fields:
+      - {name: id, label: Document IDs, required: true, description: With commas.}
+    request: {method: GET, path: "data/doc/{{credential.dataset}}/{{fields.id}}"}
+  - name: Create Document
+    resource: Document
+    description: Creates a document.
+    fields:
+      - {name: type, label: Type, required: true}
+      - {name: document, label: Fields, type: json, required: true, description: "Like {\"title\": \"Hello\"}."}
+      - {name: id, label: ID, description: "Empty for a new one. Start with drafts. for a draft."}
+    request:
+      method: POST
+      path: "data/mutate/{{credential.dataset}}"
+      query: {returnIds: "true", returnDocuments: "true"}
+      body: {mutations: [{create: {_merge: "{{fields.document}}", _type: "{{fields.type}}", _id: "{{fields.id}}"}}]}
+  - name: Create or Replace Document
+    resource: Document
+    description: Writes a whole document with an ID, replacing it if it exists.
+    fields:
+      - {name: id, label: ID, required: true}
+      - {name: type, label: Type, required: true}
+      - {name: document, label: Fields, type: json, required: true}
+    request:
+      method: POST
+      path: "data/mutate/{{credential.dataset}}"
+      query: {returnDocuments: "true"}
+      body: {mutations: [{createOrReplace: {_merge: "{{fields.document}}", _type: "{{fields.type}}", _id: "{{fields.id}}"}}]}
+  - name: Patch Document
+    resource: Document
+    description: Sets or unsets fields of a document.
+    fields:
+      - {name: id, label: ID, required: true}
+      - {name: set, label: Set, type: json, description: "Like {\"title\": \"New\"}."}
+      - {name: unset, label: Unset, description: Fields with commas.}
+      - {name: inc, label: Increment, type: json, description: "Like {\"views\": 1}."}
+    request:
+      method: POST
+      path: "data/mutate/{{credential.dataset}}"
+      query: {returnDocuments: "true"}
+      body: {mutations: [{patch: {id: "{{fields.id}}", set: "{{fields.set}}", unset: {_each: "{{fields.unset}}", _value: "{{item}}"}, inc: "{{fields.inc}}"}}]}
+  - name: Publish Draft
+    resource: Document
+    description: Publishes the draft of a document.
+    fields:
+      - {name: id, label: Published ID, required: true, description: Without drafts.}
+    request:
+      method: POST
+      path: "data/actions/{{credential.dataset}}"
+      body: {actions: [{actionType: sanity.action.document.publish, draftId: "drafts.{{fields.id}}", publishedId: "{{fields.id}}"}]}
+  - name: Delete Document
+    resource: Document
+    description: Deletes a document.
+    fields:
+      - {name: id, label: ID, required: true}
+    request:
+      method: POST
+      path: "data/mutate/{{credential.dataset}}"
+      body: {mutations: [{delete: {id: "{{fields.id}}"}}]}
+  - name: Mutate
+    resource: Document
+    description: Runs any list of mutations in one transaction.
+    fields:
+      - {name: mutations, label: Mutations, type: json, required: true}
+    request: {method: POST, path: "data/mutate/{{credential.dataset}}", query: {returnIds: "true"}, body: {mutations: "{{fields.mutations}}"}}
+  - name: Upload Image
+    resource: Asset
+    description: Uploads an image and returns its asset document.
+    fields:
+      - {name: file, label: Image, type: file, required: true, default: "{{result}}"}
+    request: {method: POST, path: "assets/images/{{credential.dataset}}", query: {filename: "{{fields.file | name}}"}, body_type: binary, body: "{{fields.file}}"}
+  - name: Upload File
+    resource: Asset
+    description: Uploads any file and returns its asset document.
+    fields:
+      - {name: file, label: File, type: file, required: true, default: "{{result}}"}
+    request: {method: POST, path: "assets/files/{{credential.dataset}}", query: {filename: "{{fields.file | name}}"}, body_type: binary, body: "{{fields.file}}"}
+
+i18n:
+  pt-BR:
+    description: "Consulte conteúdo com GROQ, crie, substitua, altere, publique e exclua documentos, envie imagens e arquivos e reaja a novos documentos no Sanity."
+    triggers:
+      New Document: {name: "Novo documento", description: "Inicia o fluxo com novos documentos de um tipo, verificando a cada 5 minutos.", fields: {type: "Tipo"}}
+    actions:
+      Query: {name: "Consultar", description: "Roda uma consulta GROQ e devolve o resultado.", fields: {query: "Consulta GROQ", perspective: "Perspectiva"}}
+      Get Document: {name: "Ler documento", description: "Lê documentos por ID.", fields: {id: "ID"}}
+      Create Document: {name: "Criar documento", description: "Cria um documento.", fields: {type: "Tipo", document: "Campos", id: "ID"}}
+      Create or Replace Document: {name: "Criar ou substituir documento", description: "Grava um documento inteiro com um ID, substituindo se existir.", fields: {id: "ID", type: "Tipo", document: "Campos"}}
+      Patch Document: {name: "Alterar documento", description: "Define ou remove campos de um documento.", fields: {id: "ID", set: "Definir", unset: "Remover", inc: "Incrementar"}}
+      Publish Draft: {name: "Publicar rascunho", description: "Publica o rascunho de um documento.", fields: {id: "ID"}}
+      Delete Document: {name: "Excluir documento", description: "Exclui um documento.", fields: {id: "ID"}}
+      Mutate: {name: "Mutações", description: "Roda qualquer lista de mutações numa transação.", fields: {mutations: "Mutações"}}
+      Upload Image: {name: "Enviar imagem", description: "Envia uma imagem e devolve o documento do asset.", fields: {file: "Arquivo"}}
+      Upload File: {name: "Enviar arquivo", description: "Envia qualquer arquivo e devolve o documento do asset.", fields: {file: "Arquivo"}}

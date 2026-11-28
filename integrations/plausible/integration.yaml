@@ -1,0 +1,97 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/heddlehq/Bobbin/main/priv/integration.schema.json
+#
+# Plausible Analytics with a Stats API key, on plausible.io or your own server: stats
+# queries, realtime visitors, aggregates, timeseries and breakdowns, and custom events.
+id: plausible
+name: Plausible Analytics
+version: 1.0.0
+homepage: https://plausible.io/docs/stats-api
+description: Query visitors, pageviews and conversions, read realtime visitors, break stats down by page or source, and record custom events on Plausible.
+icon: hero-chart-bar
+logo: |-
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><rect width="24" height="24" rx="5" fill="#FFFFFF"/><svg x="3.00" y="3.00" width="18.00" height="18.00" viewBox="0 0 24 24" fill="#5850EC"><path d="M12.1835.0017c-.6378-.0097-1.2884.022-1.7246.0996C8.601.424 7.035 1.2116 5.7384 2.4782 4.406 3.7806 3.582 5.299 3.1818 7.1929l-.1387.6445c-.0118 5.3872-.0233 10.7744-.035 16.1617.2914.0081.591-.0392.8416-.0606 2.348-.2868 4.3442-1.7083 5.4315-3.8651.2749-.5497.472-1.182.6094-1.9707.1135-.6691.1195-.8915.1016-4.3807l-.0176-3.6737.1425-.3574c.1972-.49.7425-1.0352 1.2324-1.2324l.3574-.1426 3.3457-.0058c1.8401 0 3.4545-.025 3.58-.0489.5854-.1135 1.2118-.6027 1.4628-1.1464.0717-.1494.1671-.4415.209-.6387.0657-.3286.0604-.4186-.0352-.789-.2987-1.0993-1.3503-2.6234-2.4257-3.5136C16.6247 1.1638 15.2798.4887 13.828.1482c-.3824-.0866-1.0067-.1368-1.6445-.1465zm8.5369 6.8006c-.0506.1798-.098.3662-.172.5215-.3358.7278-1.0382 1.2776-1.8221 1.4296-3.6737.0566-2.5392.0561-3.6737.0566l-3.248.0059-.2695.1074c-.3135.1262-.827.6397-.9531.9531l-.1074.2676.0175 3.576c.0149 2.8888.007 3.5821-.0605 4.125a8.9918 8.9918 0 0 0 1.5683.1386c4.9662.0001 8.992-4.0258 8.992-8.992a8.9918 8.9918 0 0 0-.2715-2.1893Z"/></svg></svg>
+category: analytics
+base_url: "{{credential.url}}/api/"
+credential:
+  label: Plausible
+  fields:
+    - {name: url, label: URL, required: true, default: "https://plausible.io", description: Or your own server.}
+    - {name: api_key, label: API key, secret: true, required: true, description: Account settings › API keys › Stats API.}
+  auth:
+    type: bearer
+    token: "{{credential.api_key}}"
+errors:
+  message_path: error
+actions:
+  - name: Query Stats
+    resource: Stats
+    description: Runs a stats query, with metrics, dimensions and filters.
+    fields:
+      - {name: site_id, label: Site, required: true, description: "Its domain, like acme.com."}
+      - {name: metrics, label: Metrics, type: multiselect, required: true, default: [visitors], options: [{label: Visitors, value: visitors}, {label: Visits, value: visits}, {label: Pageviews, value: pageviews}, {label: Views per visit, value: views_per_visit}, {label: Bounce rate, value: bounce_rate}, {label: Visit duration, value: visit_duration}, {label: Events, value: events}, {label: Conversion rate, value: conversion_rate}]}
+      - {name: date_range, label: Period, type: select, required: true, default: 7d, options: [{label: Today, value: day}, {label: Last 7 days, value: 7d}, {label: Last 30 days, value: 30d}, {label: This month, value: month}, {label: Last 6 months, value: 6mo}, {label: Last 12 months, value: 12mo}, {label: This year, value: year}, {label: All time, value: all}]}
+      - {name: dimensions, label: Group by, description: "With commas, like visit:source or time:day."}
+      - {name: filters, label: Filters, type: json, description: "Like [[\"is\", \"visit:country_name\", [\"Brazil\"]]]."}
+    request:
+      method: POST
+      path: v2/query
+      body: {site_id: "{{fields.site_id}}", metrics: "{{fields.metrics}}", date_range: "{{fields.date_range}}", dimensions: {_each: "{{fields.dimensions}}", _value: "{{item}}"}, filters: "{{fields.filters}}"}
+  - name: Realtime Visitors
+    resource: Stats
+    description: Reads how many people are on the site now.
+    fields:
+      - {name: site_id, label: Site, required: true}
+    request: {method: GET, path: v1/stats/realtime/visitors, query: {site_id: "{{fields.site_id}}"}}
+  - name: Aggregate
+    resource: Stats
+    description: Reads totals for a period, compared with the one before if you want.
+    fields:
+      - {name: site_id, label: Site, required: true}
+      - {name: period, label: Period, type: select, default: 30d, options: [{label: Today, value: day}, {label: Last 7 days, value: 7d}, {label: Last 30 days, value: 30d}, {label: This month, value: month}, {label: Last 6 months, value: 6mo}, {label: Last 12 months, value: 12mo}]}
+      - {name: metrics, label: Metrics, default: "visitors,pageviews,bounce_rate,visit_duration", description: With commas.}
+      - {name: compare, label: Compare with previous, type: boolean}
+    request: {method: GET, path: v1/stats/aggregate, query: {site_id: "{{fields.site_id}}", period: "{{fields.period}}", metrics: "{{fields.metrics}}", compare: {_if: "{{fields.compare}}", _value: previous_period}}}
+  - name: Timeseries
+    resource: Stats
+    description: Reads stats over time, day by day or month by month.
+    fields:
+      - {name: site_id, label: Site, required: true}
+      - {name: period, label: Period, type: select, default: 30d, options: [{label: Today, value: day}, {label: Last 7 days, value: 7d}, {label: Last 30 days, value: 30d}, {label: This month, value: month}, {label: Last 6 months, value: 6mo}, {label: Last 12 months, value: 12mo}]}
+      - {name: metrics, label: Metrics, default: visitors, description: With commas.}
+      - {name: interval, label: Interval, type: select, options: [{label: Day, value: date}, {label: Month, value: month}]}
+    request: {method: GET, path: v1/stats/timeseries, query: {site_id: "{{fields.site_id}}", period: "{{fields.period}}", metrics: "{{fields.metrics}}", interval: "{{fields.interval}}"}}
+  - name: Breakdown
+    resource: Stats
+    description: Breaks stats down by page, source, country, device and more.
+    fields:
+      - {name: site_id, label: Site, required: true}
+      - {name: property, label: By, type: select, required: true, default: "event:page", options: [{label: Page, value: "event:page"}, {label: Source, value: "visit:source"}, {label: Referrer, value: "visit:referrer"}, {label: UTM campaign, value: "visit:utm_campaign"}, {label: Country, value: "visit:country"}, {label: Device, value: "visit:device"}, {label: Browser, value: "visit:browser"}, {label: Entry page, value: "visit:entry_page"}, {label: Goal, value: "event:goal"}]}
+      - {name: period, label: Period, type: select, default: 30d, options: [{label: Today, value: day}, {label: Last 7 days, value: 7d}, {label: Last 30 days, value: 30d}, {label: This month, value: month}, {label: Last 12 months, value: 12mo}]}
+      - {name: metrics, label: Metrics, default: visitors, description: With commas.}
+      - {name: limit, label: Limit, type: number, default: 10}
+    request: {method: GET, path: v1/stats/breakdown, query: {site_id: "{{fields.site_id}}", property: "{{fields.property}}", period: "{{fields.period}}", metrics: "{{fields.metrics}}", limit: "{{fields.limit}}"}}
+  - name: Send Event
+    resource: Event
+    description: Records a pageview or custom event, like a signup from your backend.
+    fields:
+      - {name: domain, label: Site, required: true}
+      - {name: name, label: Event, required: true, default: pageview}
+      - {name: url, label: Page URL, required: true}
+      - {name: props, label: Properties, type: json}
+      - {name: revenue, label: Revenue, type: json, description: "Like {\"currency\": \"BRL\", \"amount\": 99.9}."}
+    request:
+      method: POST
+      path: event
+      headers: {User-Agent: Heddle}
+      body: {domain: "{{fields.domain}}", name: "{{fields.name}}", url: "{{fields.url}}", props: "{{fields.props}}", revenue: "{{fields.revenue}}"}
+
+i18n:
+  pt-BR:
+    description: "Consulte visitantes, pageviews e conversões, veja visitantes em tempo real, detalhe estatísticas por página ou origem e registre eventos no Plausible."
+    actions:
+      Query Stats: {name: "Consultar estatísticas", description: "Roda uma consulta com métricas, dimensões e filtros.", fields: {site_id: "Site", metrics: "Métricas", date_range: "Período", dimensions: "Agrupar por", filters: "Filtros"}}
+      Realtime Visitors: {name: "Visitantes agora", description: "Lê quantas pessoas estão no site agora.", fields: {site_id: "Site"}}
+      Aggregate: {name: "Totais", description: "Lê os totais de um período, comparando com o anterior se quiser.", fields: {site_id: "Site", period: "Período", metrics: "Métricas", compare: "Comparar com o anterior"}}
+      Timeseries: {name: "Série temporal", description: "Lê estatísticas ao longo do tempo, por dia ou mês.", fields: {site_id: "Site", period: "Período", metrics: "Métricas", interval: "Intervalo"}}
+      Breakdown: {name: "Detalhar", description: "Detalha estatísticas por página, origem, país, dispositivo e mais.", fields: {site_id: "Site", property: "Por", period: "Período", metrics: "Métricas", limit: "Limite"}}
+      Send Event: {name: "Enviar evento", description: "Registra um pageview ou evento, como um cadastro vindo do backend.", fields: {domain: "Site", name: "Evento", url: "URL da página", props: "Propriedades", revenue: "Receita"}}
