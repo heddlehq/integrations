@@ -1,0 +1,172 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/heddlehq/Bobbin/main/priv/integration.schema.json
+#
+# Bluesky (AT Protocol) XRPC API. The session comes from createSession with the handle
+# and an app password; its access JWT is a bearer token. Records go to your own repo,
+# named by your handle. Posts, likes and reposts point at a record by its URI and CID.
+id: bluesky
+name: Bluesky
+version: 1.0.0
+homepage: https://docs.bsky.app
+description: Post, reply, like, repost and delete posts, follow accounts, search posts and read profiles, feeds and notifications on Bluesky.
+icon: hero-cloud
+logo: |-
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><rect width="24" height="24" rx="5" fill="#FFFFFF"/><svg x="3.00" y="3.00" width="18.00" height="18.00" viewBox="0 0 24 24"><path d="M5.202 2.857C7.954 4.922 10.913 9.11 12 11.358c1.087-2.247 4.046-6.436 6.798-8.501C20.783 1.366 24 .213 24 3.883c0 .732-.42 6.156-.667 7.037-.856 3.061-3.978 3.842-6.755 3.37 4.854.826 6.089 3.562 3.422 6.299-5.065 5.196-7.28-1.304-7.847-2.97-.104-.305-.152-.448-.153-.327 0-.121-.05.022-.153.327-.568 1.666-2.782 8.166-7.847 2.97-2.667-2.737-1.432-5.473 3.422-6.3-2.777.473-5.899-.308-6.755-3.369C.42 10.04 0 4.615 0 3.883c0-3.67 3.217-2.517 5.202-1.026"/></svg></svg>
+category: social
+base_url: "https://{{credential.host}}/xrpc/"
+credential:
+  label: Bluesky
+  fields:
+    - {name: handle, label: Handle, required: true, description: "Like you.bsky.social."}
+    - {name: password, label: App password, secret: true, required: true, description: "Settings › Privacy and security › App passwords."}
+    - {name: host, label: Server, required: true, default: bsky.social}
+  auth:
+    type: login
+    request:
+      method: POST
+      path: com.atproto.server.createSession
+      body: {identifier: "{{credential.handle}}", password: "{{credential.password}}"}
+    token_path: accessJwt
+    expires_in: 3600
+    apply: {type: bearer, token: "{{auth.token}}"}
+errors:
+  message_path: message
+triggers:
+  - name: New Notification
+    description: Starts the flow on new notifications, like mentions, replies, follows, likes or reposts, checking every 5 minutes.
+    request: {method: GET, path: app.bsky.notification.listNotifications, query: {limit: 50}}
+    output: {path: notifications}
+    poll: {every: 5, id: uri}
+  - name: New Post by Account
+    description: Starts the flow on new posts by an account, checking every 5 minutes.
+    fields:
+      - {name: actor, label: Account, required: true, description: Handle or DID.}
+    request: {method: GET, path: app.bsky.feed.getAuthorFeed, query: {actor: "{{fields.actor}}", limit: 30}}
+    output: {path: feed}
+    poll: {every: 5, id: post.uri}
+actions:
+  - name: Create Post
+    resource: Post
+    description: Posts a text, up to 300 characters.
+    fields:
+      - {name: text, label: Text, type: textarea, required: true, default: "{{result}}"}
+      - {name: lang, label: Language, description: "Like pt."}
+    request:
+      method: POST
+      path: com.atproto.repo.createRecord
+      body: {repo: "{{credential.handle}}", collection: app.bsky.feed.post, record: {"$type": app.bsky.feed.post, text: "{{fields.text}}", createdAt: "{{time.now}}", langs: {_each: "{{fields.lang}}", _value: "{{item}}"}}}
+  - name: Reply to Post
+    resource: Post
+    description: Replies to a post. Root is the first post of the thread; the same as the parent when replying to it.
+    fields:
+      - {name: text, label: Text, type: textarea, required: true}
+      - {name: parent_uri, label: Parent URI, required: true}
+      - {name: parent_cid, label: Parent CID, required: true}
+      - {name: root_uri, label: Root URI, required: true}
+      - {name: root_cid, label: Root CID, required: true}
+    request:
+      method: POST
+      path: com.atproto.repo.createRecord
+      body: {repo: "{{credential.handle}}", collection: app.bsky.feed.post, record: {"$type": app.bsky.feed.post, text: "{{fields.text}}", createdAt: "{{time.now}}", reply: {root: {uri: "{{fields.root_uri}}", cid: "{{fields.root_cid}}"}, parent: {uri: "{{fields.parent_uri}}", cid: "{{fields.parent_cid}}"}}}}
+  - name: Delete Post
+    resource: Post
+    description: Deletes one of your posts by its record key, the last part of its URI.
+    fields:
+      - {name: rkey, label: Record key, required: true}
+    request: {method: POST, path: com.atproto.repo.deleteRecord, body: {repo: "{{credential.handle}}", collection: app.bsky.feed.post, rkey: "{{fields.rkey}}"}}
+  - name: Like Post
+    resource: Post
+    description: Likes a post.
+    fields:
+      - {name: uri, label: Post URI, required: true}
+      - {name: cid, label: Post CID, required: true}
+    request: {method: POST, path: com.atproto.repo.createRecord, body: {repo: "{{credential.handle}}", collection: app.bsky.feed.like, record: {"$type": app.bsky.feed.like, subject: {uri: "{{fields.uri}}", cid: "{{fields.cid}}"}, createdAt: "{{time.now}}"}}}
+  - name: Repost
+    resource: Post
+    description: Reposts a post.
+    fields:
+      - {name: uri, label: Post URI, required: true}
+      - {name: cid, label: Post CID, required: true}
+    request: {method: POST, path: com.atproto.repo.createRecord, body: {repo: "{{credential.handle}}", collection: app.bsky.feed.repost, record: {"$type": app.bsky.feed.repost, subject: {uri: "{{fields.uri}}", cid: "{{fields.cid}}"}, createdAt: "{{time.now}}"}}}
+  - name: Get Post Thread
+    resource: Post
+    description: Reads a post with its replies and parents.
+    fields:
+      - {name: uri, label: Post URI, required: true}
+      - {name: depth, label: Reply depth, type: number, default: 6}
+    request: {method: GET, path: app.bsky.feed.getPostThread, query: {uri: "{{fields.uri}}", depth: "{{fields.depth}}"}}
+    output: {path: thread}
+  - name: Search Posts
+    resource: Post
+    description: Searches posts.
+    fields:
+      - {name: q, label: Query, required: true}
+      - {name: sort, label: Sort, type: select, default: latest, options: [{label: Latest, value: latest}, {label: Top, value: top}]}
+      - {name: author, label: Author}
+      - {name: lang, label: Language}
+      - {name: limit, label: Limit, type: number, default: 25}
+    request: {method: GET, path: app.bsky.feed.searchPosts, query: {q: "{{fields.q}}", sort: "{{fields.sort}}", author: "{{fields.author}}", lang: "{{fields.lang}}", limit: "{{fields.limit}}"}}
+    output: {path: posts}
+  - name: Get Timeline
+    resource: Feed
+    description: Reads your home timeline.
+    fields:
+      - {name: limit, label: Limit, type: number, default: 30}
+    request: {method: GET, path: app.bsky.feed.getTimeline, query: {limit: "{{fields.limit}}"}}
+    output: {path: feed}
+  - name: Get Author Feed
+    resource: Feed
+    description: Reads the posts of an account.
+    fields:
+      - {name: actor, label: Account, required: true, description: Handle or DID.}
+      - {name: filter, label: Show, type: select, default: posts_with_replies, options: [{label: Posts and replies, value: posts_with_replies}, {label: Posts only, value: posts_no_replies}, {label: With media, value: posts_with_media}]}
+      - {name: limit, label: Limit, type: number, default: 30}
+    request: {method: GET, path: app.bsky.feed.getAuthorFeed, query: {actor: "{{fields.actor}}", filter: "{{fields.filter}}", limit: "{{fields.limit}}"}}
+    output: {path: feed}
+  - name: Get Profile
+    resource: Account
+    description: Reads the profile of an account, with counts of followers and posts.
+    fields:
+      - {name: actor, label: Account, required: true, description: Handle or DID.}
+    request: {method: GET, path: app.bsky.actor.getProfile, query: {actor: "{{fields.actor}}"}}
+  - name: Follow Account
+    resource: Account
+    description: Follows an account by its DID.
+    fields:
+      - {name: did, label: DID, required: true, description: "Like did:plc:…, from Get Profile."}
+    request: {method: POST, path: com.atproto.repo.createRecord, body: {repo: "{{credential.handle}}", collection: app.bsky.graph.follow, record: {"$type": app.bsky.graph.follow, subject: "{{fields.did}}", createdAt: "{{time.now}}"}}}
+  - name: Get Followers
+    resource: Account
+    description: Lists the followers of an account.
+    fields:
+      - {name: actor, label: Account, required: true}
+      - {name: limit, label: Limit, type: number, default: 50}
+    request: {method: GET, path: app.bsky.graph.getFollowers, query: {actor: "{{fields.actor}}", limit: "{{fields.limit}}"}}
+    output: {path: followers}
+  - name: List Notifications
+    resource: Notification
+    description: Lists your latest notifications.
+    fields:
+      - {name: limit, label: Limit, type: number, default: 50}
+    request: {method: GET, path: app.bsky.notification.listNotifications, query: {limit: "{{fields.limit}}"}}
+    output: {path: notifications}
+
+i18n:
+  pt-BR:
+    description: "Publique, responda, curta, reposte e exclua posts, siga contas, pesquise posts e leia perfis, feeds e notificações no Bluesky."
+    triggers:
+      New Notification: {name: "Nova notificação", description: "Inicia o fluxo com novas notificações, como menções, respostas, seguidores, curtidas ou reposts, verificando a cada 5 minutos."}
+      New Post by Account: {name: "Novo post de uma conta", description: "Inicia o fluxo com novos posts de uma conta, verificando a cada 5 minutos.", fields: {actor: "Conta"}}
+    actions:
+      Create Post: {name: "Criar post", description: "Publica um texto de até 300 caracteres.", fields: {text: "Texto", lang: "Idioma"}}
+      Reply to Post: {name: "Responder post", description: "Responde a um post. A raiz é o primeiro post da conversa; é igual ao pai quando você responde a ele.", fields: {text: "Texto", parent_uri: "URI do pai", parent_cid: "CID do pai", root_uri: "URI da raiz", root_cid: "CID da raiz"}}
+      Delete Post: {name: "Excluir post", description: "Exclui um post seu pela chave do registro, a última parte da URI.", fields: {rkey: "Chave do registro"}}
+      Like Post: {name: "Curtir post", description: "Curte um post.", fields: {uri: "URI do post", cid: "CID do post"}}
+      Repost: {name: "Repostar", description: "Reposta um post.", fields: {uri: "URI do post", cid: "CID do post"}}
+      Get Post Thread: {name: "Ler conversa", description: "Lê um post com as respostas e os posts acima.", fields: {uri: "URI do post", depth: "Profundidade das respostas"}}
+      Search Posts: {name: "Pesquisar posts", description: "Pesquisa posts.", fields: {q: "Consulta", sort: "Ordem", author: "Autor", lang: "Idioma", limit: "Limite"}}
+      Get Timeline: {name: "Ler timeline", description: "Lê sua timeline inicial.", fields: {limit: "Limite"}}
+      Get Author Feed: {name: "Ler posts da conta", description: "Lê os posts de uma conta.", fields: {actor: "Conta", filter: "Mostrar", limit: "Limite"}}
+      Get Profile: {name: "Ler perfil", description: "Lê o perfil de uma conta, com número de seguidores e posts.", fields: {actor: "Conta"}}
+      Follow Account: {name: "Seguir conta", description: "Segue uma conta pelo DID.", fields: {did: "DID"}}
+      Get Followers: {name: "Ler seguidores", description: "Lista os seguidores de uma conta.", fields: {actor: "Conta", limit: "Limite"}}
+      List Notifications: {name: "Listar notificações", description: "Lista suas últimas notificações.", fields: {limit: "Limite"}}

@@ -503,7 +503,7 @@ integrations:
   - {id: gotify, name: Gotify, category: messaging, phase: 3, origin: n8n, auth: header, n8n: Gotify, host: true, kind: manifest, status: planned}
   - {id: infobip, name: Infobip, category: messaging, phase: 3, origin: extra, auth: header, host: true, kind: manifest, status: planned}
   - {id: kafka, name: Kafka, category: messaging, phase: 3, origin: n8n, auth: basic, n8n: Kafka, kind: package, lib: {name: brod, version: 4.7.0, released: 2026-09-25}, status: planned}
-  - {id: line, name: LINE Messaging, category: messaging, phase: 3, origin: n8n, auth: bearer, n8n: Line, kind: manifest, status: planned}
+  - {id: line, name: LINE Messaging, category: messaging, phase: 3, origin: n8n, auth: bearer, n8n: Line, kind: manifest, status: draft}
   - {id: mocean, name: Mocean, category: messaging, phase: 3, origin: n8n, auth: query, n8n: Mocean, kind: manifest, status: planned}
   - {id: msg91, name: MSG91, category: messaging, phase: 3, origin: n8n, auth: header, n8n: Msg91, kind: manifest, status: planned}
   - {id: onesignal, name: OneSignal, category: messaging, phase: 3, origin: extra, auth: header, kind: manifest, status: planned}
@@ -584,10 +584,10 @@ integrations:
   - {id: thehive, name: TheHive, category: security, phase: 3, origin: n8n, auth: bearer, n8n: TheHiveProject, host: true, kind: manifest, status: planned}
   - {id: urlscan, name: urlscan.io, category: security, phase: 3, origin: n8n, auth: header, n8n: UrlScanIo, kind: manifest, status: planned}
   - {id: venafi, name: Venafi, category: security, phase: 3, origin: n8n, auth: header, n8n: Venafi, host: true, kind: manifest, status: planned}
-  - {id: bluesky, name: Bluesky, category: social, phase: 3, origin: extra, auth: login, kind: manifest, status: planned}
+  - {id: bluesky, name: Bluesky, category: social, phase: 3, origin: extra, auth: login, kind: manifest, status: draft}
   - {id: buffer, name: Buffer, category: social, phase: 3, origin: extra, auth: oauth2, kind: manifest, status: planned}
   - {id: disqus, name: Disqus, category: social, phase: 3, origin: n8n, auth: query, n8n: Disqus, kind: manifest, status: planned}
-  - {id: mastodon, name: Mastodon, category: social, phase: 3, origin: extra, auth: oauth2, host: true, kind: package, lib: {name: hunter, version: 0.8.0, released: 2026-07-21}, status: planned}
+  - {id: mastodon, name: Mastodon, category: social, phase: 3, origin: extra, auth: bearer, host: true, kind: manifest, status: draft}
   - {id: medium, name: Medium, category: social, phase: 3, origin: n8n, auth: bearer, n8n: Medium, kind: manifest, status: planned}
   - {id: pinterest, name: Pinterest, category: social, phase: 3, origin: extra, auth: oauth2, kind: manifest, status: planned}
   - {id: reddit, name: Reddit, category: social, phase: 3, origin: n8n, auth: oauth2, n8n: Reddit, kind: manifest, status: planned}
