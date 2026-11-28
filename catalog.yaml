@@ -217,7 +217,7 @@ integrations:
   - {id: wolfram_alpha, name: Wolfram Alpha, category: ai, phase: 3, origin: n8n, auth: query, n8n: "@n8n/nodes-langchain/tools", kind: manifest, status: planned}
   - {id: zep, name: Zep, category: ai, phase: 3, origin: n8n, auth: header, n8n: "@n8n/nodes-langchain/memory", kind: package, lib: {name: zep, version: 1.0.0, released: 2026-07-27}, status: planned}
   - {id: amplitude, name: Amplitude, category: analytics, phase: 3, origin: extra, auth: basic, kind: manifest, status: draft}
-  - {id: hotjar, name: Hotjar, category: analytics, phase: 3, origin: extra, auth: oauth2_cc, kind: manifest, status: planned}
+  - {id: hotjar, name: Hotjar, category: analytics, phase: 3, origin: extra, auth: oauth2_cc, kind: manifest, status: draft}
   - {id: looker_studio, name: Looker Studio, category: analytics, phase: 3, origin: extra, auth: oauth2, kind: manifest, status: planned}
   - {id: matomo, name: Matomo, category: analytics, phase: 3, origin: extra, auth: query, host: true, kind: manifest, status: draft}
   - {id: metabase, name: Metabase, category: analytics, phase: 3, origin: n8n, auth: header, n8n: Metabase, host: true, kind: manifest, status: draft}
@@ -407,11 +407,11 @@ integrations:
   - {id: luma, name: Luma, category: events, phase: 3, origin: extra, auth: header, kind: manifest, status: planned}
   - {id: azure_storage, name: Azure Blob Storage, category: files, phase: 3, origin: n8n, auth: header, n8n: Microsoft/Storage, host: true, kind: package, lib: {name: ex_microsoft_azure_storage, version: 2.0.1, released: 2026-08-13}, status: planned}
   - {id: google_cloud_storage, name: Google Cloud Storage, category: files, phase: 3, origin: n8n, auth: oauth2, n8n: Google/CloudStorage, kind: package, lib: {name: google_api_storage, version: 0.46.1, released: 2025-04-15}, status: planned}
-  - {id: nextcloud, name: Nextcloud, category: files, phase: 3, origin: n8n, auth: basic, n8n: NextCloud, host: true, kind: manifest, status: planned}
+  - {id: nextcloud, name: Nextcloud, category: files, phase: 3, origin: n8n, auth: basic, n8n: NextCloud, host: true, kind: manifest, status: draft}
   - {id: alpha_vantage, name: Alpha Vantage, category: finance, phase: 3, origin: extra, auth: query, kind: manifest, status: planned}
   - {id: binance, name: Binance, category: finance, phase: 3, origin: extra, auth: hmac, kind: manifest, status: draft}
   - {id: brex, name: Brex, category: finance, phase: 3, origin: extra, auth: bearer, kind: manifest, status: draft}
-  - {id: coinbase, name: Coinbase, category: finance, phase: 3, origin: extra, auth: jwt, kind: manifest, status: planned}
+  - {id: coinbase, name: Coinbase, category: finance, phase: 3, origin: extra, auth: jwt, kind: manifest, status: draft}
   - {id: coingecko, name: CoinGecko, category: finance, phase: 3, origin: n8n, auth: header, n8n: CoinGecko, kind: manifest, status: planned}
   - {id: coinmarketcap, name: CoinMarketCap, category: finance, phase: 3, origin: extra, auth: header, kind: manifest, status: draft}
   - {id: marketstack, name: marketstack, category: finance, phase: 3, origin: n8n, auth: query, n8n: Marketstack, kind: manifest, status: planned}
