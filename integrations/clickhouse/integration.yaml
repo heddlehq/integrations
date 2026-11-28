@@ -1,0 +1,67 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/heddlehq/Bobbin/main/priv/integration.schema.json
+#
+# ClickHouse HTTP interface with basic auth: run SQL and insert JSON rows
+# on ClickHouse Cloud or self-hosted.
+id: clickhouse
+name: ClickHouse
+version: 1.0.0
+homepage: https://clickhouse.com/docs/interfaces/http
+description: Run SQL queries and get rows as JSON, insert rows, and list databases and tables on ClickHouse.
+icon: hero-circle-stack
+logo: |-
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><rect width="24" height="24" rx="5" fill="#161616"/><svg x="3.00" y="3.00" width="18.00" height="18.00" viewBox="0 0 24 24" fill="#FFCC01"><title>ClickHouse</title><path d="M21.333 10H24v4h-2.667ZM16 1.335h2.667v21.33H16Zm-5.333 0h2.666v21.33h-2.666ZM0 22.665V1.335h2.667v21.33zm5.333-21.33H8v21.33H5.333Z"/></svg></svg>
+category: database
+base_url: "{{credential.url}}/"
+credential:
+  label: ClickHouse
+  fields:
+    - {name: url, label: URL, required: true, description: "Like https://abc.clickhouse.cloud:8443."}
+    - {name: username, label: Username, required: true, default: default}
+    - {name: password, label: Password, secret: true}
+    - {name: database, label: Database, default: default}
+  auth:
+    type: basic
+    username: "{{credential.username}}"
+    password: "{{credential.password}}"
+  test: {method: GET, path: "", query: {query: SELECT 1}}
+actions:
+  - name: Run Query
+    resource: Query
+    description: Runs a SELECT and returns the rows as JSON.
+    fields:
+      - {name: sql, label: SQL, type: textarea, required: true, description: "Without a FORMAT clause."}
+    request: {method: POST, path: "", query: {database: "{{credential.database}}", default_format: JSON}, body_type: binary, headers: {Content-Type: text/plain}, body: "{{fields.sql}}"}
+    output: {path: data}
+  - name: Execute
+    resource: Query
+    description: Runs a statement that returns no rows, like CREATE, ALTER or DELETE.
+    fields:
+      - {name: sql, label: SQL, type: textarea, required: true}
+    request: {method: POST, path: "", query: {database: "{{credential.database}}"}, body_type: binary, headers: {Content-Type: text/plain}, body: "{{fields.sql}}"}
+  - name: Insert Row
+    resource: Row
+    description: Inserts one row from a JSON object.
+    fields:
+      - {name: table, label: Table, required: true}
+      - {name: row, label: Row, type: json, required: true}
+    request: {method: POST, path: "", query: {database: "{{credential.database}}", query: "INSERT INTO {{fields.table}} FORMAT JSONEachRow"}, body: "{{fields.row}}"}
+  - name: List Databases
+    resource: Database
+    description: Lists the databases.
+    request: {method: GET, path: "", query: {query: SELECT name FROM system.databases FORMAT JSON}}
+    output: {path: data}
+  - name: List Tables
+    resource: Table
+    description: Lists the tables in the database.
+    request: {method: GET, path: "", query: {query: "SELECT name, engine, total_rows FROM system.tables WHERE database = currentDatabase() FORMAT JSON", database: "{{credential.database}}"}}
+    output: {path: data}
+
+i18n:
+  pt-BR:
+    description: "Rode consultas SQL e receba as linhas em JSON, insira linhas e liste bancos e tabelas no ClickHouse."
+    actions:
+      Run Query: {name: "Rodar consulta", description: "Roda um SELECT e devolve as linhas em JSON.", fields: {sql: "SQL"}}
+      Execute: {name: "Executar", description: "Roda um comando que não devolve linhas, como CREATE, ALTER ou DELETE.", fields: {sql: "SQL"}}
+      Insert Row: {name: "Inserir linha", description: "Insere uma linha a partir de um objeto JSON.", fields: {table: "Tabela", row: "Linha"}}
+      List Databases: {name: "Listar bancos", description: "Lista os bancos."}
+      List Tables: {name: "Listar tabelas", description: "Lista as tabelas do banco."}

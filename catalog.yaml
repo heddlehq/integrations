@@ -236,7 +236,7 @@ integrations:
   - {id: ghost, name: Ghost, category: cms, phase: 3, origin: n8n, auth: jwt, n8n: Ghost, host: true, kind: manifest, status: draft}
   - {id: hubspot_cms, name: HubSpot CMS, category: cms, phase: 3, origin: extra, auth: oauth2, kind: manifest, status: planned}
   - {id: hygraph, name: Hygraph, category: cms, phase: 3, origin: extra, auth: bearer, host: true, kind: manifest, status: planned}
-  - {id: prismic, name: Prismic, category: cms, phase: 3, origin: extra, auth: bearer, kind: manifest, status: planned}
+  - {id: prismic, name: Prismic, category: cms, phase: 3, origin: extra, auth: bearer, kind: manifest, status: draft}
   - {id: sanity, name: Sanity, category: cms, phase: 3, origin: extra, auth: bearer, kind: manifest, status: draft}
   - {id: storyblok, name: Storyblok, category: cms, phase: 3, origin: n8n, auth: header, n8n: Storyblok, kind: manifest, status: draft}
   - {id: strapi, name: Strapi, category: cms, phase: 3, origin: n8n, auth: bearer, n8n: Strapi, host: true, kind: manifest, status: draft}
@@ -300,11 +300,11 @@ integrations:
   - {id: zerobounce, name: ZeroBounce, category: data, phase: 3, origin: extra, auth: query, kind: manifest, status: planned}
   - {id: adalo, name: Adalo, category: database, phase: 3, origin: n8n, auth: bearer, n8n: Adalo, kind: manifest, status: planned}
   - {id: algolia, name: Algolia, category: database, phase: 3, origin: extra, auth: header, kind: manifest, status: draft}
-  - {id: appwrite, name: Appwrite, category: database, phase: 3, origin: extra, auth: header, host: true, kind: package, lib: {name: appwrite, version: 1.0.0, released: 2026-05-22}, status: planned}
+  - {id: appwrite, name: Appwrite, category: database, phase: 3, origin: extra, auth: header, host: true, kind: manifest, status: draft}
   - {id: azure_cosmos_db, name: Azure Cosmos DB, category: database, phase: 3, origin: n8n, auth: header, n8n: Microsoft/AzureCosmosDb, host: true, kind: manifest, status: planned}
   - {id: bubble, name: Bubble, category: database, phase: 3, origin: n8n, auth: bearer, n8n: Bubble, host: true, kind: manifest, status: planned}
   - {id: cassandra, name: Apache Cassandra, category: database, phase: 3, origin: extra, auth: basic, kind: package, lib: {name: xandra, version: 0.20.0, released: 2026-08-11}, status: official}
-  - {id: clickhouse, name: ClickHouse, category: database, phase: 3, origin: extra, auth: basic, host: true, kind: package, lib: {name: ch, version: 0.9.3, released: 2026-10-15}, status: planned}
+  - {id: clickhouse, name: ClickHouse, category: database, phase: 3, origin: extra, auth: basic, host: true, kind: manifest, status: draft}
   - {id: cockroachdb, name: CockroachDB, category: database, phase: 3, origin: extra, auth: basic, via: sql, status: planned}
   - {id: couchdb, name: CouchDB, category: database, phase: 3, origin: extra, auth: basic, host: true, kind: manifest, status: planned}
   - {id: cratedb, name: CrateDB, category: database, phase: 3, origin: n8n, auth: basic, n8n: CrateDb, via: sql, status: planned}
@@ -512,7 +512,7 @@ integrations:
   - {id: pushcut, name: Pushcut, category: messaging, phase: 3, origin: n8n, auth: header, n8n: Pushcut, kind: manifest, status: planned}
   - {id: pusher, name: Pusher Channels, category: messaging, phase: 3, origin: extra, auth: hmac, kind: manifest, status: planned}
   - {id: pushover, name: Pushover, category: messaging, phase: 3, origin: n8n, auth: body, n8n: Pushover, kind: manifest, status: planned}
-  - {id: rabbitmq, name: RabbitMQ, category: messaging, phase: 3, origin: n8n, auth: basic, n8n: RabbitMQ, kind: package, lib: {name: amqp, version: 4.3.0, released: 2026-10-06}, status: planned}
+  - {id: rabbitmq, name: RabbitMQ, category: messaging, phase: 3, origin: n8n, auth: basic, n8n: RabbitMQ, kind: manifest, status: draft}
   - {id: seven, name: seven (sms77), category: messaging, phase: 3, origin: n8n, auth: header, n8n: Sms77, kind: manifest, status: planned}
   - {id: sinch, name: Sinch, category: messaging, phase: 3, origin: extra, auth: bearer, kind: manifest, status: planned}
   - {id: telnyx, name: Telnyx, category: messaging, phase: 3, origin: extra, auth: bearer, kind: manifest, status: planned}

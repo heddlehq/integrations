@@ -1,0 +1,131 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/heddlehq/Bobbin/main/priv/integration.schema.json
+#
+# Appwrite REST API with a server API key: database documents, users and
+# storage files on Appwrite Cloud or self-hosted.
+id: appwrite
+name: Appwrite
+version: 1.0.0
+homepage: https://appwrite.io/docs/references/cloud/server-rest/databases
+description: Create, read, list, update and delete database documents, manage users, list and delete storage files, and run functions on Appwrite.
+icon: hero-server-stack
+logo: |-
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><rect width="24" height="24" rx="5" fill="#FFFFFF"/><svg x="3.00" y="3.00" width="18.00" height="18.00" viewBox="0 0 24 24" fill="#FD366E"><title>Appwrite</title><path d="M24 17.291v5.29H10.557A10.58 10.58 0 0 1 0 12.715v-1.43c.048-.735.174-1.463.374-2.171C1.63 4.673 5.713 1.419 10.557 1.419c4.844 0 8.927 3.254 10.183 7.695h-5.749a5.283 5.283 0 0 0-4.434-2.404 5.282 5.282 0 0 0-4.434 2.404A5.23 5.23 0 0 0 5.267 12a5.27 5.27 0 0 0 1.66 3.848 5.27 5.27 0 0 0 3.63 1.443H24Zm0-6.734v5.291h-9.813A5.276 5.276 0 0 0 15.848 12c0-.5-.07-.984-.199-1.443H24Z"/></svg></svg>
+category: database
+base_url: "{{credential.url}}/"
+headers:
+  X-Appwrite-Project: "{{credential.project_id}}"
+credential:
+  label: Appwrite
+  fields:
+    - {name: url, label: Endpoint, required: true, default: "https://cloud.appwrite.io/v1", description: "Like https://cloud.appwrite.io/v1 or your own server."}
+    - {name: project_id, label: Project ID, required: true}
+    - {name: api_key, label: API key, secret: true, required: true}
+  auth:
+    type: header
+    name: X-Appwrite-Key
+    value: "{{credential.api_key}}"
+  test: {method: GET, path: databases}
+errors:
+  message_path: message
+actions:
+  - name: Create Document
+    resource: Document
+    description: Adds a document to a collection.
+    fields:
+      - {name: database_id, label: Database ID, required: true}
+      - {name: collection_id, label: Collection ID, required: true}
+      - {name: document_id, label: Document ID, required: true, default: unique(), description: unique() makes a new ID.}
+      - {name: data, label: Data, type: json, required: true}
+    request: {method: POST, path: "databases/{{fields.database_id}}/collections/{{fields.collection_id}}/documents", body: {documentId: "{{fields.document_id}}", data: "{{fields.data}}"}}
+  - name: Get Document
+    resource: Document
+    description: Reads a document.
+    fields:
+      - {name: database_id, label: Database ID, required: true}
+      - {name: collection_id, label: Collection ID, required: true}
+      - {name: document_id, label: Document ID, required: true}
+    request: {method: GET, path: "databases/{{fields.database_id}}/collections/{{fields.collection_id}}/documents/{{fields.document_id}}"}
+  - name: List Documents
+    resource: Document
+    description: Lists documents, with optional queries.
+    fields:
+      - {name: database_id, label: Database ID, required: true}
+      - {name: collection_id, label: Collection ID, required: true}
+      - {name: queries, label: Queries, type: json, description: "A list of query strings, like [\"{\\\"method\\\":\\\"limit\\\",\\\"values\\\":[25]}\"]."}
+    request: {method: GET, path: "databases/{{fields.database_id}}/collections/{{fields.collection_id}}/documents", query: {"queries[]": "{{fields.queries}}"}}
+    output: {path: documents}
+  - name: Update Document
+    resource: Document
+    description: Changes some attributes of a document.
+    fields:
+      - {name: database_id, label: Database ID, required: true}
+      - {name: collection_id, label: Collection ID, required: true}
+      - {name: document_id, label: Document ID, required: true}
+      - {name: data, label: Data, type: json, required: true}
+    request: {method: PATCH, path: "databases/{{fields.database_id}}/collections/{{fields.collection_id}}/documents/{{fields.document_id}}", body: {data: "{{fields.data}}"}}
+  - name: Delete Document
+    resource: Document
+    description: Deletes a document.
+    fields:
+      - {name: database_id, label: Database ID, required: true}
+      - {name: collection_id, label: Collection ID, required: true}
+      - {name: document_id, label: Document ID, required: true}
+    request: {method: DELETE, path: "databases/{{fields.database_id}}/collections/{{fields.collection_id}}/documents/{{fields.document_id}}"}
+  - name: Create User
+    resource: User
+    description: Creates a user with email and password.
+    fields:
+      - {name: email, label: Email, required: true}
+      - {name: password, label: Password, secret: true}
+      - {name: name, label: Name}
+    request: {method: POST, path: users, body: {userId: unique(), email: "{{fields.email}}", password: "{{fields.password}}", name: "{{fields.name}}"}}
+  - name: List Users
+    resource: User
+    description: Lists users, with an optional search.
+    fields:
+      - {name: search, label: Search}
+    request: {method: GET, path: users, query: {search: "{{fields.search}}"}}
+    output: {path: users}
+  - name: Delete User
+    resource: User
+    description: Deletes a user.
+    fields:
+      - {name: user_id, label: User ID, required: true}
+    request: {method: DELETE, path: "users/{{fields.user_id}}"}
+  - name: List Files
+    resource: File
+    description: Lists the files in a storage bucket.
+    fields:
+      - {name: bucket_id, label: Bucket ID, required: true}
+    request: {method: GET, path: "storage/buckets/{{fields.bucket_id}}/files"}
+    output: {path: files}
+  - name: Delete File
+    resource: File
+    description: Deletes a file from a bucket.
+    fields:
+      - {name: bucket_id, label: Bucket ID, required: true}
+      - {name: file_id, label: File ID, required: true}
+    request: {method: DELETE, path: "storage/buckets/{{fields.bucket_id}}/files/{{fields.file_id}}"}
+  - name: Run Function
+    resource: Function
+    description: Runs a function with a body and waits for the result.
+    fields:
+      - {name: function_id, label: Function ID, required: true}
+      - {name: body, label: Body, type: textarea}
+    request: {method: POST, path: "functions/{{fields.function_id}}/executions", body: {body: "{{fields.body}}", async: false}}
+
+i18n:
+  pt-BR:
+    description: "Crie, leia, liste, atualize e exclua documentos do banco, gerencie usuários, liste e exclua arquivos e rode funções no Appwrite."
+    actions:
+      Create Document: {name: "Criar documento", description: "Adiciona um documento a uma coleção.", fields: {database_id: "ID do banco", collection_id: "ID da coleção", document_id: "ID do documento", data: "Dados"}}
+      Get Document: {name: "Ler documento", description: "Lê um documento.", fields: {database_id: "ID do banco", collection_id: "ID da coleção", document_id: "ID do documento"}}
+      List Documents: {name: "Listar documentos", description: "Lista documentos, com consultas opcionais.", fields: {database_id: "ID do banco", collection_id: "ID da coleção", queries: "Consultas"}}
+      Update Document: {name: "Atualizar documento", description: "Muda alguns atributos de um documento.", fields: {database_id: "ID do banco", collection_id: "ID da coleção", document_id: "ID do documento", data: "Dados"}}
+      Delete Document: {name: "Excluir documento", description: "Exclui um documento.", fields: {database_id: "ID do banco", collection_id: "ID da coleção", document_id: "ID do documento"}}
+      Create User: {name: "Criar usuário", description: "Cria um usuário com email e senha.", fields: {email: "Email", password: "Senha", name: "Nome"}}
+      List Users: {name: "Listar usuários", description: "Lista usuários, com busca opcional.", fields: {search: "Busca"}}
+      Delete User: {name: "Excluir usuário", description: "Exclui um usuário.", fields: {user_id: "ID do usuário"}}
+      List Files: {name: "Listar arquivos", description: "Lista os arquivos de um bucket.", fields: {bucket_id: "ID do bucket"}}
+      Delete File: {name: "Excluir arquivo", description: "Exclui um arquivo de um bucket.", fields: {bucket_id: "ID do bucket", file_id: "ID do arquivo"}}
+      Run Function: {name: "Rodar função", description: "Roda uma função com um corpo e espera o resultado.", fields: {function_id: "ID da função", body: "Corpo"}}
