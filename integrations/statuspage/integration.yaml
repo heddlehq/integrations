@@ -1,0 +1,137 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/heddlehq/Bobbin/main/priv/integration.schema.json
+#
+# Atlassian Statuspage REST API with "Authorization: OAuth <key>". Pages, incidents and
+# components go by ID.
+id: statuspage
+name: Statuspage
+version: 1.0.0
+homepage: https://developer.statuspage.io
+description: Open, update and resolve incidents, schedule maintenance, change component status and manage subscribers on Statuspage.
+icon: hero-signal
+logo: |-
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><rect width="24" height="24" rx="5" fill="#FFFFFF"/><svg x="3.00" y="3.00" width="18.00" height="18.00" viewBox="0 0 24 24"><path d="M12.008 9.597a5.623 5.623 0 1 1 0 11.245 5.623 5.623 0 0 1 0-11.245zM.154 8.717l3.02 3.574a.639.639 0 0 0 .913.068c4.885-4.379 10.97-4.379 15.84 0a.642.642 0 0 0 .916-.068l3.006-3.574a.646.646 0 0 0-.075-.906c-7.1-6.204-16.462-6.204-23.555 0a.65.65 0 0 0-.065.906z"/></svg></svg>
+category: monitoring
+base_url: https://api.statuspage.io/v1/
+credential:
+  label: Statuspage
+  fields:
+    - {name: api_key, label: API key, secret: true, required: true, description: Your avatar › API info.}
+  auth:
+    type: header
+    name: Authorization
+    value: "OAuth {{credential.api_key}}"
+errors:
+  message_path: error
+actions:
+  - name: Create Incident
+    resource: Incident
+    description: Opens an incident, marking components affected, and notifies subscribers.
+    fields:
+      - {name: page_id, label: Page, type: select, required: true, options_from: {request: {method: GET, path: pages}, label: name, value: id}}
+      - {name: name, label: Title, required: true}
+      - {name: body, label: Message, type: textarea, required: true}
+      - {name: status, label: Status, type: select, required: true, default: investigating, options: [{label: Investigating, value: investigating}, {label: Identified, value: identified}, {label: Monitoring, value: monitoring}, {label: Resolved, value: resolved}]}
+      - {name: impact, label: Impact, type: select, options: [{label: None, value: none}, {label: Minor, value: minor}, {label: Major, value: major}, {label: Critical, value: critical}]}
+      - {name: component_ids, label: Component IDs, description: With commas.}
+      - {name: deliver_notifications, label: Notify subscribers, type: boolean, default: true}
+    request: {method: POST, path: "pages/{{fields.page_id}}/incidents", body: {incident: {name: "{{fields.name}}", body: "{{fields.body}}", status: "{{fields.status}}", impact_override: "{{fields.impact}}", component_ids: {_each: "{{fields.component_ids}}", _value: "{{item}}"}, deliver_notifications: "{{fields.deliver_notifications}}"}}}
+  - name: Update Incident
+    resource: Incident
+    description: Posts an update to an incident, changing its status.
+    fields:
+      - {name: page_id, label: Page, type: select, required: true, options_from: {request: {method: GET, path: pages}, label: name, value: id}}
+      - {name: id, label: Incident ID, required: true}
+      - {name: body, label: Message, type: textarea, required: true}
+      - {name: status, label: Status, type: select, required: true, default: monitoring, options: [{label: Investigating, value: investigating}, {label: Identified, value: identified}, {label: Monitoring, value: monitoring}, {label: Resolved, value: resolved}]}
+      - {name: deliver_notifications, label: Notify subscribers, type: boolean, default: true}
+    request: {method: PATCH, path: "pages/{{fields.page_id}}/incidents/{{fields.id}}", body: {incident: {body: "{{fields.body}}", status: "{{fields.status}}", deliver_notifications: "{{fields.deliver_notifications}}"}}}
+  - name: Get Incident
+    resource: Incident
+    description: Reads an incident, with its updates.
+    fields:
+      - {name: page_id, label: Page, type: select, required: true, options_from: {request: {method: GET, path: pages}, label: name, value: id}}
+      - {name: id, label: Incident ID, required: true}
+    request: {method: GET, path: "pages/{{fields.page_id}}/incidents/{{fields.id}}"}
+  - name: List Incidents
+    resource: Incident
+    description: Lists incidents, unresolved ones or matching a search.
+    fields:
+      - {name: page_id, label: Page, type: select, required: true, options_from: {request: {method: GET, path: pages}, label: name, value: id}}
+      - {name: which, label: Which, type: select, default: incidents, options: [{label: All, value: incidents}, {label: Unresolved, value: incidents/unresolved}, {label: Upcoming maintenance, value: incidents/upcoming}, {label: Active maintenance, value: incidents/active_maintenance}]}
+      - {name: q, label: Search}
+    request: {method: GET, path: "pages/{{fields.page_id}}/{{fields.which | keep}}", query: {q: "{{fields.q}}"}}
+  - name: Delete Incident
+    resource: Incident
+    description: Deletes an incident.
+    fields:
+      - {name: page_id, label: Page, type: select, required: true, options_from: {request: {method: GET, path: pages}, label: name, value: id}}
+      - {name: id, label: Incident ID, required: true}
+    request: {method: DELETE, path: "pages/{{fields.page_id}}/incidents/{{fields.id}}"}
+  - name: Schedule Maintenance
+    resource: Incident
+    description: Schedules a maintenance window, with notifications.
+    fields:
+      - {name: page_id, label: Page, type: select, required: true, options_from: {request: {method: GET, path: pages}, label: name, value: id}}
+      - {name: name, label: Title, required: true}
+      - {name: body, label: Message, type: textarea, required: true}
+      - {name: scheduled_for, label: Starts, type: datetime, required: true}
+      - {name: scheduled_until, label: Ends, type: datetime, required: true}
+      - {name: component_ids, label: Component IDs, description: With commas.}
+    request: {method: POST, path: "pages/{{fields.page_id}}/incidents", body: {incident: {name: "{{fields.name}}", body: "{{fields.body}}", status: scheduled, scheduled_for: "{{fields.scheduled_for}}", scheduled_until: "{{fields.scheduled_until}}", scheduled_auto_in_progress: true, scheduled_auto_completed: true, component_ids: {_each: "{{fields.component_ids}}", _value: "{{item}}"}}}}
+  - name: List Components
+    resource: Component
+    description: Lists the components of a page, with their status.
+    fields:
+      - {name: page_id, label: Page, type: select, required: true, options_from: {request: {method: GET, path: pages}, label: name, value: id}}
+    request: {method: GET, path: "pages/{{fields.page_id}}/components"}
+  - name: Update Component Status
+    resource: Component
+    description: Changes the status of a component.
+    fields:
+      - {name: page_id, label: Page, type: select, required: true, options_from: {request: {method: GET, path: pages}, label: name, value: id}}
+      - {name: id, label: Component ID, required: true}
+      - {name: status, label: Status, type: select, required: true, default: operational, options: [{label: Operational, value: operational}, {label: Degraded performance, value: degraded_performance}, {label: Partial outage, value: partial_outage}, {label: Major outage, value: major_outage}, {label: Under maintenance, value: under_maintenance}]}
+    request: {method: PATCH, path: "pages/{{fields.page_id}}/components/{{fields.id}}", body: {component: {status: "{{fields.status}}"}}}
+  - name: Add Subscriber
+    resource: Subscriber
+    description: Subscribes an email to a page's notifications.
+    fields:
+      - {name: page_id, label: Page, type: select, required: true, options_from: {request: {method: GET, path: pages}, label: name, value: id}}
+      - {name: email, label: Email, required: true}
+      - {name: skip_confirmation, label: Skip confirmation, type: boolean}
+    request: {method: POST, path: "pages/{{fields.page_id}}/subscribers", body: {subscriber: {email: "{{fields.email}}", skip_confirmation_notification: "{{fields.skip_confirmation}}"}}}
+  - name: List Subscribers
+    resource: Subscriber
+    description: Lists the subscribers of a page.
+    fields:
+      - {name: page_id, label: Page, type: select, required: true, options_from: {request: {method: GET, path: pages}, label: name, value: id}}
+      - {name: q, label: Search}
+    request: {method: GET, path: "pages/{{fields.page_id}}/subscribers", query: {q: "{{fields.q}}"}}
+  - name: Remove Subscriber
+    resource: Subscriber
+    description: Unsubscribes a subscriber.
+    fields:
+      - {name: page_id, label: Page, type: select, required: true, options_from: {request: {method: GET, path: pages}, label: name, value: id}}
+      - {name: id, label: Subscriber ID, required: true}
+    request: {method: DELETE, path: "pages/{{fields.page_id}}/subscribers/{{fields.id}}"}
+  - name: List Pages
+    resource: Page
+    description: Lists your pages.
+    request: {method: GET, path: pages}
+
+i18n:
+  pt-BR:
+    description: "Abra, atualize e resolva incidentes, agende manutenções, mude o status de componentes e gerencie assinantes no Statuspage."
+    actions:
+      Create Incident: {name: "Criar incidente", description: "Abre um incidente, marcando componentes afetados, e avisa os assinantes.", fields: {page_id: "Página", name: "Título", body: "Mensagem", status: "Status", impact: "Impacto", component_ids: "IDs dos componentes", deliver_notifications: "Avisar assinantes"}}
+      Update Incident: {name: "Atualizar incidente", description: "Publica uma atualização num incidente, mudando o status.", fields: {page_id: "Página", id: "ID", body: "Mensagem", status: "Status", deliver_notifications: "Avisar assinantes"}}
+      Get Incident: {name: "Ler incidente", description: "Lê um incidente, com as atualizações.", fields: {page_id: "Página", id: "ID"}}
+      List Incidents: {name: "Listar incidentes", description: "Lista incidentes, os não resolvidos ou por busca.", fields: {page_id: "Página", which: "Quais", q: "Busca"}}
+      Delete Incident: {name: "Excluir incidente", description: "Exclui um incidente.", fields: {page_id: "Página", id: "ID"}}
+      Schedule Maintenance: {name: "Agendar manutenção", description: "Agenda uma janela de manutenção, com avisos.", fields: {page_id: "Página", name: "Título", body: "Mensagem", scheduled_for: "Início", scheduled_until: "Fim", component_ids: "IDs dos componentes"}}
+      List Components: {name: "Listar componentes", description: "Lista os componentes de uma página, com o status.", fields: {page_id: "Página"}}
+      Update Component Status: {name: "Mudar status do componente", description: "Muda o status de um componente.", fields: {page_id: "Página", id: "ID", status: "Status"}}
+      Add Subscriber: {name: "Adicionar assinante", description: "Inscreve um email nos avisos de uma página.", fields: {page_id: "Página", email: "Email", skip_confirmation: "Pular confirmação"}}
+      List Subscribers: {name: "Listar assinantes", description: "Lista os assinantes de uma página.", fields: {page_id: "Página", q: "Busca"}}
+      Remove Subscriber: {name: "Remover assinante", description: "Cancela a inscrição de um assinante.", fields: {page_id: "Página", id: "ID"}}
+      List Pages: {name: "Listar páginas", description: "Lista suas páginas."}

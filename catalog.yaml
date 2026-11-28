@@ -527,7 +527,7 @@ integrations:
   - {id: sentry, name: Sentry, category: monitoring, phase: 3, origin: n8n, auth: bearer, n8n: SentryIo, kind: manifest, status: draft}
   - {id: signl4, name: SIGNL4, category: monitoring, phase: 3, origin: n8n, auth: path, n8n: Signl4, kind: manifest, status: planned}
   - {id: splunk, name: Splunk, category: monitoring, phase: 3, origin: n8n, auth: bearer, n8n: Splunk, host: true, kind: manifest, status: planned}
-  - {id: statuspage, name: Statuspage, category: monitoring, phase: 3, origin: extra, auth: header, kind: manifest, status: planned}
+  - {id: statuspage, name: Statuspage, category: monitoring, phase: 3, origin: extra, auth: header, kind: manifest, status: draft}
   - {id: uptimerobot, name: UptimeRobot, category: monitoring, phase: 3, origin: n8n, auth: body, n8n: UptimeRobot, kind: manifest, status: planned}
   - {id: adyen, name: Adyen, category: payments, phase: 3, origin: extra, auth: header, kind: manifest, status: planned}
   - {id: braintree, name: Braintree, category: payments, phase: 3, origin: extra, auth: basic, kind: package, lib: {name: braintree, version: 0.17.0, released: 2026-07-08}, status: planned}
@@ -593,7 +593,7 @@ integrations:
   - {id: reddit, name: Reddit, category: social, phase: 3, origin: n8n, auth: oauth2, n8n: Reddit, kind: manifest, status: planned}
   - {id: threads, name: Threads, category: social, phase: 3, origin: extra, auth: oauth2, kind: manifest, status: planned}
   - {id: tiktok, name: TikTok, category: social, phase: 3, origin: extra, auth: oauth2, kind: manifest, status: planned}
-  - {id: chatwoot, name: Chatwoot, category: support, phase: 3, origin: extra, auth: header, host: true, kind: manifest, status: planned}
+  - {id: chatwoot, name: Chatwoot, category: support, phase: 3, origin: extra, auth: header, host: true, kind: manifest, status: draft}
   - {id: crisp, name: Crisp, category: support, phase: 3, origin: extra, auth: basic, kind: manifest, status: planned}
   - {id: drift, name: Drift, category: support, phase: 3, origin: n8n, auth: bearer, n8n: Drift, kind: manifest, status: planned}
   - {id: freshchat, name: Freshchat, category: support, phase: 3, origin: extra, auth: bearer, host: true, kind: manifest, status: planned}
@@ -601,7 +601,7 @@ integrations:
   - {id: front, name: Front, category: support, phase: 3, origin: extra, auth: bearer, kind: manifest, status: planned}
   - {id: gorgias, name: Gorgias, category: support, phase: 3, origin: extra, auth: basic, host: true, kind: manifest, status: planned}
   - {id: halopsa, name: HaloPSA, category: support, phase: 3, origin: n8n, auth: oauth2_cc, n8n: HaloPSA, host: true, kind: manifest, status: planned}
-  - {id: help_scout, name: Help Scout, category: support, phase: 3, origin: n8n, auth: oauth2, n8n: HelpScout, kind: manifest, status: planned}
+  - {id: help_scout, name: Help Scout, category: support, phase: 3, origin: n8n, auth: oauth2, n8n: HelpScout, kind: manifest, status: draft}
   - {id: jira_service_management, name: Jira Service Management, category: support, phase: 3, origin: extra, auth: basic, host: true, kind: manifest, status: planned}
   - {id: livechat, name: LiveChat, category: support, phase: 3, origin: extra, auth: bearer, kind: manifest, status: planned}
   - {id: servicenow, name: ServiceNow, category: support, phase: 3, origin: n8n, auth: oauth2, n8n: ServiceNow, host: true, kind: manifest, status: planned}

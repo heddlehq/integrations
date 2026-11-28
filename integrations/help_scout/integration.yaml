@@ -1,0 +1,156 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/heddlehq/Bobbin/main/priv/integration.schema.json
+#
+# Help Scout Inbox API v2. The token comes by client credentials from an app made in
+# My Apps. Lists come under _embedded.
+id: help_scout
+name: Help Scout
+version: 1.0.0
+homepage: https://developer.helpscout.com/mailbox-api/
+description: Create conversations, reply, add notes, change status, assignee and tags, manage customers, and react to new conversations on Help Scout.
+icon: hero-lifebuoy
+logo: |-
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><rect width="24" height="24" rx="5" fill="#FFFFFF"/><svg x="3.00" y="3.00" width="18.00" height="18.00" viewBox="0 0 24 24"><path d="m3.497 14.044 7.022-7.021a4.946 4.946 0 0 0 1.474-3.526A4.99 4.99 0 0 0 10.563 0L3.54 7.024a4.945 4.945 0 0 0-1.473 3.525c0 1.373.55 2.6 1.43 3.496zm17.007-4.103-7.023 7.022a4.946 4.946 0 0 0-1.473 3.525c0 1.36.55 2.601 1.43 3.497l7.022-7.022a4.943 4.943 0 0 0 1.474-3.526c0-1.373-.55-2.6-1.43-3.496zm-.044-2.904a4.944 4.944 0 0 0 1.474-3.525c0-1.36-.55-2.6-1.43-3.497L3.54 16.965A4.986 4.986 0 0 0 3.497 24Z"/></svg></svg>
+category: support
+base_url: https://api.helpscout.net/v2/
+credential:
+  label: Help Scout
+  fields:
+    - {name: client_id, label: App ID, required: true, description: Your profile › My Apps › Create App.}
+    - {name: client_secret, label: App secret, secret: true, required: true}
+  auth:
+    type: client_credentials
+    token_url: https://api.helpscout.net/v2/oauth2/token
+    client_id: "{{credential.client_id}}"
+    client_secret: "{{credential.client_secret}}"
+    token_auth: body
+errors:
+  message_path: message
+triggers:
+  - name: New Conversation
+    description: Starts the flow on new conversations in a mailbox, checking every 5 minutes.
+    fields:
+      - {name: mailbox, label: Mailbox, type: select, required: true, options_from: {request: {method: GET, path: mailboxes}, path: _embedded.mailboxes, label: name, value: id}}
+    request: {method: GET, path: conversations, query: {mailbox: "{{fields.mailbox}}", status: all, sortField: createdAt, sortOrder: desc}}
+    output: {path: _embedded.conversations}
+    poll: {every: 5, id: id}
+actions:
+  - name: Create Conversation
+    resource: Conversation
+    description: Starts an email conversation with a customer, as a message from them or from you.
+    fields:
+      - {name: mailbox_id, label: Mailbox, type: select, required: true, options_from: {request: {method: GET, path: mailboxes}, path: _embedded.mailboxes, label: name, value: id}}
+      - {name: subject, label: Subject, required: true}
+      - {name: email, label: Customer email, required: true}
+      - {name: text, label: Text, type: textarea, required: true}
+      - {name: type, label: Thread, type: select, default: customer, options: [{label: From the customer, value: customer}, {label: Reply from you, value: reply}]}
+      - {name: status, label: Status, type: select, default: active, options: [{label: Active, value: active}, {label: Pending, value: pending}, {label: Closed, value: closed}]}
+      - {name: tags, label: Tags, description: With commas.}
+    request: {method: POST, path: conversations, body: {mailboxId: "{{fields.mailbox_id}}", subject: "{{fields.subject}}", type: email, status: "{{fields.status}}", customer: {email: "{{fields.email}}"}, threads: [{type: "{{fields.type}}", customer: {email: "{{fields.email}}"}, text: "{{fields.text}}"}], tags: {_each: "{{fields.tags}}", _value: "{{item}}"}}}
+  - name: Get Conversation
+    resource: Conversation
+    description: Reads a conversation, with its threads.
+    fields:
+      - {name: id, label: Conversation ID, required: true}
+    request: {method: GET, path: "conversations/{{fields.id}}", query: {embed: threads}}
+  - name: List Conversations
+    resource: Conversation
+    description: Lists conversations by mailbox, status, tag or a search.
+    fields:
+      - {name: mailbox, label: Mailbox ID}
+      - {name: status, label: Status, type: select, default: active, options: [{label: Active, value: active}, {label: Pending, value: pending}, {label: Closed, value: closed}, {label: Spam, value: spam}, {label: All, value: all}]}
+      - {name: tag, label: Tag}
+      - {name: query, label: Search, description: "Like (subject:\"refund\")."}
+    request: {method: GET, path: conversations, query: {mailbox: "{{fields.mailbox}}", status: "{{fields.status}}", tag: "{{fields.tag}}", query: "{{fields.query}}"}}
+    output: {path: _embedded.conversations}
+  - name: Reply
+    resource: Conversation
+    description: Replies to the customer in a conversation.
+    fields:
+      - {name: id, label: Conversation ID, required: true}
+      - {name: customer_id, label: Customer ID, required: true}
+      - {name: text, label: Text, type: textarea, required: true, default: "{{result}}"}
+      - {name: status, label: Then set status, type: select, options: [{label: Active, value: active}, {label: Pending, value: pending}, {label: Closed, value: closed}]}
+      - {name: draft, label: As draft, type: boolean}
+    request: {method: POST, path: "conversations/{{fields.id}}/reply", body: {customer: {id: "{{fields.customer_id}}"}, text: "{{fields.text}}", status: "{{fields.status}}", draft: "{{fields.draft}}"}}
+  - name: Add Note
+    resource: Conversation
+    description: Adds a private note to a conversation.
+    fields:
+      - {name: id, label: Conversation ID, required: true}
+      - {name: text, label: Note, type: textarea, required: true}
+    request: {method: POST, path: "conversations/{{fields.id}}/notes", body: {text: "{{fields.text}}"}}
+  - name: Update Conversation
+    resource: Conversation
+    description: Changes the status, subject, assignee or mailbox of a conversation.
+    fields:
+      - {name: id, label: Conversation ID, required: true}
+      - {name: field, label: Change, type: select, required: true, default: /status, options: [{label: Status, value: /status}, {label: Subject, value: /subject}, {label: Assignee, value: /assignTo}, {label: Mailbox, value: /mailboxId}]}
+      - {name: value, label: New value, required: true, description: "Status: active, pending or closed. Assignee: a user ID."}
+    request: {method: PATCH, path: "conversations/{{fields.id}}", body: {op: replace, path: "{{fields.field}}", value: "{{fields.value}}"}}
+  - name: Set Tags
+    resource: Conversation
+    description: Replaces the tags of a conversation.
+    fields:
+      - {name: id, label: Conversation ID, required: true}
+      - {name: tags, label: Tags, required: true, description: With commas.}
+    request: {method: PUT, path: "conversations/{{fields.id}}/tags", body: {tags: {_each: "{{fields.tags}}", _value: "{{item}}"}}}
+  - name: Delete Conversation
+    resource: Conversation
+    description: Deletes a conversation.
+    fields:
+      - {name: id, label: Conversation ID, required: true}
+    request: {method: DELETE, path: "conversations/{{fields.id}}"}
+  - name: Create Customer
+    resource: Customer
+    description: Adds a customer.
+    fields:
+      - {name: first_name, label: First name, required: true}
+      - {name: last_name, label: Last name}
+      - {name: email, label: Email}
+      - {name: phone, label: Phone}
+      - {name: organization, label: Organization}
+    request: {method: POST, path: customers, body: {firstName: "{{fields.first_name}}", lastName: "{{fields.last_name}}", organization: "{{fields.organization}}", emails: {_each: "{{fields.email}}", _value: {type: work, value: "{{item}}"}}, phones: {_each: "{{fields.phone}}", _value: {type: work, value: "{{item}}"}}}}
+  - name: Get Customer
+    resource: Customer
+    description: Reads a customer.
+    fields:
+      - {name: id, label: Customer ID, required: true}
+    request: {method: GET, path: "customers/{{fields.id}}"}
+  - name: List Customers
+    resource: Customer
+    description: Lists customers, by email or name.
+    fields:
+      - {name: email, label: Email}
+      - {name: first_name, label: First name}
+    request: {method: GET, path: customers, query: {email: "{{fields.email}}", firstName: "{{fields.first_name}}"}}
+    output: {path: _embedded.customers}
+  - name: List Mailboxes
+    resource: Mailbox
+    description: Lists the mailboxes.
+    request: {method: GET, path: mailboxes}
+    output: {path: _embedded.mailboxes}
+  - name: List Users
+    resource: User
+    description: Lists the users of the account.
+    request: {method: GET, path: users}
+    output: {path: _embedded.users}
+
+i18n:
+  pt-BR:
+    description: "Crie conversas, responda, adicione notas, mude status, responsável e tags, gerencie clientes e reaja a novas conversas no Help Scout."
+    triggers:
+      New Conversation: {name: "Nova conversa", description: "Inicia o fluxo quando chega uma conversa numa caixa.", fields: {mailbox: "Caixa"}}
+    actions:
+      Create Conversation: {name: "Criar conversa", description: "Inicia uma conversa por email com um cliente, como mensagem dele ou sua.", fields: {mailbox_id: "Caixa", subject: "Assunto", email: "Email", text: "Texto", type: "Mensagem", status: "Status", tags: "Tags"}}
+      Get Conversation: {name: "Ler conversa", description: "Lê uma conversa, com as mensagens.", fields: {id: "ID"}}
+      List Conversations: {name: "Listar conversas", description: "Lista conversas por caixa, status, tag ou busca.", fields: {mailbox: "Caixa", status: "Status", tag: "Tag", query: "Busca"}}
+      Reply: {name: "Responder", description: "Responde ao cliente numa conversa.", fields: {id: "ID", customer_id: "ID do cliente", text: "Texto", status: "Status", draft: "Como rascunho"}}
+      Add Note: {name: "Adicionar nota", description: "Adiciona uma nota privada a uma conversa.", fields: {id: "ID", text: "Texto"}}
+      Update Conversation: {name: "Atualizar conversa", description: "Muda o status, assunto, responsável ou caixa de uma conversa.", fields: {id: "ID", field: "Alterar", value: "Novo valor"}}
+      Set Tags: {name: "Definir tags", description: "Substitui as tags de uma conversa.", fields: {id: "ID", tags: "Tags"}}
+      Delete Conversation: {name: "Excluir conversa", description: "Exclui uma conversa.", fields: {id: "ID"}}
+      Create Customer: {name: "Criar cliente", description: "Adiciona um cliente.", fields: {first_name: "Nome", last_name: "Sobrenome", email: "Email", phone: "Telefone", organization: "Organização"}}
+      Get Customer: {name: "Ler cliente", description: "Lê um cliente.", fields: {id: "ID"}}
+      List Customers: {name: "Listar clientes", description: "Lista clientes, por email ou nome.", fields: {email: "Email", first_name: "Nome"}}
+      List Mailboxes: {name: "Listar caixas", description: "Lista as caixas de email."}
+      List Users: {name: "Listar usuários", description: "Lista os usuários da conta."}
