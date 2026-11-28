@@ -1,0 +1,72 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/heddlehq/Bobbin/main/priv/integration.schema.json
+#
+# Mistral Document AI (OCR) with an API key: turns PDFs and images into
+# markdown, with optional structured annotations.
+id: mistral_ocr
+name: Mistral Document AI
+version: 1.0.0
+homepage: https://docs.mistral.ai/capabilities/document_ai/basic_ocr
+description: Read PDFs and images by URL into markdown page by page, and pull structured fields from documents with Mistral OCR.
+icon: hero-document-magnifying-glass
+logo: |-
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><rect width="24" height="24" rx="5" fill="#FFFFFF"/><svg x="3.00" y="3.00" width="18.00" height="18.00" viewBox="0 0 24 24"><title>Mistral</title><path d="M3.428 3.4h3.429v3.428H3.428V3.4zm13.714 0h3.43v3.428h-3.43V3.4z" fill="gold"></path><path d="M3.428 6.828h6.857v3.429H3.429V6.828zm10.286 0h6.857v3.429h-6.857V6.828z" fill="#FFAF00"></path><path d="M3.428 10.258h17.144v3.428H3.428v-3.428z" fill="#FF8205"></path><path d="M3.428 13.686h3.429v3.428H3.428v-3.428zm6.858 0h3.429v3.428h-3.429v-3.428zm6.856 0h3.43v3.428h-3.43v-3.428z" fill="#FA500F"></path><path d="M0 17.114h10.286v3.429H0v-3.429zm13.714 0H24v3.429H13.714v-3.429z" fill="#E10500"></path></svg></svg>
+category: ai
+base_url: https://api.mistral.ai/v1/
+credential:
+  label: Mistral
+  fields:
+    - {name: api_key, label: API key, secret: true, required: true}
+  auth:
+    type: bearer
+    token: "{{credential.api_key}}"
+  test: {method: GET, path: models}
+errors:
+  message_path: message
+actions:
+  - name: OCR Document
+    resource: Document
+    description: Reads a PDF or document by URL into markdown, page by page.
+    fields:
+      - {name: url, label: Document URL, required: true}
+      - {name: pages, label: Pages, type: json, description: "A list of page numbers from 0; empty for all."}
+      - {name: include_image_base64, label: Include images, type: boolean, default: false}
+    request: {method: POST, path: ocr, body: {model: mistral-ocr-latest, document: {type: document_url, document_url: "{{fields.url}}"}, pages: "{{fields.pages}}", include_image_base64: "{{fields.include_image_base64}}"}}
+    output: {path: pages}
+  - name: OCR Image
+    resource: Document
+    description: Reads an image by URL into markdown.
+    fields:
+      - {name: url, label: Image URL, required: true}
+    request: {method: POST, path: ocr, body: {model: mistral-ocr-latest, document: {type: image_url, image_url: "{{fields.url}}"}}}
+    output: {path: pages}
+  - name: Extract Fields
+    resource: Document
+    description: Reads a document and fills a JSON schema with what it finds.
+    fields:
+      - {name: url, label: Document URL, required: true}
+      - {name: schema, label: JSON schema, type: json, required: true, description: "Like {type: object, properties: {total: {type: number}}}."}
+    request: {method: POST, path: ocr, body: {model: mistral-ocr-latest, document: {type: document_url, document_url: "{{fields.url}}"}, document_annotation_format: {type: json_schema, json_schema: {name: document, schema: "{{fields.schema}}"}}}}
+    output: {path: document_annotation}
+  - name: Upload File
+    resource: File
+    description: Uploads a file for OCR and returns its ID.
+    fields:
+      - {name: file, label: File, type: file, required: true}
+    request: {method: POST, path: files, body_type: multipart, body: {file: "{{fields.file}}", purpose: ocr}}
+  - name: Get File URL
+    resource: File
+    description: Returns a signed URL for an uploaded file, to pass to OCR Document.
+    fields:
+      - {name: id, label: File ID, required: true}
+    request: {method: GET, path: "files/{{fields.id}}/url", query: {expiry: 24}}
+    output: {path: url}
+
+i18n:
+  pt-BR:
+    description: "Leia PDFs e imagens por URL em markdown, página por página, e extraia campos estruturados de documentos com o Mistral OCR."
+    actions:
+      OCR Document: {name: "OCR de documento", description: "Lê um PDF ou documento por URL em markdown, página por página.", fields: {url: "URL do documento", pages: "Páginas", include_image_base64: "Incluir imagens"}}
+      OCR Image: {name: "OCR de imagem", description: "Lê uma imagem por URL em markdown.", fields: {url: "URL da imagem"}}
+      Extract Fields: {name: "Extrair campos", description: "Lê um documento e preenche um JSON schema com o que encontra.", fields: {url: "URL do documento", schema: "JSON schema"}}
+      Upload File: {name: "Enviar arquivo", description: "Envia um arquivo para OCR e devolve o ID.", fields: {file: "Arquivo"}}
+      Get File URL: {name: "URL do arquivo", description: "Devolve uma URL assinada de um arquivo enviado, para usar no OCR de documento.", fields: {id: "ID do arquivo"}}
