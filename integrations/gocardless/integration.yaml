@@ -1,0 +1,118 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/heddlehq/Bobbin/main/priv/integration.schema.json
+#
+# GoCardless API with an access token: customers, mandates, payments,
+# subscriptions, refunds and events.
+id: gocardless
+name: GoCardless
+version: 1.0.0
+homepage: https://developer.gocardless.com/api-reference
+description: List customers and mandates, create and cancel payments and subscriptions, refund payments and start a flow on new events in GoCardless.
+icon: hero-banknotes
+logo: |-
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><rect width="24" height="24" rx="5" fill="#FFFFFF"/><svg x="3.00" y="7.28" width="18.00" height="9.43" viewBox="0 0 1000.000000 524.000000"><g transform="translate(0.000000,524.000000) scale(0.100000,-0.100000)" fill="#000000" stroke="none"> <path d="M6198 3287 c-212 -69 -218 -71 -218 -98 0 -21 6 -28 29 -32 16 -3 42 -17 57 -30 26 -22 29 -32 32 -99 l4 -75 -92 -6 c-118 -9 -198 -30 -285 -75 -172 -91 -272 -258 -282 -472 -14 -297 137 -492 382 -493 99 -1 172 29 240 98 l45 47 0 -71 0 -71 215 0 215 0 0 29 c0 23 -8 34 -35 50 -67 39 -65 21 -65 731 0 506 -3 640 -12 639 -7 0 -111 -33 -230 -72z m-100 -785 c2 -281 1 -307 -17 -347 -24 -55 -67 -79 -128 -72 -124 14 -203 156 -203 367 0 228 107 364 280 357 l65 -2 3 -303z"/> <path d="M6808 3287 c-212 -68 -218 -71 -218 -97 0 -22 6 -29 38 -38 21 -7 47 -21 58 -33 18 -20 19 -45 21 -538 2 -402 0 -522 -10 -541 -7 -14 -29 -36 -50 -49 -30 -20 -37 -30 -35 -50 l3 -26 268 -3 267 -2 0 30 c0 23 -7 33 -30 45 -17 9 -40 30 -50 48 -19 31 -20 55 -20 680 0 511 -3 647 -12 646 -7 0 -111 -33 -230 -72z"/> <path d="M580 3198 c-361 -51 -600 -338 -577 -693 12 -182 71 -318 187 -435 144 -146 320 -204 500 -166 145 31 255 106 339 232 75 112 96 188 96 349 -1 72 -4 147 -8 168 l-8 37 -227 -2 -227 -3 -3 -30 c-2 -24 13 -49 76 -130 42 -55 113 -146 156 -203 l78 -102 -23 -21 c-49 -42 -110 -62 -189 -63 -64 0 -85 4 -142 31 -197 93 -342 348 -341 603 0 180 79 269 230 258 95 -7 172 -54 350 -214 64 -58 70 -61 95 -50 l26 11 -67 210 -66 210 -45 7 c-60 9 -131 8 -210 -4z"/> <path d="M2975 3200 c-156 -23 -280 -84 -385 -189 -131 -133 -184 -269 -184 -476 0 -140 23 -236 82 -350 48 -92 147 -192 233 -234 255 -125 536 -41 650 196 34 71 45 136 30 176 l-11 28 -33 -42 c-72 -95 -148 -132 -269 -131 -231 1 -416 257 -421 583 -1 98 1 109 28 164 39 76 69 98 144 103 108 8 169 -24 345 -183 98 -88 107 -94 131 -85 15 6 25 16 23 23 -3 6 -33 103 -68 213 l-63 202 -51 6 c-61 7 -114 6 -181 -4z"/> <path d="M1680 2970 c-276 -43 -465 -262 -464 -540 1 -236 134 -427 354 -508 89 -33 240 -41 330 -18 353 89 521 458 357 785 -98 197 -345 317 -577 281z m86 -155 c146 -112 283 -566 216 -718 -45 -101 -162 -108 -249 -16 -100 108 -213 441 -200 596 2 34 13 79 24 99 40 77 136 95 209 39z"/> <path d="M3736 2954 c-93 -22 -189 -79 -254 -148 -77 -83 -103 -136 -89 -181 l10 -34 32 27 c85 76 178 107 299 100 50 -3 94 -11 116 -22 37 -19 90 -65 90 -77 0 -4 -42 -31 -92 -60 -128 -72 -204 -127 -264 -191 -70 -73 -96 -128 -102 -210 -4 -58 -1 -75 22 -122 55 -112 186 -166 331 -136 114 24 205 89 255 184 l24 45 29 -60 c55 -115 138 -171 256 -171 81 -1 142 23 193 76 33 34 35 39 25 71 -8 28 -13 32 -28 25 -26 -14 -65 4 -82 37 -8 15 -54 147 -101 293 -97 296 -132 367 -221 448 -118 108 -282 147 -449 106z m273 -528 c44 -139 50 -209 23 -269 -17 -38 -27 -48 -60 -58 -121 -36 -203 66 -166 207 8 32 25 74 37 93 28 47 107 131 122 131 6 0 26 -47 44 -104z"/> <path d="M7611 2959 c-74 -14 -168 -65 -230 -124 -102 -97 -154 -225 -155 -380 -1 -328 219 -559 534 -559 65 0 112 6 150 18 165 55 283 182 335 359 14 47 14 63 4 94 l-12 37 -19 -39 c-30 -57 -106 -127 -173 -161 -54 -26 -70 -29 -161 -29 -95 0 -104 2 -175 37 -40 20 -87 50 -102 66 l-28 29 59 40 c32 22 154 104 271 182 176 119 211 146 206 162 -25 76 -125 188 -207 230 -80 41 -203 57 -297 38z m50 -156 c16 -10 38 -36 49 -58 45 -93 14 -177 -109 -299 l-79 -79 -25 49 c-106 208 -59 404 96 404 22 0 52 -8 68 -17z"/> <path d="M5307 2946 c-73 -27 -126 -70 -231 -191 l-26 -30 6 113 7 112 -242 0 -241 0 0 -27 c1 -23 10 -33 53 -58 89 -51 87 -43 87 -469 l0 -369 -35 -33 c-22 -21 -35 -42 -35 -58 l0 -26 260 0 260 0 0 34 c0 27 -5 35 -23 40 -12 3 -36 19 -52 36 l-30 31 -3 305 -3 304 28 12 c15 6 69 12 118 12 75 0 101 -5 156 -27 55 -23 71 -26 91 -16 l25 11 -47 151 c-52 167 -53 168 -123 143z"/> <path d="M8577 2945 c-111 -28 -192 -87 -232 -168 -48 -100 -44 -190 15 -279 42 -63 109 -111 290 -206 168 -88 208 -120 217 -175 11 -70 -39 -127 -111 -127 -74 0 -202 76 -341 204 -75 68 -86 75 -108 67 l-25 -10 48 -148 c57 -175 55 -174 221 -199 269 -41 468 33 546 203 22 48 25 65 21 137 -3 66 -10 92 -31 128 -48 83 -100 121 -346 251 -92 49 -163 93 -175 109 -47 66 -6 138 80 138 58 0 121 -32 219 -112 42 -35 87 -71 99 -80 22 -19 66 -15 66 6 0 6 -18 66 -41 133 -26 78 -46 124 -57 128 -39 15 -296 15 -355 0z"/> <path d="M9453 2945 c-111 -31 -194 -91 -236 -170 -17 -32 -22 -57 -22 -126 0 -78 3 -90 30 -135 44 -70 122 -128 296 -219 166 -86 213 -124 223 -178 21 -114 -95 -159 -231 -89 -66 34 -140 90 -240 183 -46 43 -67 56 -83 52 -11 -3 -22 -9 -25 -12 -2 -4 17 -74 43 -156 l48 -149 59 -19 c151 -46 341 -44 468 3 158 59 252 239 203 388 -33 98 -118 171 -322 278 -166 86 -210 114 -228 144 -39 68 1 130 83 130 64 0 128 -34 243 -129 79 -66 100 -78 122 -74 16 3 25 11 23 18 -3 6 -22 66 -42 132 -44 142 -27 131 -225 138 -101 4 -148 1 -187 -10z"/> </g></svg></svg>
+category: payments
+base_url: "https://{{credential.environment}}/"
+headers:
+  GoCardless-Version: "2015-07-06"
+credential:
+  label: GoCardless
+  fields:
+    - {name: environment, label: Environment, type: select, required: true, default: api.gocardless.com, options: [{label: Live, value: api.gocardless.com}, {label: Sandbox, value: api-sandbox.gocardless.com}]}
+    - {name: token, label: Access token, secret: true, required: true}
+  auth:
+    type: bearer
+    token: "{{credential.token}}"
+  test: {method: GET, path: creditors}
+errors:
+  message_path: error.message
+triggers:
+  - name: New Event
+    description: Starts the flow with new events, like payment confirmed or mandate cancelled, checking every 5 minutes.
+    fields:
+      - {name: resource_type, label: Resource, type: select, options: [payments, mandates, subscriptions, refunds, payouts, customers]}
+    request: {method: GET, path: events, query: {resource_type: "{{fields.resource_type}}", limit: 50}}
+    output: {path: events}
+    poll: {every: 5, id: id}
+actions:
+  - name: List Customers
+    resource: Customer
+    description: Lists customers.
+    fields:
+      - {name: limit, label: Limit, type: number, default: 50}
+    request: {method: GET, path: customers, query: {limit: "{{fields.limit}}"}}
+    output: {path: customers}
+  - name: List Mandates
+    resource: Mandate
+    description: Lists mandates, optionally of a customer.
+    fields:
+      - {name: customer, label: Customer ID}
+      - {name: status, label: Status, type: select, options: [pending_submission, submitted, active, failed, cancelled, expired]}
+    request: {method: GET, path: mandates, query: {customer: "{{fields.customer}}", status: "{{fields.status}}"}}
+    output: {path: mandates}
+  - name: Create Payment
+    resource: Payment
+    description: Collects a one-off payment against a mandate.
+    fields:
+      - {name: mandate, label: Mandate ID, required: true}
+      - {name: amount, label: Amount in cents, type: number, required: true}
+      - {name: currency, label: Currency, required: true, default: GBP}
+      - {name: description, label: Description}
+      - {name: charge_date, label: Charge date, description: "YYYY-MM-DD; soonest when empty."}
+    request: {method: POST, path: payments, body: {payments: {amount: "{{fields.amount}}", currency: "{{fields.currency}}", description: "{{fields.description}}", charge_date: "{{fields.charge_date}}", links: {mandate: "{{fields.mandate}}"}}}}
+    output: {path: payments}
+  - name: Get Payment
+    resource: Payment
+    description: Reads a payment.
+    fields:
+      - {name: id, label: Payment ID, required: true}
+    request: {method: GET, path: "payments/{{fields.id}}"}
+    output: {path: payments}
+  - name: Cancel Payment
+    resource: Payment
+    description: Cancels a payment not yet submitted to the bank.
+    fields:
+      - {name: id, label: Payment ID, required: true}
+    request: {method: POST, path: "payments/{{fields.id}}/actions/cancel", body: {}}
+    output: {path: payments}
+  - name: Create Subscription
+    resource: Subscription
+    description: Collects a recurring amount against a mandate.
+    fields:
+      - {name: mandate, label: Mandate ID, required: true}
+      - {name: amount, label: Amount in cents, type: number, required: true}
+      - {name: currency, label: Currency, required: true, default: GBP}
+      - {name: interval_unit, label: Every, type: select, required: true, default: monthly, options: [weekly, monthly, yearly]}
+      - {name: name, label: Name}
+    request: {method: POST, path: subscriptions, body: {subscriptions: {amount: "{{fields.amount}}", currency: "{{fields.currency}}", interval_unit: "{{fields.interval_unit}}", name: "{{fields.name}}", links: {mandate: "{{fields.mandate}}"}}}}
+    output: {path: subscriptions}
+  - name: Cancel Subscription
+    resource: Subscription
+    description: Cancels a subscription.
+    fields:
+      - {name: id, label: Subscription ID, required: true}
+    request: {method: POST, path: "subscriptions/{{fields.id}}/actions/cancel", body: {}}
+    output: {path: subscriptions}
+  - name: Create Refund
+    resource: Refund
+    description: Refunds part or all of a payment.
+    fields:
+      - {name: payment, label: Payment ID, required: true}
+      - {name: amount, label: Amount in cents, type: number, required: true}
+      - {name: total_amount_confirmation, label: Total refunded after this, type: number, required: true}
+    request: {method: POST, path: refunds, body: {refunds: {amount: "{{fields.amount}}", total_amount_confirmation: "{{fields.total_amount_confirmation}}", links: {payment: "{{fields.payment}}"}}}}
+    output: {path: refunds}
+
+i18n:
+  pt-BR:
+    description: "Liste clientes e mandatos, crie e cancele cobranças e assinaturas, estorne pagamentos e inicie um fluxo com novos eventos no GoCardless."
+    triggers:
+      New Event: {name: "Novo evento", description: "Inicia o fluxo com novos eventos, como pagamento confirmado ou mandato cancelado, verificando a cada 5 minutos.", fields: {resource_type: "Recurso"}}
+    actions:
+      List Customers: {name: "Listar clientes", description: "Lista clientes.", fields: {limit: "Limite"}}
+      List Mandates: {name: "Listar mandatos", description: "Lista mandatos, opcionalmente de um cliente.", fields: {customer: "ID do cliente", status: "Status"}}
+      Create Payment: {name: "Criar cobrança", description: "Cobra um valor avulso num mandato.", fields: {mandate: "ID do mandato", amount: "Valor em centavos", currency: "Moeda", description: "Descrição", charge_date: "Data da cobrança"}}
+      Get Payment: {name: "Ler cobrança", description: "Lê uma cobrança.", fields: {id: "ID"}}
+      Cancel Payment: {name: "Cancelar cobrança", description: "Cancela uma cobrança ainda não enviada ao banco.", fields: {id: "ID"}}
+      Create Subscription: {name: "Criar assinatura", description: "Cobra um valor recorrente num mandato.", fields: {mandate: "ID do mandato", amount: "Valor em centavos", currency: "Moeda", interval_unit: "A cada", name: "Nome"}}
+      Cancel Subscription: {name: "Cancelar assinatura", description: "Cancela uma assinatura.", fields: {id: "ID"}}
+      Create Refund: {name: "Criar estorno", description: "Estorna parte ou todo um pagamento.", fields: {payment: "ID do pagamento", amount: "Valor em centavos", total_amount_confirmation: "Total estornado após este"}}
