@@ -1,0 +1,80 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/heddlehq/Bobbin/main/priv/integration.schema.json
+#
+# AWS Certificate Manager JSON API, signed with SigV4.
+id: aws_certificate_manager
+name: AWS Certificate Manager
+version: 1.0.0
+homepage: https://docs.aws.amazon.com/acm/latest/APIReference/Welcome.html
+description: Request, read, list, renew and delete certificates in AWS Certificate Manager.
+icon: hero-shield-check
+logo: |-
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><rect width="24" height="24" rx="5" fill="#FFFFFF"/><svg x="3.00" y="3.00" width="18.00" height="18.00" viewBox="0 0 256 256"><title>AWS Certificate Manager</title> <defs> <linearGradient x1="0%" y1="100%" x2="100%" y2="0%" id="linearGradient-1"> <stop stop-color="#BD0816" offset="0%"></stop> <stop stop-color="#FF5252" offset="100%"></stop> </linearGradient> </defs> <g> <rect fill="url(#linearGradient-1)" x="0" y="0" width="256" height="256"></rect> <path d="M114.2208,125.6992 C115.0208,126.4704 115.36,127.5968 115.1264,128.6816 L111.8464,143.7504 L126.3264,134.8736 C127.3536,134.24 128.6464,134.24 129.6768,134.8768 L144.0512,143.7312 L140.8672,128.6368 C140.6432,127.5648 140.9792,126.4544 141.76,125.6896 L154.6848,113.0368 L137.8336,110.6048 C136.784,110.4512 135.8816,109.792 135.4144,108.8416 L127.9712,93.6032 L120.352,108.88 C119.888,109.8176 118.9888,110.4672 117.952,110.6176 L101.1488,113.072 L114.2208,125.6992 Z M103.9968,149.7184 L108.4928,129.0624 L92.0192,113.1488 C91.1392,112.3008 90.8224,111.0304 91.1936,109.8656 C91.568,108.704 92.5696,107.856 93.776,107.6832 L115.3696,104.5248 L125.136,84.944 C125.6768,83.856 126.7008,83.1072 128.0128,83.1712 C129.2288,83.1776 130.3392,83.8752 130.8736,84.9664 L140.4224,104.512 L162.0032,107.632 C163.2096,107.8048 164.208,108.6464 164.5856,109.8048 C164.9632,110.9632 164.656,112.2336 163.7824,113.0848 L147.4912,129.0336 L151.8528,149.7056 C152.1152,150.96 151.6096,152.2496 150.56,152.9856 C149.5168,153.7216 148.1344,153.7632 147.0432,153.0944 L127.9968,141.3568 L108.7968,153.1264 C108.2848,153.4432 107.7024,153.6 107.1232,153.6 C106.4736,153.6 105.824,153.4016 105.2704,153.008 C104.2272,152.2656 103.7248,150.9696 103.9968,149.7184 L103.9968,149.7184 Z M44.8,67.2672 L211.2,67.2672 L211.2,51.2 L44.8,51.2 L44.8,67.2672 Z M217.6,48 L217.6,208 C217.6,209.7664 216.1664,211.2 214.4,211.2 L195.2,211.2 L195.2,204.8 L211.2,204.8 L211.2,73.6704 L44.8,73.6704 L44.8,204.8 L166.4,204.8 L166.4,211.2 L41.6,211.2 C39.8304,211.2 38.4,209.7664 38.4,208 L38.4,48 C38.4,46.2336 39.8304,44.8 41.6,44.8 L214.4,44.8 C216.1664,44.8 217.6,46.2336 217.6,48 L217.6,48 Z M76.8,188.8 L96,188.8 L96,182.4 L76.8,182.4 L76.8,188.8 Z M108.8,188.8 L153.6,188.8 L153.6,182.4 L108.8,182.4 L108.8,188.8 Z M76.8,172.8 L96,172.8 L96,166.4 L76.8,166.4 L76.8,172.8 Z M108.8,172.8 L179.2,172.8 L179.2,166.4 L108.8,166.4 L108.8,172.8 Z" fill="#FFFFFF"></path> </g></svg></svg>
+category: devops
+base_url: "https://acm.{{credential.region}}.amazonaws.com/"
+credential:
+  label: AWS
+  fields:
+    - {name: access_key_id, label: Access key ID, required: true}
+    - {name: secret_access_key, label: Secret access key, secret: true, required: true}
+    - {name: region, label: Region, required: true, default: us-east-1}
+  auth:
+    type: aws_sigv4
+    access_key_id: "{{credential.access_key_id}}"
+    secret_access_key: "{{credential.secret_access_key}}"
+    region: "{{credential.region}}"
+    service: acm
+  test: {method: POST, path: "", headers: {X-Amz-Target: CertificateManager.ListCertificates, Content-Type: application/x-amz-json-1.1}, body: {MaxItems: 1}}
+errors:
+  message_path: message
+actions:
+  - name: Request Certificate
+    resource: Certificate
+    description: Requests a public certificate validated by DNS or email.
+    fields:
+      - {name: domain, label: Domain, required: true}
+      - {name: alternative_names, label: Other names, type: json}
+      - {name: validation, label: Validation, type: select, default: DNS, options: [DNS, EMAIL]}
+    request: {method: POST, path: "", headers: {X-Amz-Target: CertificateManager.RequestCertificate, Content-Type: application/x-amz-json-1.1}, body: {DomainName: "{{fields.domain}}", SubjectAlternativeNames: "{{fields.alternative_names}}", ValidationMethod: "{{fields.validation}}"}}
+  - name: Describe Certificate
+    resource: Certificate
+    description: Reads a certificate, with its status and validation records.
+    fields:
+      - {name: arn, label: Certificate ARN, required: true}
+    request: {method: POST, path: "", headers: {X-Amz-Target: CertificateManager.DescribeCertificate, Content-Type: application/x-amz-json-1.1}, body: {CertificateArn: "{{fields.arn}}"}}
+    output: {path: Certificate}
+  - name: List Certificates
+    resource: Certificate
+    description: Lists certificates, optionally by status.
+    fields:
+      - {name: statuses, label: Statuses, type: multiselect, options: [PENDING_VALIDATION, ISSUED, INACTIVE, EXPIRED, VALIDATION_TIMED_OUT, REVOKED, FAILED]}
+    request: {method: POST, path: "", headers: {X-Amz-Target: CertificateManager.ListCertificates, Content-Type: application/x-amz-json-1.1}, body: {CertificateStatuses: "{{fields.statuses}}"}}
+    output: {path: CertificateSummaryList}
+  - name: Get Certificate
+    resource: Certificate
+    description: Reads the PEM of an issued certificate and its chain.
+    fields:
+      - {name: arn, label: Certificate ARN, required: true}
+    request: {method: POST, path: "", headers: {X-Amz-Target: CertificateManager.GetCertificate, Content-Type: application/x-amz-json-1.1}, body: {CertificateArn: "{{fields.arn}}"}}
+  - name: Renew Certificate
+    resource: Certificate
+    description: Renews a private certificate.
+    fields:
+      - {name: arn, label: Certificate ARN, required: true}
+    request: {method: POST, path: "", headers: {X-Amz-Target: CertificateManager.RenewCertificate, Content-Type: application/x-amz-json-1.1}, body: {CertificateArn: "{{fields.arn}}"}}
+  - name: Delete Certificate
+    resource: Certificate
+    description: Deletes a certificate no service uses.
+    fields:
+      - {name: arn, label: Certificate ARN, required: true}
+    request: {method: POST, path: "", headers: {X-Amz-Target: CertificateManager.DeleteCertificate, Content-Type: application/x-amz-json-1.1}, body: {CertificateArn: "{{fields.arn}}"}}
+
+i18n:
+  pt-BR:
+    description: "Solicite, leia, liste, renove e exclua certificados no AWS Certificate Manager."
+    actions:
+      Request Certificate: {name: "Solicitar certificado", description: "Solicita um certificado público validado por DNS ou e-mail.", fields: {domain: "Domínio", alternative_names: "Outros nomes", validation: "Validação"}}
+      Describe Certificate: {name: "Descrever certificado", description: "Lê um certificado, com status e registros de validação.", fields: {arn: "ARN do certificado"}}
+      List Certificates: {name: "Listar certificados", description: "Lista certificados, opcionalmente por status.", fields: {statuses: "Status"}}
+      Get Certificate: {name: "Ler certificado", description: "Lê o PEM de um certificado emitido e a cadeia dele.", fields: {arn: "ARN do certificado"}}
+      Renew Certificate: {name: "Renovar certificado", description: "Renova um certificado privado.", fields: {arn: "ARN do certificado"}}
+      Delete Certificate: {name: "Excluir certificado", description: "Exclui um certificado que nenhum serviço usa.", fields: {arn: "ARN do certificado"}}

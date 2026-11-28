@@ -106,7 +106,7 @@ integrations:
   - {id: correios, name: Correios, category: logistics, phase: 2, origin: br, auth: login, kind: manifest, status: draft}
   - {id: d4sign, name: D4Sign, category: esign, phase: 2, origin: br, auth: query, kind: manifest, status: planned}
   - {id: digisac, name: Digisac, category: messaging, phase: 2, origin: br, auth: bearer, host: true, kind: manifest, status: planned}
-  - {id: ebanx, name: EBANX, category: payments, phase: 2, origin: br, auth: body, kind: manifest, status: planned}
+  - {id: ebanx, name: EBANX, category: payments, phase: 2, origin: br, auth: body, kind: manifest, status: draft}
   - {id: eduzz, name: Eduzz, category: ecommerce, phase: 2, origin: br, auth: bearer, kind: manifest, status: planned}
   - {id: efi, name: Efí (Gerencianet), category: payments, phase: 2, origin: br, auth: login, kind: manifest, status: draft}
   - {id: enotas, name: eNotas (Nota Gateway), category: fiscal, phase: 2, origin: br, auth: header, kind: manifest, status: draft}
@@ -221,7 +221,7 @@ integrations:
   - {id: looker_studio, name: Looker Studio, category: analytics, phase: 3, origin: extra, auth: oauth2, kind: manifest, status: planned}
   - {id: matomo, name: Matomo, category: analytics, phase: 3, origin: extra, auth: query, host: true, kind: manifest, status: draft}
   - {id: metabase, name: Metabase, category: analytics, phase: 3, origin: n8n, auth: header, n8n: Metabase, host: true, kind: manifest, status: draft}
-  - {id: microsoft_power_bi, name: Microsoft Power BI, category: analytics, phase: 3, origin: extra, auth: oauth2, kind: manifest, status: planned}
+  - {id: microsoft_power_bi, name: Microsoft Power BI, category: analytics, phase: 3, origin: extra, auth: oauth2, kind: manifest, status: draft}
   - {id: mixpanel, name: Mixpanel, category: analytics, phase: 3, origin: extra, auth: basic, kind: manifest, status: draft}
   - {id: plausible, name: Plausible Analytics, category: analytics, phase: 3, origin: extra, auth: bearer, host: true, kind: manifest, status: draft}
   - {id: posthog, name: PostHog, category: analytics, phase: 3, origin: n8n, auth: bearer, n8n: PostHog, host: true, kind: manifest, status: draft}
@@ -344,7 +344,7 @@ integrations:
   - {id: postman, name: Postman, category: dev, phase: 3, origin: extra, auth: header, kind: manifest, status: draft}
   - {id: sonarcloud, name: SonarQube Cloud, category: dev, phase: 3, origin: extra, auth: bearer, kind: manifest, status: draft}
   - {id: statsig, name: Statsig, category: dev, phase: 3, origin: extra, auth: header, kind: manifest, status: planned}
-  - {id: aws_certificate_manager, name: AWS Certificate Manager, category: devops, phase: 3, origin: n8n, auth: aws, n8n: Aws/CertificateManager, kind: package, lib: {name: aws, version: 1.0.16, released: 2026-11-16}, status: planned}
+  - {id: aws_certificate_manager, name: AWS Certificate Manager, category: devops, phase: 3, origin: n8n, auth: aws, n8n: Aws/CertificateManager, kind: manifest, status: draft}
   - {id: aws_elb, name: AWS Elastic Load Balancing, category: devops, phase: 3, origin: n8n, auth: aws, n8n: Aws/ELB, kind: package, lib: {name: aws, version: 1.0.16, released: 2026-11-16}, status: planned}
   - {id: aws_lambda, name: AWS Lambda, category: devops, phase: 3, origin: n8n, auth: aws, n8n: Aws, kind: manifest, status: draft}
   - {id: circleci, name: CircleCI, category: devops, phase: 3, origin: n8n, auth: header, n8n: CircleCi, kind: manifest, status: draft}
