@@ -219,11 +219,11 @@ integrations:
   - {id: amplitude, name: Amplitude, category: analytics, phase: 3, origin: extra, auth: basic, kind: manifest, status: planned}
   - {id: hotjar, name: Hotjar, category: analytics, phase: 3, origin: extra, auth: oauth2_cc, kind: manifest, status: planned}
   - {id: looker_studio, name: Looker Studio, category: analytics, phase: 3, origin: extra, auth: oauth2, kind: manifest, status: planned}
-  - {id: matomo, name: Matomo, category: analytics, phase: 3, origin: extra, auth: query, host: true, kind: manifest, status: planned}
+  - {id: matomo, name: Matomo, category: analytics, phase: 3, origin: extra, auth: query, host: true, kind: manifest, status: draft}
   - {id: metabase, name: Metabase, category: analytics, phase: 3, origin: n8n, auth: header, n8n: Metabase, host: true, kind: manifest, status: planned}
   - {id: microsoft_power_bi, name: Microsoft Power BI, category: analytics, phase: 3, origin: extra, auth: oauth2, kind: manifest, status: planned}
   - {id: mixpanel, name: Mixpanel, category: analytics, phase: 3, origin: extra, auth: basic, kind: manifest, status: draft}
-  - {id: plausible, name: Plausible Analytics, category: analytics, phase: 3, origin: extra, auth: bearer, host: true, kind: manifest, status: planned}
+  - {id: plausible, name: Plausible Analytics, category: analytics, phase: 3, origin: extra, auth: bearer, host: true, kind: manifest, status: draft}
   - {id: posthog, name: PostHog, category: analytics, phase: 3, origin: n8n, auth: bearer, n8n: PostHog, host: true, kind: manifest, status: draft}
   - {id: profitwell, name: ProfitWell, category: analytics, phase: 3, origin: n8n, auth: header, n8n: ProfitWell, kind: manifest, status: planned}
   - {id: segment, name: Segment, category: analytics, phase: 3, origin: n8n, auth: basic, n8n: Segment, kind: manifest, status: planned}
@@ -237,9 +237,9 @@ integrations:
   - {id: hubspot_cms, name: HubSpot CMS, category: cms, phase: 3, origin: extra, auth: oauth2, kind: manifest, status: planned}
   - {id: hygraph, name: Hygraph, category: cms, phase: 3, origin: extra, auth: bearer, host: true, kind: manifest, status: planned}
   - {id: prismic, name: Prismic, category: cms, phase: 3, origin: extra, auth: bearer, kind: manifest, status: planned}
-  - {id: sanity, name: Sanity, category: cms, phase: 3, origin: extra, auth: bearer, kind: manifest, status: planned}
+  - {id: sanity, name: Sanity, category: cms, phase: 3, origin: extra, auth: bearer, kind: manifest, status: draft}
   - {id: storyblok, name: Storyblok, category: cms, phase: 3, origin: n8n, auth: header, n8n: Storyblok, kind: manifest, status: draft}
-  - {id: strapi, name: Strapi, category: cms, phase: 3, origin: n8n, auth: bearer, n8n: Strapi, host: true, kind: manifest, status: planned}
+  - {id: strapi, name: Strapi, category: cms, phase: 3, origin: n8n, auth: bearer, n8n: Strapi, host: true, kind: manifest, status: draft}
   - {id: wix, name: Wix, category: cms, phase: 3, origin: extra, auth: header, kind: manifest, status: planned}
   - {id: aircall, name: Aircall, category: communication, phase: 3, origin: extra, auth: basic, kind: manifest, status: planned}
   - {id: dialpad, name: Dialpad, category: communication, phase: 3, origin: extra, auth: bearer, kind: manifest, status: planned}
