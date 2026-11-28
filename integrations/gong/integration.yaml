@@ -1,0 +1,75 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/heddlehq/Bobbin/main/priv/integration.schema.json
+#
+# Gong API v2 with an access key and secret.
+id: gong
+name: Gong
+version: 1.0.0
+homepage: https://gong.app.gong.io/settings/api/documentation
+description: List calls, read call details and transcripts, add calls and list users in Gong.
+icon: hero-phone
+logo: |-
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><rect width="24" height="24" rx="5" fill="#FFFFFF"/><svg x="3.00" y="3.00" width="18.00" height="18.00" viewBox="0 0 64 64"><switch><g><path fill="#ef3956" d="M57.5 23.4l1.9-7.8-10.9.7-2.2-8.8-7.9 4.7-4.2-6.9-5.6 5.8-6.9-4.7-2.8 7.2-12.4-2 3.9 8.6-9.2 3.5L6.9 32 0 41.6l12.5 1.2L1.3 64l17.6-13.3 4.4 7.5 4.6-6.5 7.8 7.6 5.4-7.1 10.4 2.7.2-9.8 9.6-1.4-3.7-9.1 6.4-5.5z"/><path d="M43.8 30.9l-1.1 14c-1.6.8-3.2 1.3-4.9 1.6-2 .4-4 .6-6.1.6-2.5.1-5.1-.5-7.3-1.7-2-1.1-3.7-2.7-4.8-4.7-1.2-2.2-1.8-4.7-1.7-7.2-.1-2.8.6-5.6 1.9-8 1.2-2.3 3.1-4.1 5.3-5.3 2.5-1.3 5.3-1.9 8.1-1.9 4.3 0 7.8 1 10.4 3.1L41 26.6c-1-.8-2.2-1.4-3.4-1.9-1.2-.4-2.5-.6-3.8-.6-2.7 0-4.7.8-6.1 2.5-1.4 1.7-2.2 4-2.2 7 0 2.6.6 4.6 1.8 5.9 1.2 1.4 3.1 2 5.6 2.1 1.2 0 2.4-.2 3.6-.5l.4-5.1H32l.4-5 11.4-.1z" fill="#fff"/></g></switch></svg></svg>
+category: sales
+base_url: https://api.gong.io/v2/
+credential:
+  label: Gong
+  fields:
+    - {name: access_key, label: Access key, required: true, description: Company settings › API.}
+    - {name: secret, label: Access key secret, secret: true, required: true}
+  auth:
+    type: basic
+    username: "{{credential.access_key}}"
+    password: "{{credential.secret}}"
+  test: {method: GET, path: users}
+errors:
+  message_path: errors.0
+actions:
+  - name: List Calls
+    resource: Call
+    description: Lists calls between two dates.
+    fields:
+      - {name: from, label: From, type: datetime, required: true}
+      - {name: to, label: To, type: datetime}
+      - {name: workspace_id, label: Workspace ID}
+    request: {method: GET, path: calls, query: {fromDateTime: "{{fields.from}}", toDateTime: "{{fields.to}}", workspaceId: "{{fields.workspace_id}}"}}
+    output: {path: calls}
+  - name: Get Call Details
+    resource: Call
+    description: Reads calls with their parties, topics, trackers and brief.
+    fields:
+      - {name: call_ids, label: Call IDs, type: json, required: true}
+    request: {method: POST, path: calls/extensive, body: {filter: {callIds: "{{fields.call_ids}}"}, contentSelector: {exposedFields: {parties: true, content: {brief: true, topics: true, trackers: true, outline: true}}}}}
+    output: {path: calls}
+  - name: Get Transcripts
+    resource: Call
+    description: Reads the transcripts of calls.
+    fields:
+      - {name: call_ids, label: Call IDs, type: json, required: true}
+    request: {method: POST, path: calls/transcript, body: {filter: {callIds: "{{fields.call_ids}}"}}}
+    output: {path: callTranscripts}
+  - name: Add Call
+    resource: Call
+    description: Adds a call recorded elsewhere, to upload its media next.
+    fields:
+      - {name: client_unique_id, label: Your call ID, required: true}
+      - {name: actual_start, label: Started, type: datetime, required: true}
+      - {name: title, label: Title}
+      - {name: primary_user, label: Gong user ID, required: true}
+      - {name: parties, label: Parties, type: json, required: true, description: "Like [{emailAddress: ana@acme.com, userId: '123'}]."}
+      - {name: direction, label: Direction, type: select, default: Outbound, options: [Inbound, Outbound, Conference, Unknown]}
+    request: {method: POST, path: calls, body: {clientUniqueId: "{{fields.client_unique_id}}", actualStart: "{{fields.actual_start}}", title: "{{fields.title}}", primaryUser: "{{fields.primary_user}}", parties: "{{fields.parties}}", direction: "{{fields.direction}}"}}
+  - name: List Users
+    resource: User
+    description: Lists the company's users.
+    request: {method: GET, path: users}
+    output: {path: users}
+
+i18n:
+  pt-BR:
+    description: "Liste chamadas, leia detalhes e transcrições, adicione chamadas e liste usuários no Gong."
+    actions:
+      List Calls: {name: "Listar chamadas", description: "Lista chamadas entre duas datas.", fields: {from: "De", to: "Até", workspace_id: "ID do workspace"}}
+      Get Call Details: {name: "Ler detalhes das chamadas", description: "Lê chamadas com participantes, tópicos, trackers e resumo.", fields: {call_ids: "IDs das chamadas"}}
+      Get Transcripts: {name: "Ler transcrições", description: "Lê as transcrições de chamadas.", fields: {call_ids: "IDs das chamadas"}}
+      Add Call: {name: "Adicionar chamada", description: "Adiciona uma chamada gravada fora do Gong, para depois subir a mídia.", fields: {client_unique_id: "Seu ID da chamada", actual_start: "Início", title: "Título", primary_user: "ID do usuário no Gong", parties: "Participantes", direction: "Direção"}}
+      List Users: {name: "Listar usuários", description: "Lista os usuários da empresa."}
