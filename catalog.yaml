@@ -172,7 +172,7 @@ integrations:
   - {id: zenvia, name: Zenvia, category: messaging, phase: 2, origin: br, auth: header, kind: manifest, status: draft}
 
   # Phase 3: the rest, by category
-  - {id: freshbooks, name: FreshBooks, category: accounting, phase: 3, origin: extra, auth: oauth2, kind: manifest, status: planned}
+  - {id: freshbooks, name: FreshBooks, category: accounting, phase: 3, origin: extra, auth: oauth2, kind: manifest, status: draft}
   - {id: wave, name: Wave, category: accounting, phase: 3, origin: extra, auth: oauth2, kind: manifest, status: planned}
   - {id: zoho_books, name: Zoho Books, category: accounting, phase: 3, origin: extra, auth: oauth2, host: true, kind: manifest, status: planned}
   - {id: airtop, name: Airtop, category: ai, phase: 3, origin: n8n, auth: bearer, n8n: Airtop, kind: manifest, status: planned}
@@ -194,7 +194,7 @@ integrations:
   - {id: google_perspective, name: Google Perspective, category: ai, phase: 3, origin: n8n, auth: query, n8n: Google/Perspective, kind: manifest, status: planned}
   - {id: google_translate, name: Google Translate, category: ai, phase: 3, origin: n8n, auth: oauth2, n8n: Google/Translate, kind: manifest, status: draft}
   - {id: google_vision, name: Google Cloud Vision, category: ai, phase: 3, origin: ai, auth: oauth2, kind: manifest, status: planned}
-  - {id: heygen, name: HeyGen, category: ai, phase: 3, origin: ai, auth: header, kind: manifest, status: planned}
+  - {id: heygen, name: HeyGen, category: ai, phase: 3, origin: ai, auth: header, kind: manifest, status: draft}
   - {id: hugging_face, name: Hugging Face Inference, category: ai, phase: 3, origin: ai, auth: bearer, kind: manifest, status: draft}
   - {id: humantic_ai, name: Humantic AI, category: ai, phase: 3, origin: n8n, auth: query, n8n: HumanticAI, kind: manifest, status: planned}
   - {id: jina_ai, name: Jina AI, category: ai, phase: 3, origin: n8n, auth: bearer, n8n: JinaAI, kind: manifest, status: draft}
@@ -278,9 +278,9 @@ integrations:
   - {id: browserless, name: Browserless, category: data, phase: 3, origin: extra, auth: query, host: true, kind: manifest, status: draft}
   - {id: clearbit, name: Clearbit, category: data, phase: 3, origin: n8n, auth: bearer, n8n: Clearbit, kind: manifest, status: planned}
   - {id: dropcontact, name: Dropcontact, category: data, phase: 3, origin: n8n, auth: header, n8n: Dropcontact, kind: manifest, status: planned}
-  - {id: google_books, name: Google Books, category: data, phase: 3, origin: n8n, auth: oauth2, n8n: Google/Books, kind: manifest, status: planned}
+  - {id: google_books, name: Google Books, category: data, phase: 3, origin: n8n, auth: oauth2, n8n: Google/Books, kind: manifest, status: draft}
   - {id: google_maps, name: Google Maps Platform, category: data, phase: 3, origin: extra, auth: query, kind: manifest, status: draft}
-  - {id: hacker_news, name: Hacker News, category: data, phase: 3, origin: n8n, auth: none, n8n: HackerNews, kind: manifest, status: planned}
+  - {id: hacker_news, name: Hacker News, category: data, phase: 3, origin: n8n, auth: none, n8n: HackerNews, kind: manifest, status: draft}
   - {id: hunter, name: Hunter, category: data, phase: 3, origin: n8n, auth: query, n8n: Hunter, kind: manifest, status: planned}
   - {id: lonescale, name: LoneScale, category: data, phase: 3, origin: n8n, auth: header, n8n: LoneScale, kind: manifest, status: planned}
   - {id: mailcheck, name: Mailcheck, category: data, phase: 3, origin: n8n, auth: bearer, n8n: Mailcheck, kind: manifest, status: planned}
@@ -389,7 +389,7 @@ integrations:
   - {id: sparkpost, name: SparkPost, category: email, phase: 3, origin: extra, auth: header, kind: manifest, status: draft}
   - {id: zeptomail, name: ZeptoMail, category: email, phase: 3, origin: extra, auth: header, kind: package, lib: {name: swoosh, version: 1.30.0, released: 2026-11-18}, status: planned}
   - {id: zoho_mail, name: Zoho Mail, category: email, phase: 3, origin: extra, auth: oauth2, host: true, kind: manifest, status: planned}
-  - {id: business_central, name: Dynamics 365 Business Central, category: erp, phase: 3, origin: extra, auth: oauth2, host: true, kind: manifest, status: planned}
+  - {id: business_central, name: Dynamics 365 Business Central, category: erp, phase: 3, origin: extra, auth: oauth2, host: true, kind: manifest, status: draft}
   - {id: erpnext, name: ERPNext, category: erp, phase: 3, origin: n8n, auth: header, n8n: ERPNext, host: true, kind: manifest, status: draft}
   - {id: netsuite, name: NetSuite, category: erp, phase: 3, origin: extra, auth: oauth1, host: true, kind: manifest, status: planned}
   - {id: oracle_fusion_erp, name: Oracle Fusion Cloud ERP, category: erp, phase: 3, origin: extra, auth: basic, host: true, kind: manifest, status: planned}
@@ -419,7 +419,7 @@ integrations:
   - {id: ramp, name: Ramp, category: finance, phase: 3, origin: extra, auth: oauth2_cc, kind: manifest, status: draft}
   - {id: wise, name: Wise, category: finance, phase: 3, origin: n8n, auth: bearer, n8n: Wise, kind: manifest, status: draft}
   - {id: fillout, name: Fillout, category: forms, phase: 3, origin: extra, auth: bearer, kind: manifest, status: draft}
-  - {id: form_io, name: Form.io, category: forms, phase: 3, origin: n8n, auth: login, n8n: FormIo, host: true, kind: manifest, status: planned}
+  - {id: form_io, name: Form.io, category: forms, phase: 3, origin: n8n, auth: login, n8n: FormIo, host: true, kind: manifest, status: draft}
   - {id: formstack, name: Formstack, category: forms, phase: 3, origin: n8n, auth: oauth2, n8n: Formstack, kind: manifest, status: draft}
   - {id: jotform, name: Jotform, category: forms, phase: 3, origin: n8n, auth: header, n8n: JotForm, kind: manifest, status: draft}
   - {id: kobotoolbox, name: KoBoToolbox, category: forms, phase: 3, origin: n8n, auth: header, n8n: KoBoToolbox, host: true, kind: manifest, status: planned}
