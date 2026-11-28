@@ -1,0 +1,153 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/heddlehq/Bobbin/main/priv/integration.schema.json
+#
+# Zulip REST API with a bot's email and API key over HTTP basic: messages in streams and
+# topics, direct messages, reactions, streams and users.
+id: zulip
+name: Zulip
+version: 1.0.0
+homepage: https://zulip.com/api/
+description: Send messages to streams and topics or directly, edit, delete and react to them, manage streams and users, and react to new messages on Zulip.
+icon: hero-chat-bubble-left-right
+logo: |-
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><rect width="24" height="24" rx="5" fill="#FFFFFF"/><svg x="3.00" y="3.00" width="18.00" height="18.00" viewBox="0 0 24 24" fill="#6492FE"><path d="M22.767 3.589c0 1.209-.543 2.283-1.37 2.934l-8.034 7.174c-.149.128-.343-.078-.235-.25l2.946-5.9c.083-.165-.024-.368-.194-.368H4.452c-1.77 0-3.219-1.615-3.219-3.59C1.233 1.616 2.682 0 4.452 0h15.096c1.77-.001 3.219 1.614 3.219 3.589zM4.452 24h15.096c1.77 0 3.219-1.616 3.219-3.59 0-1.974-1.449-3.59-3.219-3.59H8.12c-.17 0-.277-.202-.194-.367l2.946-5.9c.108-.172-.086-.378-.235-.25l-8.033 7.173c-.828.65-1.37 1.725-1.37 2.934 0 1.974 1.448 3.59 3.218 3.59z"/></svg></svg>
+category: communication
+base_url: "{{credential.url}}/api/v1/"
+credential:
+  label: Zulip
+  fields:
+    - {name: url, label: URL, required: true, description: "Your organization, like https://acme.zulipchat.com."}
+    - {name: email, label: Bot email, required: true, description: Personal settings › Bots.}
+    - {name: api_key, label: API key, secret: true, required: true}
+  auth:
+    type: basic
+    username: "{{credential.email}}"
+    password: "{{credential.api_key}}"
+errors:
+  message_path: msg
+triggers:
+  - name: New Message
+    description: Starts the flow on new messages in a stream, checking every 5 minutes.
+    fields:
+      - {name: stream, label: Stream, required: true}
+    request:
+      method: GET
+      path: messages
+      query:
+        anchor: newest
+        num_before: 50
+        num_after: 0
+        apply_markdown: "false"
+        narrow: '[{"operator":"stream","operand":"{{fields.stream}}"}]'
+    output: {path: messages}
+    poll: {every: 5, id: id}
+actions:
+  - name: Send Stream Message
+    resource: Message
+    description: Sends a message to a topic in a stream.
+    fields:
+      - {name: to, label: Stream, required: true}
+      - {name: topic, label: Topic, required: true}
+      - {name: content, label: Message, type: textarea, required: true, default: "{{result}}", description: Markdown.}
+    request: {method: POST, path: messages, body_type: form, body: {type: stream, to: "{{fields.to}}", topic: "{{fields.topic}}", content: "{{fields.content}}"}}
+  - name: Send Direct Message
+    resource: Message
+    description: Sends a direct message to one or more users.
+    fields:
+      - {name: to, label: To, required: true, description: Emails with commas.}
+      - {name: content, label: Message, type: textarea, required: true, default: "{{result}}"}
+    request: {method: POST, path: messages, body_type: form, body: {type: direct, to: "{{fields.to}}", content: "{{fields.content}}"}}
+  - name: Get Message
+    resource: Message
+    description: Reads a message.
+    fields:
+      - {name: id, label: Message ID, required: true}
+    request: {method: GET, path: "messages/{{fields.id}}"}
+  - name: Update Message
+    resource: Message
+    description: Changes the text or topic of a message.
+    fields:
+      - {name: id, label: Message ID, required: true}
+      - {name: content, label: Message, type: textarea}
+      - {name: topic, label: Topic}
+    request: {method: PATCH, path: "messages/{{fields.id}}", body_type: form, body: {content: "{{fields.content}}", topic: "{{fields.topic}}"}}
+  - name: Delete Message
+    resource: Message
+    description: Deletes a message.
+    fields:
+      - {name: id, label: Message ID, required: true}
+    request: {method: DELETE, path: "messages/{{fields.id}}"}
+  - name: Add Reaction
+    resource: Message
+    description: Reacts to a message with an emoji.
+    fields:
+      - {name: id, label: Message ID, required: true}
+      - {name: emoji_name, label: Emoji, required: true, description: "Its name, like thumbs_up."}
+    request: {method: POST, path: "messages/{{fields.id}}/reactions", body_type: form, body: {emoji_name: "{{fields.emoji_name}}"}}
+  - name: Remove Reaction
+    resource: Message
+    description: Takes back a reaction.
+    fields:
+      - {name: id, label: Message ID, required: true}
+      - {name: emoji_name, label: Emoji, required: true}
+    request: {method: DELETE, path: "messages/{{fields.id}}/reactions", query: {emoji_name: "{{fields.emoji_name}}"}}
+  - name: List Streams
+    resource: Stream
+    description: Lists the streams you can see.
+    request: {method: GET, path: streams}
+  - name: Subscribe to Stream
+    resource: Stream
+    description: Subscribes the bot or other users to a stream, creating it if needed.
+    fields:
+      - {name: name, label: Stream, required: true}
+      - {name: description, label: Description}
+      - {name: principals, label: Users, description: "Emails with commas. Empty for the bot itself."}
+      - {name: invite_only, label: Private, type: boolean}
+    request:
+      method: POST
+      path: users/me/subscriptions
+      body_type: form
+      body: {subscriptions: '[{"name":"{{fields.name}}","description":"{{fields.description}}"}]', principals: "{{fields.principals}}", invite_only: "{{fields.invite_only}}"}
+  - name: List Topics
+    resource: Stream
+    description: Lists the topics of a stream.
+    fields:
+      - {name: stream_id, label: Stream ID, required: true}
+    request: {method: GET, path: "users/me/{{fields.stream_id}}/topics"}
+  - name: List Users
+    resource: User
+    description: Lists the users of the organization.
+    request: {method: GET, path: users}
+  - name: Get User by Email
+    resource: User
+    description: Finds a user by email.
+    fields:
+      - {name: email, label: Email, required: true}
+    request: {method: GET, path: "users/{{fields.email}}"}
+  - name: Create User
+    resource: User
+    description: Creates a user in the organization.
+    fields:
+      - {name: email, label: Email, required: true}
+      - {name: full_name, label: Name, required: true}
+      - {name: password, label: Password, required: true}
+    request: {method: POST, path: users, body_type: form, body: {email: "{{fields.email}}", full_name: "{{fields.full_name}}", password: "{{fields.password}}"}}
+
+i18n:
+  pt-BR:
+    description: "Envie mensagens para streams e tópicos ou diretas, edite, apague e reaja, gerencie streams e usuários e reaja a novas mensagens no Zulip."
+    triggers:
+      New Message: {name: "Nova mensagem", description: "Inicia o fluxo com novas mensagens num stream, verificando a cada 5 minutos.", fields: {stream: "Stream"}}
+    actions:
+      Send Stream Message: {name: "Enviar mensagem no stream", description: "Envia uma mensagem para um tópico de um stream.", fields: {to: "Para", topic: "Tópico", content: "Mensagem"}}
+      Send Direct Message: {name: "Enviar mensagem direta", description: "Envia uma mensagem direta para um ou mais usuários.", fields: {to: "Para", content: "Mensagem"}}
+      Get Message: {name: "Ler mensagem", description: "Lê uma mensagem.", fields: {id: "ID"}}
+      Update Message: {name: "Atualizar mensagem", description: "Muda o texto ou o tópico de uma mensagem.", fields: {id: "ID", content: "Mensagem", topic: "Tópico"}}
+      Delete Message: {name: "Excluir mensagem", description: "Exclui uma mensagem.", fields: {id: "ID"}}
+      Add Reaction: {name: "Reagir", description: "Reage a uma mensagem com um emoji.", fields: {id: "ID", emoji_name: "Emoji"}}
+      Remove Reaction: {name: "Remover reação", description: "Desfaz uma reação.", fields: {id: "ID", emoji_name: "Emoji"}}
+      List Streams: {name: "Listar streams", description: "Lista os streams que você vê."}
+      Subscribe to Stream: {name: "Inscrever no stream", description: "Inscreve o bot ou outros usuários num stream, criando se preciso.", fields: {name: "Nome", description: "Descrição", principals: "Usuários", invite_only: "Privado"}}
+      List Topics: {name: "Listar tópicos", description: "Lista os tópicos de um stream.", fields: {stream_id: "ID do stream"}}
+      List Users: {name: "Listar usuários", description: "Lista os usuários da organização."}
+      Get User by Email: {name: "Achar usuário por email", description: "Acha um usuário pelo email.", fields: {email: "Email"}}
+      Create User: {name: "Criar usuário", description: "Cria um usuário na organização.", fields: {email: "Email", full_name: "Nome", password: "Senha"}}

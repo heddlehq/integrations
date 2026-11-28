@@ -243,17 +243,17 @@ integrations:
   - {id: wix, name: Wix, category: cms, phase: 3, origin: extra, auth: header, kind: manifest, status: planned}
   - {id: aircall, name: Aircall, category: communication, phase: 3, origin: extra, auth: basic, kind: manifest, status: planned}
   - {id: dialpad, name: Dialpad, category: communication, phase: 3, origin: extra, auth: bearer, kind: manifest, status: planned}
-  - {id: discourse, name: Discourse, category: communication, phase: 3, origin: n8n, auth: header, n8n: Discourse, host: true, kind: manifest, status: planned}
+  - {id: discourse, name: Discourse, category: communication, phase: 3, origin: n8n, auth: header, n8n: Discourse, host: true, kind: manifest, status: draft}
   - {id: google_chat, name: Google Chat, category: communication, phase: 3, origin: n8n, auth: oauth2, n8n: Google/Chat, kind: package, lib: {name: google_api_chat, version: 0.43.0, released: 2025-04-15}, status: planned}
   - {id: google_meet, name: Google Meet, category: communication, phase: 3, origin: extra, auth: oauth2, kind: package, lib: {name: google_api_meet, version: 0.4.0, released: 2025-04-15}, status: planned}
   - {id: matrix, name: Matrix, category: communication, phase: 3, origin: n8n, auth: bearer, n8n: Matrix, host: true, kind: manifest, status: planned}
-  - {id: mattermost, name: Mattermost, category: communication, phase: 3, origin: n8n, auth: bearer, n8n: Mattermost, host: true, kind: manifest, status: planned}
+  - {id: mattermost, name: Mattermost, category: communication, phase: 3, origin: n8n, auth: bearer, n8n: Mattermost, host: true, kind: manifest, status: draft}
   - {id: ringcentral, name: RingCentral, category: communication, phase: 3, origin: extra, auth: oauth2, kind: manifest, status: planned}
-  - {id: rocketchat, name: Rocket.Chat, category: communication, phase: 3, origin: n8n, auth: header, n8n: Rocketchat, host: true, kind: manifest, status: planned}
+  - {id: rocketchat, name: Rocket.Chat, category: communication, phase: 3, origin: n8n, auth: header, n8n: Rocketchat, host: true, kind: manifest, status: draft}
   - {id: twake, name: Twake, category: communication, phase: 3, origin: n8n, auth: bearer, n8n: Twake, kind: manifest, status: planned}
   - {id: twist, name: Twist, category: communication, phase: 3, origin: n8n, auth: oauth2, n8n: Twist, kind: manifest, status: planned}
   - {id: webex, name: Cisco Webex, category: communication, phase: 3, origin: n8n, auth: oauth2, n8n: Cisco/Webex, kind: manifest, status: planned}
-  - {id: zulip, name: Zulip, category: communication, phase: 3, origin: n8n, auth: basic, n8n: Zulip, host: true, kind: manifest, status: planned}
+  - {id: zulip, name: Zulip, category: communication, phase: 3, origin: n8n, auth: basic, n8n: Zulip, host: true, kind: manifest, status: draft}
   - {id: affinity, name: Affinity, category: crm, phase: 3, origin: n8n, auth: basic, n8n: Affinity, kind: manifest, status: planned}
   - {id: agile_crm, name: Agile CRM, category: crm, phase: 3, origin: n8n, auth: basic, n8n: AgileCrm, host: true, kind: manifest, status: planned}
   - {id: attio, name: Attio, category: crm, phase: 3, origin: extra, auth: bearer, kind: package, lib: {name: attio, version: 0.3.6, released: 2026-10-28}, status: planned}
