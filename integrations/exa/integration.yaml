@@ -1,0 +1,120 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/heddlehq/Bobbin/main/priv/integration.schema.json
+#
+# Exa API with an API key: search built for AI, page contents, similar links, answers
+# with citations and research tasks run in the background.
+id: exa
+name: Exa
+version: 1.0.0
+homepage: https://docs.exa.ai
+description: Search the web with Exa's AI search, read page contents, find similar pages, get answers with citations and run research tasks.
+icon: hero-magnifying-glass
+logo: |-
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><rect width="24" height="24" rx="5" fill="#FFFFFF"/><svg x="3.00" y="3.00" width="18.00" height="18.00" viewBox="0 0 24 24"><title>Exa</title><path clip-rule="evenodd" d="M3 0h19v1.791L13.892 12 22 22.209V24H3V0zm9.62 10.348l6.589-8.557H6.03l6.59 8.557zM5.138 3.935v7.17h5.52l-5.52-7.17zm5.52 8.96h-5.52v7.17l5.52-7.17zM6.03 22.21l6.59-8.557 6.589 8.557H6.03z" fill="#1F40ED" fill-rule="evenodd"></path></svg></svg>
+category: ai
+base_url: https://api.exa.ai/
+credential:
+  label: Exa
+  fields:
+    - {name: api_key, label: API key, secret: true, required: true, description: Dashboard › API keys.}
+  auth:
+    type: header
+    name: x-api-key
+    value: "{{credential.api_key}}"
+errors:
+  message_path: error
+actions:
+  - name: Search
+    resource: Search
+    description: Searches the web by meaning or keywords, with the text of each page if you want.
+    fields:
+      - {name: query, label: Query, type: textarea, required: true, default: "{{result}}"}
+      - {name: type, label: Type, type: select, default: auto, options: [{label: Auto, value: auto}, {label: Neural, value: neural}, {label: Keyword, value: keyword}, {label: Fast, value: fast}]}
+      - {name: numResults, label: Results, type: number, default: 10}
+      - {name: category, label: Category, type: select, options: [{label: Company, value: company}, {label: Research paper, value: research paper}, {label: News, value: news}, {label: PDF, value: pdf}, {label: GitHub, value: github}, {label: Tweet, value: tweet}, {label: Personal site, value: personal site}, {label: LinkedIn profile, value: linkedin profile}, {label: Financial report, value: financial report}]}
+      - {name: includeDomains, label: Only these sites, description: With commas.}
+      - {name: excludeDomains, label: Leave out sites, description: With commas.}
+      - {name: startPublishedDate, label: Published after, type: datetime}
+      - {name: endPublishedDate, label: Published before, type: datetime}
+      - {name: text, label: With text, type: boolean}
+      - {name: summary, label: With summary, type: boolean}
+    request:
+      method: POST
+      path: search
+      body:
+        query: "{{fields.query}}"
+        type: "{{fields.type}}"
+        numResults: "{{fields.numResults}}"
+        category: "{{fields.category}}"
+        includeDomains: {_each: "{{fields.includeDomains}}", _value: "{{item}}"}
+        excludeDomains: {_each: "{{fields.excludeDomains}}", _value: "{{item}}"}
+        startPublishedDate: "{{fields.startPublishedDate}}"
+        endPublishedDate: "{{fields.endPublishedDate}}"
+        contents: {text: "{{fields.text}}", summary: {_if: "{{fields.summary}}"}}
+  - name: Get Contents
+    resource: Contents
+    description: Reads the clean text of pages, by URL.
+    fields:
+      - {name: urls, label: URLs, type: textarea, required: true, description: With commas.}
+      - {name: summary, label: With summary, type: boolean}
+      - {name: livecrawl, label: Fetch fresh, type: select, options: [{label: Never, value: never}, {label: As fallback, value: fallback}, {label: Always, value: always}, {label: Preferred, value: preferred}]}
+    request:
+      method: POST
+      path: contents
+      body: {urls: {_each: "{{fields.urls}}", _value: "{{item}}"}, text: true, summary: {_if: "{{fields.summary}}"}, livecrawl: "{{fields.livecrawl}}"}
+  - name: Find Similar
+    resource: Search
+    description: Finds pages like a given one.
+    fields:
+      - {name: url, label: URL, required: true}
+      - {name: numResults, label: Results, type: number, default: 10}
+      - {name: excludeSourceDomain, label: Leave out its site, type: boolean}
+      - {name: text, label: With text, type: boolean}
+    request:
+      method: POST
+      path: findSimilar
+      body: {url: "{{fields.url}}", numResults: "{{fields.numResults}}", excludeSourceDomain: "{{fields.excludeSourceDomain}}", contents: {text: "{{fields.text}}"}}
+  - name: Answer
+    resource: Answer
+    description: Answers a question from a web search, with the sources it cites.
+    fields:
+      - {name: query, label: Question, type: textarea, required: true, default: "{{result}}"}
+      - {name: text, label: With source text, type: boolean}
+    request:
+      method: POST
+      path: answer
+      body: {query: "{{fields.query}}", text: "{{fields.text}}"}
+  - name: Start Research
+    resource: Research
+    description: Starts a research task that searches and reads on its own, and returns its ID.
+    fields:
+      - {name: instructions, label: Instructions, type: textarea, required: true}
+      - {name: model, label: Model, type: select, default: exa-research, options: [{label: Exa Research, value: exa-research}, {label: Exa Research Pro, value: exa-research-pro}]}
+      - {name: outputSchema, label: Output schema, type: json, description: A JSON Schema for the answer.}
+    request:
+      method: POST
+      path: research/v1
+      body: {instructions: "{{fields.instructions}}", model: "{{fields.model}}", outputSchema: "{{fields.outputSchema}}"}
+  - name: Get Research
+    resource: Research
+    description: Reads a research task, with its answer when done.
+    fields:
+      - {name: id, label: Research ID, required: true, default: "{{result.researchId}}"}
+    request: {method: GET, path: "research/v1/{{fields.id}}"}
+  - name: List Research
+    resource: Research
+    description: Lists your research tasks.
+    fields:
+      - {name: limit, label: Limit, type: number, default: 10}
+    request: {method: GET, path: research/v1, query: {limit: "{{fields.limit}}"}}
+
+i18n:
+  pt-BR:
+    description: "Busque na web com a busca por IA da Exa, leia o conteúdo de páginas, ache páginas parecidas, receba respostas com fontes e rode pesquisas."
+    actions:
+      Search: {name: "Buscar", description: "Busca na web por significado ou palavras-chave, com o texto de cada página se quiser.", fields: {query: "Busca", type: "Tipo", numResults: "Resultados", category: "Categoria", includeDomains: "Só estes sites", excludeDomains: "Excluir sites", startPublishedDate: "Publicado depois de", endPublishedDate: "Publicado antes de", text: "Com texto", summary: "Com resumo"}}
+      Get Contents: {name: "Ler conteúdo", description: "Lê o texto limpo de páginas, por URL.", fields: {urls: "URLs", summary: "Com resumo", livecrawl: "Buscar na hora"}}
+      Find Similar: {name: "Achar parecidas", description: "Acha páginas parecidas com uma.", fields: {url: "URL", numResults: "Resultados", excludeSourceDomain: "Excluir o site dela", text: "Com texto"}}
+      Answer: {name: "Responder", description: "Responde uma pergunta a partir de uma busca na web, com as fontes.", fields: {query: "Busca", text: "Com texto"}}
+      Start Research: {name: "Iniciar pesquisa", description: "Inicia uma pesquisa que busca e lê sozinha, e devolve o ID.", fields: {instructions: "Instruções", model: "Modelo", outputSchema: "Schema da saída"}}
+      Get Research: {name: "Ler pesquisa", description: "Lê uma pesquisa, com a resposta quando pronta.", fields: {id: "ID"}}
+      List Research: {name: "Listar pesquisas", description: "Lista suas pesquisas.", fields: {limit: "Limite"}}

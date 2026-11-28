@@ -1,0 +1,124 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/heddlehq/Bobbin/main/priv/integration.schema.json
+#
+# Jina AI with a bearer key: the Reader turns any URL into clean text, plus web search,
+# embeddings, reranking, classification and DeepSearch.
+id: jina_ai
+name: Jina AI
+version: 1.0.0
+homepage: https://jina.ai
+description: Read any URL as clean text, search the web, make embeddings, rerank and classify text, and run DeepSearch on Jina AI.
+icon: hero-document-text
+logo: |-
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><rect width="24" height="24" rx="5" fill="#FFFFFF"/><svg x="3.00" y="3.00" width="18.00" height="18.00" viewBox="0 0 24 24"><title>Jina</title><path d="M6.608 21.416a4.608 4.608 0 100-9.217 4.608 4.608 0 000 9.217zM20.894 2.015c.614 0 1.106.492 1.106 1.106v9.002c0 5.13-4.148 9.309-9.217 9.37v-9.355l-.03-9.032c0-.614.491-1.106 1.106-1.106h7.158l-.123.015z"></path></svg></svg>
+category: ai
+base_url: https://api.jina.ai/v1/
+credential:
+  label: Jina AI
+  fields:
+    - {name: api_key, label: API key, secret: true, required: true, description: jina.ai › API key.}
+  auth:
+    type: bearer
+    token: "{{credential.api_key}}"
+errors:
+  message_path: detail
+actions:
+  - name: Read URL
+    resource: Reader
+    description: Reads a page as clean Markdown, with its title.
+    fields:
+      - {name: url, label: URL, required: true}
+      - {name: format, label: Format, type: select, default: markdown, options: [{label: Markdown, value: markdown}, {label: HTML, value: html}, {label: Text, value: text}, {label: Screenshot, value: screenshot}]}
+      - {name: selector, label: Only this part, description: "A CSS selector, like article."}
+      - {name: remove, label: Leave out, description: "CSS selectors, like nav, footer."}
+      - {name: links, label: With links, type: boolean}
+      - {name: images, label: With images, type: boolean}
+    request:
+      method: POST
+      base_url: https://r.jina.ai/
+      path: ""
+      headers: {Accept: application/json, X-Return-Format: "{{fields.format}}", X-Target-Selector: "{{fields.selector}}", X-Remove-Selector: "{{fields.remove}}", X-With-Links-Summary: "{{fields.links}}", X-With-Images-Summary: "{{fields.images}}"}
+      body: {url: "{{fields.url}}"}
+  - name: Search
+    resource: Search
+    description: Searches the web and reads the top results as clean text.
+    fields:
+      - {name: q, label: Query, required: true, default: "{{result}}"}
+      - {name: num, label: Results, type: number, default: 5}
+      - {name: gl, label: Country, description: "Two letters, like br."}
+      - {name: hl, label: Language, description: "Like pt or en."}
+      - {name: site, label: Only this site}
+    request:
+      method: POST
+      base_url: https://s.jina.ai/
+      path: ""
+      headers: {Accept: application/json, X-Site: "{{fields.site}}"}
+      body: {q: "{{fields.q}}", num: "{{fields.num}}", gl: "{{fields.gl}}", hl: "{{fields.hl}}"}
+  - name: Create Embeddings
+    resource: Embeddings
+    description: Turns texts into vectors.
+    fields:
+      - {name: input, label: Texts, type: textarea, required: true, default: "{{result}}", description: One or more with commas.}
+      - {name: model, label: Model, type: select, default: jina-embeddings-v3, options: [{label: Embeddings v4, value: jina-embeddings-v4}, {label: Embeddings v3, value: jina-embeddings-v3}, {label: CLIP v2, value: jina-clip-v2}, {label: Code embeddings, value: jina-code-embeddings-1.5b}]}
+      - {name: task, label: Task, type: select, options: [{label: Query, value: retrieval.query}, {label: Document, value: retrieval.passage}, {label: Similarity, value: text-matching}, {label: Classification, value: classification}, {label: Separation, value: separation}]}
+      - {name: dimensions, label: Dimensions, type: number}
+    request:
+      method: POST
+      path: embeddings
+      body: {model: "{{fields.model}}", input: {_each: "{{fields.input}}", _value: "{{item}}"}, task: "{{fields.task}}", dimensions: "{{fields.dimensions}}"}
+  - name: Rerank
+    resource: Rerank
+    description: Orders documents by how well they answer a query.
+    fields:
+      - {name: query, label: Query, required: true}
+      - {name: documents, label: Documents, type: json, required: true, description: "A list of texts, like [\"a\", \"b\"]."}
+      - {name: model, label: Model, type: select, default: jina-reranker-v2-base-multilingual, options: [{label: Reranker m0, value: jina-reranker-m0}, {label: Reranker v2 multilingual, value: jina-reranker-v2-base-multilingual}, {label: ColBERT v2, value: jina-colbert-v2}]}
+      - {name: top_n, label: Top, type: number}
+    request:
+      method: POST
+      path: rerank
+      body: {model: "{{fields.model}}", query: "{{fields.query}}", documents: "{{fields.documents}}", top_n: "{{fields.top_n}}", return_documents: true}
+  - name: Classify
+    resource: Classify
+    description: Sorts texts into the labels you give, without training.
+    fields:
+      - {name: input, label: Texts, type: textarea, required: true, default: "{{result}}", description: One or more with commas.}
+      - {name: labels, label: Labels, required: true, description: With commas.}
+      - {name: model, label: Model, type: select, default: jina-embeddings-v3, options: [{label: Embeddings v3, value: jina-embeddings-v3}, {label: CLIP v2, value: jina-clip-v2}]}
+    request:
+      method: POST
+      path: classify
+      body: {model: "{{fields.model}}", input: {_each: "{{fields.input}}", _value: "{{item}}"}, labels: {_each: "{{fields.labels}}", _value: "{{item}}"}}
+  - name: Segment Text
+    resource: Segment
+    description: Splits a text into chunks and counts its tokens.
+    fields:
+      - {name: content, label: Text, type: textarea, required: true, default: "{{result}}"}
+      - {name: max_chunk_length, label: Max chunk length, type: number, default: 1000}
+    request:
+      method: POST
+      base_url: https://segment.jina.ai/
+      path: ""
+      body: {content: "{{fields.content}}", return_chunks: true, max_chunk_length: "{{fields.max_chunk_length}}"}
+  - name: DeepSearch
+    resource: DeepSearch
+    description: Answers a question by searching, reading and reasoning until it is sure, with sources.
+    fields:
+      - {name: question, label: Question, type: textarea, required: true, default: "{{result}}"}
+      - {name: reasoning_effort, label: Effort, type: select, default: medium, options: [{label: Low, value: low}, {label: Medium, value: medium}, {label: High, value: high}]}
+    request:
+      method: POST
+      base_url: https://deepsearch.jina.ai/v1/
+      path: chat/completions
+      body: {model: jina-deepsearch-v1, stream: false, reasoning_effort: "{{fields.reasoning_effort}}", messages: [{role: user, content: "{{fields.question}}"}]}
+
+i18n:
+  pt-BR:
+    description: "Leia qualquer URL como texto limpo, busque na web, gere embeddings, reordene e classifique textos e rode DeepSearch na Jina AI."
+    actions:
+      Read URL: {name: "Ler URL", description: "Lê uma página como Markdown limpo, com o título.", fields: {url: "URL", format: "Formato", selector: "Só esta parte", remove: "Excluir", links: "Com links", images: "Com imagens"}}
+      Search: {name: "Buscar", description: "Busca na web e lê os primeiros resultados como texto limpo.", fields: {q: "Busca", num: "Resultados", gl: "País", hl: "Idioma", site: "Só este site"}}
+      Create Embeddings: {name: "Gerar embeddings", description: "Transforma textos em vetores.", fields: {input: "Textos", model: "Modelo", task: "Tarefa", dimensions: "Dimensões"}}
+      Rerank: {name: "Reordenar", description: "Ordena documentos pelo quanto respondem a uma busca.", fields: {query: "Busca", documents: "Documentos", model: "Modelo", top_n: "Top"}}
+      Classify: {name: "Classificar", description: "Separa textos nos rótulos que você der, sem treino.", fields: {input: "Textos", labels: "Rótulos", model: "Modelo"}}
+      Segment Text: {name: "Dividir texto", description: "Divide um texto em trechos e conta os tokens.", fields: {content: "Texto", max_chunk_length: "Tamanho máximo do trecho"}}
+      DeepSearch: {name: "DeepSearch", description: "Responde uma pergunta buscando, lendo e raciocinando até ter certeza, com fontes.", fields: {question: "Pergunta", reasoning_effort: "Esforço"}}
