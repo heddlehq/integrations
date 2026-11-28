@@ -1,0 +1,138 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/heddlehq/Bobbin/main/priv/integration.schema.json
+#
+# Cal.com API v2 with an API key: bookings, event types, schedules and
+# webhooks for booking events.
+id: cal_com
+name: Cal.com
+version: 1.0.0
+homepage: https://cal.com/docs/api-reference/v2/introduction
+description: Create, read, cancel and reschedule bookings, list event types and schedules and react to booking events on Cal.com.
+icon: hero-calendar-days
+logo: |-
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><rect width="24" height="24" rx="5" fill="#FFFFFF"/><svg x="3.00" y="3.00" width="18.00" height="18.00" viewBox="0 0 24 24" fill="#292929"><title>Cal.com</title><path d="M2.408 14.488C1.035 14.488 0 13.4 0 12.058c0-1.346.982-2.443 2.408-2.443.758 0 1.282.233 1.691.765l-.66.55a1.343 1.343 0 0 0-1.03-.442c-.93 0-1.44.711-1.44 1.57 0 .86.559 1.557 1.44 1.557.413 0 .765-.147 1.043-.443l.651.573c-.391.51-.929.743-1.695.743zM6.948 10.913h.89v3.49h-.89v-.51c-.185.362-.493.604-1.083.604-.943 0-1.695-.82-1.695-1.826 0-1.007.752-1.825 1.695-1.825.585 0 .898.241 1.083.604zm.026 1.758c0-.546-.374-.998-.964-.998-.568 0-.938.457-.938.998 0 .528.37.998.938.998.586 0 .964-.456.964-.998zM8.467 9.503h.89v4.895h-.89zM9.752 13.937a.53.53 0 0 1 .542-.528c.313 0 .533.242.533.528a.527.527 0 0 1-.533.537.534.534 0 0 1-.542-.537zM14.23 13.839c-.33.403-.832.658-1.426.658a1.806 1.806 0 0 1-1.84-1.826c0-1.007.778-1.825 1.84-1.825.572 0 1.07.241 1.4.622l-.687.577c-.172-.215-.396-.376-.713-.376-.568 0-.938.456-.938.998 0 .541.37.997.938.997.343 0 .58-.179.757-.42zM14.305 12.671c0-1.007.78-1.825 1.84-1.825 1.061 0 1.84.818 1.84 1.825 0 1.007-.779 1.826-1.84 1.826-1.06-.005-1.84-.82-1.84-1.826zm2.778 0c0-.546-.37-.998-.938-.998-.568-.004-.937.452-.937.998 0 .542.37.998.937.998.568 0 .938-.456.938-.998zM24 12.269v2.13h-.89v-1.911c0-.604-.281-.864-.704-.864-.396 0-.678.197-.678.864v1.91h-.89v-1.91c0-.604-.285-.864-.704-.864-.396 0-.744.197-.744.864v1.91h-.89v-3.49h.89v.484c.185-.376.52-.564 1.035-.564.489 0 .898.241 1.123.649.224-.417.554-.65 1.153-.65.731.005 1.299.56 1.299 1.442z"/></svg></svg>
+category: scheduling
+base_url: https://api.cal.com/v2/
+headers:
+  cal-api-version: "2024-08-13"
+credential:
+  label: Cal.com
+  fields:
+    - {name: token, label: API key, secret: true, required: true, description: "Settings › Developer › API keys."}
+  auth:
+    type: bearer
+    token: "{{credential.token}}"
+errors:
+  message_path: error.message
+triggers:
+  - name: Booking Event
+    description: Starts the flow when bookings are created, cancelled or changed.
+    fields:
+      - name: triggers
+        label: Events
+        type: multiselect
+        required: true
+        default: [BOOKING_CREATED]
+        options:
+          - {label: Booking created, value: BOOKING_CREATED}
+          - {label: Booking cancelled, value: BOOKING_CANCELLED}
+          - {label: Booking rescheduled, value: BOOKING_RESCHEDULED}
+          - {label: Booking requested, value: BOOKING_REQUESTED}
+          - {label: Booking rejected, value: BOOKING_REJECTED}
+          - {label: Meeting ended, value: MEETING_ENDED}
+    webhook:
+      register:
+        request: {method: POST, path: webhooks, body: {subscriberUrl: "{{webhook.url}}", triggers: "{{fields.triggers}}", active: true, secret: "{{webhook.secret}}"}}
+        id_path: data.id
+      unregister:
+        request: {method: DELETE, path: "webhooks/{{webhook.id}}"}
+      signature: {header: X-Cal-Signature-256, secret: "{{webhook.secret}}", algorithm: sha256, encoding: hex}
+actions:
+  - name: List Bookings
+    resource: Booking
+    description: Lists your bookings.
+    fields:
+      - name: status
+        label: Status
+        type: select
+        options:
+          - {label: Upcoming, value: upcoming}
+          - {label: Past, value: past}
+          - {label: Cancelled, value: cancelled}
+          - {label: Unconfirmed, value: unconfirmed}
+      - {name: attendeeEmail, label: Attendee email}
+      - {name: take, label: Limit, type: number, default: 50}
+    request: {method: GET, path: bookings, query: {status: "{{fields.status}}", attendeeEmail: "{{fields.attendeeEmail}}", take: "{{fields.take}}"}}
+    output: {path: data}
+  - name: Get Booking
+    resource: Booking
+    description: Reads a booking.
+    fields:
+      - {name: uid, label: Booking UID, required: true}
+    request: {method: GET, path: "bookings/{{fields.uid}}"}
+    output: {path: data}
+  - name: Create Booking
+    resource: Booking
+    description: Books a slot of an event type.
+    fields:
+      - {name: eventTypeId, label: Event type ID, type: number, required: true}
+      - {name: start, label: Start, type: datetime, required: true}
+      - {name: name, label: Attendee name, required: true}
+      - {name: email, label: Attendee email, required: true}
+      - {name: timeZone, label: Time zone, default: America/Sao_Paulo}
+    request: {method: POST, path: bookings, body: {eventTypeId: "{{fields.eventTypeId}}", start: "{{fields.start}}", attendee: {name: "{{fields.name}}", email: "{{fields.email}}", timeZone: "{{fields.timeZone}}"}}}
+    output: {path: data}
+  - name: Cancel Booking
+    resource: Booking
+    description: Cancels a booking.
+    fields:
+      - {name: uid, label: Booking UID, required: true}
+      - {name: reason, label: Reason}
+    request: {method: POST, path: "bookings/{{fields.uid}}/cancel", body: {cancellationReason: "{{fields.reason}}"}}
+    output: {path: data}
+  - name: Reschedule Booking
+    resource: Booking
+    description: Moves a booking to a new time.
+    fields:
+      - {name: uid, label: Booking UID, required: true}
+      - {name: start, label: New start, type: datetime, required: true}
+      - {name: reason, label: Reason}
+    request: {method: POST, path: "bookings/{{fields.uid}}/reschedule", body: {start: "{{fields.start}}", reschedulingReason: "{{fields.reason}}"}}
+    output: {path: data}
+  - name: Mark No-show
+    resource: Booking
+    description: Marks the host as absent from a booking.
+    fields:
+      - {name: uid, label: Booking UID, required: true}
+    request: {method: POST, path: "bookings/{{fields.uid}}/mark-absent", body: {host: true}}
+    output: {path: data}
+  - name: List Event Types
+    resource: Event Type
+    description: Lists your event types.
+    request: {method: GET, path: event-types, headers: {cal-api-version: "2024-06-14"}}
+    output: {path: data}
+  - name: List Schedules
+    resource: Schedule
+    description: Lists your availability schedules.
+    request: {method: GET, path: schedules, headers: {cal-api-version: "2024-06-11"}}
+    output: {path: data}
+  - name: Get Me
+    resource: Account
+    description: Reads your account.
+    request: {method: GET, path: me}
+    output: {path: data}
+
+i18n:
+  pt-BR:
+    description: "Crie, leia, cancele e remarque agendamentos, liste tipos de evento e agendas e reaja a eventos de agendamento no Cal.com."
+    triggers:
+      Booking Event: {name: "Evento de agendamento", description: "Dispara quando agendamentos são criados, cancelados ou alterados.", fields: {triggers: "Eventos"}}
+    actions:
+      List Bookings: {name: "Listar agendamentos", description: "Lista os seus agendamentos.", fields: {status: "Status", attendeeEmail: "E-mail do participante", take: "Limite"}}
+      Get Booking: {name: "Buscar agendamento", description: "Lê um agendamento.", fields: {uid: "UID do agendamento"}}
+      Create Booking: {name: "Criar agendamento", description: "Agenda um horário de um tipo de evento.", fields: {eventTypeId: "ID do tipo de evento", start: "Início", name: "Nome do participante", email: "E-mail do participante", timeZone: "Fuso horário"}}
+      Cancel Booking: {name: "Cancelar agendamento", description: "Cancela um agendamento.", fields: {uid: "UID do agendamento", reason: "Motivo"}}
+      Reschedule Booking: {name: "Remarcar agendamento", description: "Move um agendamento para outro horário.", fields: {uid: "UID do agendamento", start: "Novo início", reason: "Motivo"}}
+      Mark No-show: {name: "Marcar ausência", description: "Marca o anfitrião como ausente.", fields: {uid: "UID do agendamento"}}
+      List Event Types: {name: "Listar tipos de evento", description: "Lista os seus tipos de evento."}
+      List Schedules: {name: "Listar agendas", description: "Lista as suas agendas de disponibilidade."}
+      Get Me: {name: "Minha conta", description: "Lê a sua conta."}
