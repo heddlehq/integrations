@@ -1,0 +1,134 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/heddlehq/Bobbin/main/priv/integration.schema.json
+#
+# Databricks REST API with a personal access token: jobs, runs, SQL statements,
+# clusters and SQL warehouses, plus a poll for finished runs.
+id: databricks
+name: Databricks
+version: 1.0.0
+homepage: https://docs.databricks.com/api/workspace/introduction
+description: List and run jobs, read and cancel runs, run SQL statements, list, start and stop clusters and warehouses and react to new job runs on Databricks.
+icon: hero-server-stack
+logo: |-
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><rect width="24" height="24" rx="5" fill="#FFFFFF"/><svg x="3.00" y="3.00" width="18.00" height="18.00" viewBox="0 0 24 24" fill="#FF3621"><title>Databricks</title><path d="M.95 14.184L12 20.403l9.919-5.55v2.21L12 22.662l-10.484-5.96-.565.308v.77L12 24l11.05-6.218v-4.317l-.515-.309L12 19.118l-9.867-5.653v-2.21L12 16.805l11.05-6.218V6.32l-.515-.308L12 11.974 2.647 6.681 12 1.388l7.76 4.368.668-.411v-.566L12 0 .95 6.27v.72L12 13.207l9.919-5.55v2.26L12 15.52 1.516 9.56l-.565.308Z"/></svg></svg>
+category: database
+base_url: "{{credential.url}}/api/"
+credential:
+  label: Databricks
+  fields:
+    - {name: url, label: Workspace URL, required: true, description: "Like https://dbc-123.cloud.databricks.com, no slash at the end."}
+    - {name: token, label: Access token, secret: true, required: true, description: "Settings › Developer › Access tokens."}
+  auth:
+    type: bearer
+    token: "{{credential.token}}"
+errors:
+  message_path: message
+triggers:
+  - name: New Job Run
+    description: Starts the flow when a job gets a new run.
+    fields:
+      - {name: job_id, label: Job ID, required: true}
+    request: {method: GET, path: 2.1/jobs/runs/list, query: {job_id: "{{fields.job_id}}", limit: 25}}
+    output: {path: runs}
+    poll: {every: 5, id: run_id}
+actions:
+  - name: List Jobs
+    resource: Job
+    description: Lists jobs.
+    fields:
+      - {name: name, label: Name}
+    request: {method: GET, path: 2.1/jobs/list, query: {name: "{{fields.name}}", limit: 100}}
+    output: {path: jobs}
+  - name: Run Job
+    resource: Job
+    description: Runs a job now.
+    fields:
+      - {name: job_id, label: Job ID, type: number, required: true}
+      - {name: job_parameters, label: Parameters, type: json, default: "{}"}
+    request: {method: POST, path: 2.1/jobs/run-now, body: {job_id: "{{fields.job_id}}", job_parameters: "{{fields.job_parameters}}"}}
+  - name: Get Run
+    resource: Run
+    description: Reads a run's state.
+    fields:
+      - {name: run_id, label: Run ID, required: true}
+    request: {method: GET, path: 2.1/jobs/runs/get, query: {run_id: "{{fields.run_id}}"}}
+  - name: Get Run Output
+    resource: Run
+    description: Reads a task run's output.
+    fields:
+      - {name: run_id, label: Task run ID, required: true}
+    request: {method: GET, path: 2.1/jobs/runs/get-output, query: {run_id: "{{fields.run_id}}"}}
+  - name: Cancel Run
+    resource: Run
+    description: Cancels a run.
+    fields:
+      - {name: run_id, label: Run ID, type: number, required: true}
+    request: {method: POST, path: 2.1/jobs/runs/cancel, body: {run_id: "{{fields.run_id}}"}}
+  - name: Run SQL
+    resource: SQL
+    description: Runs a SQL statement on a warehouse and waits up to 50 seconds.
+    fields:
+      - {name: warehouse_id, label: Warehouse ID, required: true}
+      - {name: statement, label: SQL, type: textarea, required: true}
+      - {name: catalog, label: Catalog}
+      - {name: schema, label: Schema}
+    request: {method: POST, path: 2.0/sql/statements, body: {warehouse_id: "{{fields.warehouse_id}}", statement: "{{fields.statement}}", catalog: "{{fields.catalog}}", schema: "{{fields.schema}}", wait_timeout: 50s}}
+  - name: Get SQL Result
+    resource: SQL
+    description: Reads a statement's status and result.
+    fields:
+      - {name: statement_id, label: Statement ID, required: true}
+    request: {method: GET, path: "2.0/sql/statements/{{fields.statement_id}}"}
+  - name: List Warehouses
+    resource: SQL
+    description: Lists SQL warehouses.
+    request: {method: GET, path: 2.0/sql/warehouses}
+    output: {path: warehouses}
+  - name: Start Warehouse
+    resource: SQL
+    description: Starts a SQL warehouse.
+    fields:
+      - {name: id, label: Warehouse ID, required: true}
+    request: {method: POST, path: "2.0/sql/warehouses/{{fields.id}}/start"}
+  - name: Stop Warehouse
+    resource: SQL
+    description: Stops a SQL warehouse.
+    fields:
+      - {name: id, label: Warehouse ID, required: true}
+    request: {method: POST, path: "2.0/sql/warehouses/{{fields.id}}/stop"}
+  - name: List Clusters
+    resource: Cluster
+    description: Lists clusters.
+    request: {method: GET, path: 2.0/clusters/list}
+    output: {path: clusters}
+  - name: Start Cluster
+    resource: Cluster
+    description: Starts a cluster.
+    fields:
+      - {name: cluster_id, label: Cluster ID, required: true}
+    request: {method: POST, path: 2.0/clusters/start, body: {cluster_id: "{{fields.cluster_id}}"}}
+  - name: Stop Cluster
+    resource: Cluster
+    description: Terminates a cluster, keeping its configuration.
+    fields:
+      - {name: cluster_id, label: Cluster ID, required: true}
+    request: {method: POST, path: 2.0/clusters/delete, body: {cluster_id: "{{fields.cluster_id}}"}}
+
+i18n:
+  pt-BR:
+    description: "Liste e rode jobs, leia e cancele execuções, rode SQL, liste, ligue e desligue clusters e warehouses e reaja a novas execuções no Databricks."
+    triggers:
+      New Job Run: {name: "Nova execução", description: "Dispara quando um job ganha uma execução nova.", fields: {job_id: "ID do job"}}
+    actions:
+      List Jobs: {name: "Listar jobs", description: "Lista os jobs.", fields: {name: "Nome"}}
+      Run Job: {name: "Rodar job", description: "Roda um job agora.", fields: {job_id: "ID do job", job_parameters: "Parâmetros"}}
+      Get Run: {name: "Buscar execução", description: "Lê o estado de uma execução.", fields: {run_id: "ID da execução"}}
+      Get Run Output: {name: "Saída da execução", description: "Lê a saída de uma tarefa.", fields: {run_id: "ID da execução"}}
+      Cancel Run: {name: "Cancelar execução", description: "Cancela uma execução.", fields: {run_id: "ID da execução"}}
+      Run SQL: {name: "Rodar SQL", description: "Roda SQL num warehouse e espera até 50 segundos.", fields: {warehouse_id: "ID do warehouse", statement: "SQL", catalog: "Catálogo", schema: "Schema"}}
+      Get SQL Result: {name: "Resultado do SQL", description: "Lê o status e o resultado de um comando.", fields: {statement_id: "ID do comando"}}
+      List Warehouses: {name: "Listar warehouses", description: "Lista os SQL warehouses."}
+      Start Warehouse: {name: "Ligar warehouse", description: "Liga um SQL warehouse.", fields: {id: "ID do warehouse"}}
+      Stop Warehouse: {name: "Desligar warehouse", description: "Desliga um SQL warehouse.", fields: {id: "ID do warehouse"}}
+      List Clusters: {name: "Listar clusters", description: "Lista os clusters."}
+      Start Cluster: {name: "Ligar cluster", description: "Liga um cluster.", fields: {cluster_id: "ID do cluster"}}
+      Stop Cluster: {name: "Desligar cluster", description: "Encerra um cluster, mantendo a configuração.", fields: {cluster_id: "ID do cluster"}}

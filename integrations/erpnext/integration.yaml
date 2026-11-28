@@ -1,0 +1,107 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/heddlehq/Bobbin/main/priv/integration.schema.json
+#
+# ERPNext / Frappe REST API with an API key and secret: any document type,
+# plus whitelisted methods and a poll for new documents.
+id: erpnext
+name: ERPNext
+version: 1.0.0
+homepage: https://docs.frappe.io/framework/user/en/api/rest
+description: List, read, create, update and delete any document, like customers, items and sales orders, call server methods and react to new documents on ERPNext.
+icon: hero-building-office-2
+logo: |-
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><rect width="24" height="24" rx="5" fill="#FFFFFF"/><svg x="3.00" y="3.00" width="18.00" height="18.00" viewBox="0 0 24 24" fill="#0089FF"><title>ERPNext</title><path d="M2.88 0C1.29 0 0 1.29 0 2.88v18.24C0 22.71 1.29 24 2.88 24h18.24c1.59 0 2.88-1.29 2.88-2.88V2.88C24 1.29 22.71 0 21.12 0Zm5.04 5.76h8.254v2.146H7.92Zm0 5.033h7.85v2.146h-5.233v2.954h5.703v2.146H7.92Z"/></svg></svg>
+category: erp
+base_url: "{{credential.url}}/api/"
+credential:
+  label: ERPNext
+  fields:
+    - {name: url, label: URL, required: true, description: "Like https://erp.example.com, no slash at the end."}
+    - {name: api_key, label: API key, required: true, description: "User › Settings › API Access."}
+    - {name: api_secret, label: API secret, secret: true, required: true}
+  auth:
+    type: header
+    name: Authorization
+    value: "token {{credential.api_key}}:{{credential.api_secret}}"
+errors:
+  message_path: exception
+triggers:
+  - name: New Document
+    description: Starts the flow when a document of a type is created.
+    fields:
+      - {name: doctype, label: Document type, required: true, default: Sales Order}
+    request: {method: GET, path: "resource/{{fields.doctype}}", query: {fields: '["*"]', order_by: creation desc, limit_page_length: 50}}
+    output: {path: data}
+    poll: {every: 5, id: name}
+actions:
+  - name: List Documents
+    resource: Document
+    description: Lists documents of a type, with filters.
+    fields:
+      - {name: doctype, label: Document type, required: true, default: Customer}
+      - {name: filters, label: Filters, type: json, default: "[]", description: 'Like [["customer_group", "=", "Commercial"]].'}
+      - {name: fields, label: Fields, default: '["name"]', description: 'Like ["name", "customer_name"] or ["*"].'}
+      - {name: limit, label: Limit, type: number, default: 20}
+    request: {method: GET, path: "resource/{{fields.doctype}}", query: {filters: "{{fields.filters}}", fields: "{{fields.fields}}", limit_page_length: "{{fields.limit}}"}}
+    output: {path: data}
+  - name: Get Document
+    resource: Document
+    description: Reads a document.
+    fields:
+      - {name: doctype, label: Document type, required: true}
+      - {name: name, label: Name, required: true}
+    request: {method: GET, path: "resource/{{fields.doctype}}/{{fields.name}}"}
+    output: {path: data}
+  - name: Create Document
+    resource: Document
+    description: Creates a document.
+    fields:
+      - {name: doctype, label: Document type, required: true, default: Customer}
+      - {name: data, label: Fields, type: json, required: true, default: '{"customer_name": "Acme", "customer_type": "Company"}'}
+    request: {method: POST, path: "resource/{{fields.doctype}}", body: "{{fields.data}}"}
+    output: {path: data}
+  - name: Update Document
+    resource: Document
+    description: Changes a document's fields.
+    fields:
+      - {name: doctype, label: Document type, required: true}
+      - {name: name, label: Name, required: true}
+      - {name: data, label: Fields, type: json, required: true, default: "{}"}
+    request: {method: PUT, path: "resource/{{fields.doctype}}/{{fields.name}}", body: "{{fields.data}}"}
+    output: {path: data}
+  - name: Delete Document
+    resource: Document
+    description: Deletes a document.
+    fields:
+      - {name: doctype, label: Document type, required: true}
+      - {name: name, label: Name, required: true}
+    request: {method: DELETE, path: "resource/{{fields.doctype}}/{{fields.name}}"}
+  - name: Submit Document
+    resource: Document
+    description: Submits a draft document, like an invoice.
+    fields:
+      - {name: doctype, label: Document type, required: true}
+      - {name: name, label: Name, required: true}
+    request: {method: PUT, path: "resource/{{fields.doctype}}/{{fields.name}}", body: {docstatus: 1}}
+    output: {path: data}
+  - name: Call Method
+    resource: Method
+    description: Calls a whitelisted server method.
+    fields:
+      - {name: method, label: Method, required: true, default: frappe.auth.get_logged_user}
+      - {name: args, label: Arguments, type: json, default: "{}"}
+    request: {method: POST, path: "method/{{fields.method}}", body: "{{fields.args}}"}
+    output: {path: message}
+
+i18n:
+  pt-BR:
+    description: "Liste, leia, crie, altere e exclua qualquer documento, como clientes, itens e pedidos de venda, chame métodos do servidor e reaja a novos documentos no ERPNext."
+    triggers:
+      New Document: {name: "Novo documento", description: "Dispara quando um documento do tipo é criado.", fields: {doctype: "Tipo de documento"}}
+    actions:
+      List Documents: {name: "Listar documentos", description: "Lista documentos de um tipo, com filtros.", fields: {doctype: "Tipo de documento", filters: "Filtros", fields: "Campos", limit: "Limite"}}
+      Get Document: {name: "Buscar documento", description: "Lê um documento.", fields: {doctype: "Tipo de documento", name: "Nome"}}
+      Create Document: {name: "Criar documento", description: "Cria um documento.", fields: {doctype: "Tipo de documento", data: "Campos"}}
+      Update Document: {name: "Atualizar documento", description: "Altera campos de um documento.", fields: {doctype: "Tipo de documento", name: "Nome", data: "Campos"}}
+      Delete Document: {name: "Excluir documento", description: "Exclui um documento.", fields: {doctype: "Tipo de documento", name: "Nome"}}
+      Submit Document: {name: "Enviar documento", description: "Envia um rascunho, como uma fatura.", fields: {doctype: "Tipo de documento", name: "Nome"}}
+      Call Method: {name: "Chamar método", description: "Chama um método liberado do servidor.", fields: {method: "Método", args: "Argumentos"}}

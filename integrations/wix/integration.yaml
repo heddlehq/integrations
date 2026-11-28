@@ -1,0 +1,123 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/heddlehq/Bobbin/main/priv/integration.schema.json
+#
+# Wix REST APIs with an account API key and site ID: contacts, store products,
+# eCommerce orders and blog posts.
+id: wix
+name: Wix
+version: 1.0.0
+homepage: https://dev.wix.com/docs/rest
+description: Create, read, query and delete contacts, query store products and orders, read blog posts and react to new orders on a Wix site.
+icon: hero-globe-alt
+logo: |-
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><rect width="24" height="24" rx="5" fill="#FFFFFF"/><svg x="3.00" y="3.00" width="18.00" height="18.00" viewBox="0 0 24 24" fill="#0C6EFC"><title>Wix</title><path d="m0 7.354 2.113 9.292h.801a1.54 1.54 0 0 0 1.506-1.218l1.351-6.34a.171.171 0 0 1 .167-.137c.08 0 .15.058.167.137l1.352 6.34a1.54 1.54 0 0 0 1.506 1.218h.805l2.113-9.292h-.565c-.62 0-1.159.43-1.296 1.035l-1.26 5.545-1.106-5.176a1.76 1.76 0 0 0-2.19-1.324c-.639.176-1.113.716-1.251 1.365l-1.094 5.127-1.26-5.537A1.33 1.33 0 0 0 .563 7.354H0zm13.992 0a.951.951 0 0 0-.951.95v8.342h.635a.952.952 0 0 0 .951-.95V7.353h-.635zm1.778 0 3.158 4.66-3.14 4.632h1.325c.368 0 .712-.181.918-.486l1.756-2.59a.12.12 0 0 1 .197 0l1.754 2.59c.206.305.55.486.918.486h1.326l-3.14-4.632L24 7.354h-1.326c-.368 0-.712.181-.918.486l-1.772 2.617a.12.12 0 0 1-.197 0L18.014 7.84a1.108 1.108 0 0 0-.918-.486H15.77z"/></svg></svg>
+category: cms
+base_url: https://www.wixapis.com/
+credential:
+  label: Wix
+  fields:
+    - {name: token, label: API key, secret: true, required: true, description: "manage.wix.com › Account settings › API Keys."}
+    - {name: site_id, label: Site ID, required: true, description: "The ID after /dashboard/ in the site dashboard address."}
+  auth:
+    type: header
+    name: Authorization
+    value: "{{credential.token}}"
+headers:
+  wix-site-id: "{{credential.site_id}}"
+errors:
+  message_path: message
+triggers:
+  - name: New Order
+    description: Starts the flow when the store gets an order.
+    request: {method: POST, path: ecom/v1/orders/search, body: {search: {sort: [{fieldName: createdDate, order: DESC}], cursorPaging: {limit: 50}}}}
+    output: {path: orders}
+    poll: {every: 5, id: id}
+actions:
+  - name: Create Contact
+    resource: Contact
+    description: Creates a contact.
+    fields:
+      - {name: first, label: First name}
+      - {name: last, label: Last name}
+      - {name: email, label: Email, required: true}
+      - {name: phone, label: Phone}
+    request: {method: POST, path: contacts/v4/contacts, body: {info: {name: {first: "{{fields.first}}", last: "{{fields.last}}"}, emails: {items: [{email: "{{fields.email}}"}]}, phones: {items: [{phone: "{{fields.phone}}"}]}}, allowDuplicates: false}}
+    output: {path: contact}
+  - name: Get Contact
+    resource: Contact
+    description: Reads a contact.
+    fields:
+      - {name: id, label: Contact ID, required: true}
+    request: {method: GET, path: "contacts/v4/contacts/{{fields.id}}"}
+    output: {path: contact}
+  - name: Find Contact by Email
+    resource: Contact
+    description: Finds contacts by email.
+    fields:
+      - {name: email, label: Email, required: true}
+    request: {method: POST, path: contacts/v4/contacts/query, body: {query: {filter: {info.emails.email: "{{fields.email}}"}}}}
+    output: {path: contacts}
+  - name: List Contacts
+    resource: Contact
+    description: Lists contacts, newest first.
+    fields:
+      - {name: limit, label: Limit, type: number, default: 50}
+    request: {method: POST, path: contacts/v4/contacts/query, body: {query: {sort: [{fieldName: createdDate, order: DESC}], paging: {limit: "{{fields.limit}}"}}}}
+    output: {path: contacts}
+  - name: Delete Contact
+    resource: Contact
+    description: Deletes a contact.
+    fields:
+      - {name: id, label: Contact ID, required: true}
+    request: {method: DELETE, path: "contacts/v4/contacts/{{fields.id}}"}
+  - name: Query Products
+    resource: Product
+    description: Lists store products, optionally by name.
+    fields:
+      - {name: name, label: Name starts with}
+    request: {method: POST, path: stores/v1/products/query, body: {query: {filter: '{"name": {"$startsWith": "{{fields.name}}"}}', paging: {limit: 100}}}}
+    output: {path: products}
+  - name: Get Product
+    resource: Product
+    description: Reads a product.
+    fields:
+      - {name: id, label: Product ID, required: true}
+    request: {method: GET, path: "stores/v1/products/{{fields.id}}"}
+    output: {path: product}
+  - name: Search Orders
+    resource: Order
+    description: Lists orders, newest first.
+    fields:
+      - {name: limit, label: Limit, type: number, default: 50}
+    request: {method: POST, path: ecom/v1/orders/search, body: {search: {sort: [{fieldName: createdDate, order: DESC}], cursorPaging: {limit: "{{fields.limit}}"}}}}
+    output: {path: orders}
+  - name: Get Order
+    resource: Order
+    description: Reads an order.
+    fields:
+      - {name: id, label: Order ID, required: true}
+    request: {method: GET, path: "ecom/v1/orders/{{fields.id}}"}
+    output: {path: order}
+  - name: List Blog Posts
+    resource: Blog
+    description: Lists published blog posts.
+    fields:
+      - {name: limit, label: Limit, type: number, default: 50}
+    request: {method: GET, path: blog/v3/posts, query: {"paging.limit": "{{fields.limit}}"}}
+    output: {path: posts}
+
+i18n:
+  pt-BR:
+    description: "Crie, leia, consulte e exclua contatos, consulte produtos e pedidos da loja, leia posts do blog e reaja a novos pedidos num site Wix."
+    triggers:
+      New Order: {name: "Novo pedido", description: "Dispara quando a loja recebe um pedido."}
+    actions:
+      Create Contact: {name: "Criar contato", description: "Cria um contato.", fields: {first: "Nome", last: "Sobrenome", email: "E-mail", phone: "Telefone"}}
+      Get Contact: {name: "Buscar contato", description: "Lê um contato.", fields: {id: "ID do contato"}}
+      Find Contact by Email: {name: "Achar contato pelo e-mail", description: "Acha contatos pelo e-mail.", fields: {email: "E-mail"}}
+      List Contacts: {name: "Listar contatos", description: "Lista contatos, dos mais novos.", fields: {limit: "Limite"}}
+      Delete Contact: {name: "Excluir contato", description: "Exclui um contato.", fields: {id: "ID do contato"}}
+      Query Products: {name: "Consultar produtos", description: "Lista produtos, ou acha pelo nome.", fields: {name: "Nome começa com"}}
+      Get Product: {name: "Buscar produto", description: "Lê um produto.", fields: {id: "ID do produto"}}
+      Search Orders: {name: "Listar pedidos", description: "Lista pedidos, dos mais novos.", fields: {limit: "Limite"}}
+      Get Order: {name: "Buscar pedido", description: "Lê um pedido.", fields: {id: "ID do pedido"}}
+      List Blog Posts: {name: "Posts do blog", description: "Lista os posts publicados.", fields: {limit: "Limite"}}
