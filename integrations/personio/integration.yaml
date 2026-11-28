@@ -1,0 +1,102 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/heddlehq/Bobbin/main/priv/integration.schema.json
+#
+# Personio API v2 with client credentials: persons, employments, absences
+# and attendances.
+id: personio
+name: Personio
+version: 1.0.0
+homepage: https://developer.personio.de/reference
+description: List, read, create and update people, list absence periods and attendance periods, and create attendances in Personio.
+icon: hero-user-group
+logo: |-
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><rect width="24" height="24" rx="5" fill="#FFFFFF"/><svg x="3.00" y="3.00" width="18.00" height="18.00" viewBox="0 0 24 24" fill="#000000"><title>Personio</title><path d="M21.603 24H2.47v-1.563h19.133Zm-6.167-4.044c.557.145 1.137-.244 1.303-.867.166-.624-.157-1.25-.713-1.39-.556-.142-1.137.24-1.304.865-.167.624.156 1.25.714 1.39zM22.37.676c-1.737-1.347-5.387-.43-8.145.576A41.707 41.705 0 0 0 5.64 5.625C3.624 6.985 1.135 8.987.748 10.814a1.43 1.43 0 0 0 .28 1.263c.505.59 1.354.576 1.516.568a.781.781 0 0 0 .51-1.368.783.783 0 0 0-.58-.193.877.877 0 0 1-.181-.016c.58-2.136 6.69-6.232 12.47-8.342 3.858-1.408 5.964-1.342 6.649-.81.284.22.433.487.23 1.062-.545 1.535-3.2 3.96-7.108 6.48-.725.467-1.434.898-2.11 1.29.544-1.92 1.1-3.88 1.582-5.561a.782.782 0 0 0-1.504-.43 2070.72 2070.634 0 0 0-2.002 7.05c-1.564.811-2.754 1.3-3.22 1.366a.783.783 0 0 0-1.025 1.095c.134.226.4.476.929.476.088 0 .177-.007.264-.02.54-.073 1.417-.395 2.485-.884-.758 2.702-1.373 4.975-1.407 5.282a.781.781 0 0 0 .69.858.668.668 0 0 0 .087 0 .783.783 0 0 0 .775-.685c.062-.38.822-3.133 1.746-6.42a58.241 58.239 0 0 0 4.01-2.401c5.435-3.587 7.007-5.917 7.362-7.241.277-1.02-.017-1.93-.825-2.557z"/></svg></svg>
+category: hr
+base_url: https://api.personio.de/v2/
+credential:
+  label: Personio
+  fields:
+    - {name: client_id, label: Client ID, required: true, description: Settings › Integrations › API credentials.}
+    - {name: client_secret, label: Client secret, secret: true, required: true}
+  auth:
+    type: client_credentials
+    token_url: https://api.personio.de/v2/auth/token
+    client_id: "{{credential.client_id}}"
+    client_secret: "{{credential.client_secret}}"
+errors:
+  message_path: errors.0.detail
+actions:
+  - name: List Persons
+    resource: Person
+    description: Lists people, optionally by email.
+    fields:
+      - {name: email, label: Email}
+      - {name: limit, label: Limit, type: number, default: 50}
+    request: {method: GET, path: persons, query: {email: "{{fields.email}}", limit: "{{fields.limit}}"}}
+    output: {path: _data}
+  - name: Get Person
+    resource: Person
+    description: Reads a person.
+    fields:
+      - {name: id, label: Person ID, required: true}
+    request: {method: GET, path: "persons/{{fields.id}}"}
+  - name: Create Person
+    resource: Person
+    description: Creates a person with an employment.
+    fields:
+      - {name: email, label: Email, required: true}
+      - {name: first_name, label: First name, required: true}
+      - {name: last_name, label: Last name, required: true}
+      - {name: employment, label: Employment, type: json, description: "Like {start_date: 2026-01-01, position: Engineer}."}
+    request: {method: POST, path: persons, body: {email: "{{fields.email}}", first_name: "{{fields.first_name}}", last_name: "{{fields.last_name}}", employments: ["{{fields.employment}}"]}}
+  - name: Update Person
+    resource: Person
+    description: Changes fields of a person.
+    fields:
+      - {name: id, label: Person ID, required: true}
+      - {name: data, label: Fields, type: json, required: true}
+    request: {method: PATCH, path: "persons/{{fields.id}}", body: "{{fields.data}}"}
+  - name: List Employments
+    resource: Employment
+    description: Lists the employments of a person.
+    fields:
+      - {name: id, label: Person ID, required: true}
+    request: {method: GET, path: "persons/{{fields.id}}/employments"}
+    output: {path: _data}
+  - name: List Absence Periods
+    resource: Absence
+    description: Lists absence periods, optionally for one person.
+    fields:
+      - {name: person_id, label: Person ID}
+      - {name: limit, label: Limit, type: number, default: 50}
+    request: {method: GET, path: absence-periods, query: {"person.id": "{{fields.person_id}}", limit: "{{fields.limit}}"}}
+    output: {path: _data}
+  - name: List Attendance Periods
+    resource: Attendance
+    description: Lists attendance periods, optionally for one person.
+    fields:
+      - {name: person_id, label: Person ID}
+      - {name: limit, label: Limit, type: number, default: 50}
+    request: {method: GET, path: attendance-periods, query: {"person.id": "{{fields.person_id}}", limit: "{{fields.limit}}"}}
+    output: {path: _data}
+  - name: Create Attendance
+    resource: Attendance
+    description: Records a work period for a person.
+    fields:
+      - {name: person_id, label: Person ID, required: true}
+      - {name: start, label: Start, type: datetime, required: true}
+      - {name: end, label: End, type: datetime, required: true}
+      - {name: type, label: Type, type: select, default: WORK, options: [WORK, BREAK]}
+    request: {method: POST, path: attendance-periods, body: {person: {id: "{{fields.person_id}}"}, type: "{{fields.type}}", start: {date_time: "{{fields.start}}"}, end: {date_time: "{{fields.end}}"}}}
+
+i18n:
+  pt-BR:
+    description: "Liste, leia, crie e atualize pessoas, liste ausências e registros de ponto e crie registros de ponto no Personio."
+    actions:
+      List Persons: {name: "Listar pessoas", description: "Lista pessoas, opcionalmente pelo email.", fields: {email: "Email", limit: "Limite"}}
+      Get Person: {name: "Ler pessoa", description: "Lê uma pessoa.", fields: {id: "ID da pessoa"}}
+      Create Person: {name: "Criar pessoa", description: "Cria uma pessoa com um vínculo.", fields: {email: "Email", first_name: "Nome", last_name: "Sobrenome", employment: "Vínculo"}}
+      Update Person: {name: "Atualizar pessoa", description: "Muda campos de uma pessoa.", fields: {id: "ID da pessoa", data: "Campos"}}
+      List Employments: {name: "Listar vínculos", description: "Lista os vínculos de uma pessoa.", fields: {id: "ID da pessoa"}}
+      List Absence Periods: {name: "Listar ausências", description: "Lista períodos de ausência, opcionalmente de uma pessoa.", fields: {person_id: "ID da pessoa", limit: "Limite"}}
+      List Attendance Periods: {name: "Listar registros de ponto", description: "Lista períodos de ponto, opcionalmente de uma pessoa.", fields: {person_id: "ID da pessoa", limit: "Limite"}}
+      Create Attendance: {name: "Registrar ponto", description: "Registra um período de trabalho de uma pessoa.", fields: {person_id: "ID da pessoa", start: "Início", end: "Fim", type: "Tipo"}}
