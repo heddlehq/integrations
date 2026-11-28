@@ -1,0 +1,149 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/heddlehq/Bobbin/main/priv/integration.schema.json
+#
+# Eventbrite API v3 with a private token: events, attendees, orders and
+# organization webhooks.
+id: eventbrite
+name: Eventbrite
+version: 1.0.0
+homepage: https://www.eventbrite.com/platform/api
+description: List, read, create, publish and cancel events, read attendees and orders and react to orders, check-ins and event changes on Eventbrite.
+icon: hero-ticket
+logo: |-
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><rect width="24" height="24" rx="5" fill="#FFFFFF"/><svg x="3.00" y="3.00" width="18.00" height="18.00" viewBox="0 0 24 24" fill="#F05537"><title>Eventbrite</title><path d="M10.542 5.81c2.653-.6 5.3.487 6.775 2.54L5.591 11c.405-2.479 2.298-4.591 4.951-5.19zm6.84 9.746a6.47 6.47 0 0 1-3.919 2.634c-2.67.604-5.335-.501-6.804-2.582l11.763-2.657 1.915-.433L24 11.691a11.57 11.57 0 0 0-.305-2.333C22.205 3.04 15.76-.9 9.303.558 2.846 2.017-1.18 8.322.31 14.642c1.491 6.319 7.935 10.259 14.392 8.8 3.805-.86 6.765-3.402 8.25-6.638z"/></svg></svg>
+category: events
+base_url: https://www.eventbriteapi.com/v3/
+credential:
+  label: Eventbrite
+  fields:
+    - {name: token, label: Private token, secret: true, required: true, description: "Account settings › Developer links › API keys."}
+  auth:
+    type: bearer
+    token: "{{credential.token}}"
+errors:
+  message_path: error_description
+triggers:
+  - name: Organization Event
+    description: Starts the flow on orders, attendees, check-ins and event changes.
+    fields:
+      - {name: organization_id, label: Organization ID, required: true}
+      - name: actions
+        label: Events
+        type: multiselect
+        required: true
+        default: [order.placed]
+        options:
+          - {label: Order placed, value: order.placed}
+          - {label: Order refunded, value: order.refunded}
+          - {label: Attendee updated, value: attendee.updated}
+          - {label: Attendee checked in, value: barcode.checked_in}
+          - {label: Event created, value: event.created}
+          - {label: Event published, value: event.published}
+          - {label: Event updated, value: event.updated}
+    webhook:
+      register:
+        request: {method: POST, path: "organizations/{{fields.organization_id}}/webhooks/", body: {endpoint_url: "{{webhook.url}}", actions: {_each: "{{fields.actions}}", _value: "{{item}}"}}}
+        id_path: id
+      unregister:
+        request: {method: DELETE, path: "webhooks/{{webhook.id}}/"}
+actions:
+  - name: Get Me
+    resource: Account
+    description: Reads your account.
+    request: {method: GET, path: users/me/}
+  - name: List Organizations
+    resource: Account
+    description: Lists your organizations.
+    request: {method: GET, path: users/me/organizations/}
+    output: {path: organizations}
+  - name: List Events
+    resource: Event
+    description: Lists an organization's events.
+    fields:
+      - {name: organization_id, label: Organization ID, required: true}
+      - name: status
+        label: Status
+        type: select
+        default: live
+        options:
+          - {label: Live, value: live}
+          - {label: Draft, value: draft}
+          - {label: Started, value: started}
+          - {label: Ended, value: ended}
+          - {label: All, value: all}
+    request: {method: GET, path: "organizations/{{fields.organization_id}}/events/", query: {status: "{{fields.status}}"}}
+    output: {path: events}
+  - name: Get Event
+    resource: Event
+    description: Reads an event.
+    fields:
+      - {name: id, label: Event ID, required: true}
+    request: {method: GET, path: "events/{{fields.id}}/"}
+  - name: Create Event
+    resource: Event
+    description: Creates a draft event.
+    fields:
+      - {name: organization_id, label: Organization ID, required: true}
+      - {name: name, label: Name, required: true}
+      - {name: start, label: Start, type: datetime, required: true, description: In UTC.}
+      - {name: end, label: End, type: datetime, required: true, description: In UTC.}
+      - {name: timezone, label: Time zone, default: America/Sao_Paulo}
+      - {name: currency, label: Currency, default: BRL}
+      - {name: online_event, label: Online, type: boolean, default: false}
+    request: {method: POST, path: "organizations/{{fields.organization_id}}/events/", body: {event: {name: {html: "{{fields.name}}"}, start: {timezone: "{{fields.timezone}}", utc: "{{fields.start}}"}, end: {timezone: "{{fields.timezone}}", utc: "{{fields.end}}"}, currency: "{{fields.currency}}", online_event: "{{fields.online_event}}"}}}
+  - name: Publish Event
+    resource: Event
+    description: Publishes an event.
+    fields:
+      - {name: id, label: Event ID, required: true}
+    request: {method: POST, path: "events/{{fields.id}}/publish/"}
+  - name: Cancel Event
+    resource: Event
+    description: Cancels an event.
+    fields:
+      - {name: id, label: Event ID, required: true}
+    request: {method: POST, path: "events/{{fields.id}}/cancel/"}
+  - name: List Attendees
+    resource: Attendee
+    description: Lists an event's attendees.
+    fields:
+      - {name: id, label: Event ID, required: true}
+    request: {method: GET, path: "events/{{fields.id}}/attendees/"}
+    output: {path: attendees}
+  - name: Get Attendee
+    resource: Attendee
+    description: Reads an attendee.
+    fields:
+      - {name: id, label: Event ID, required: true}
+      - {name: attendee_id, label: Attendee ID, required: true}
+    request: {method: GET, path: "events/{{fields.id}}/attendees/{{fields.attendee_id}}/"}
+  - name: List Orders
+    resource: Order
+    description: Lists an event's orders.
+    fields:
+      - {name: id, label: Event ID, required: true}
+    request: {method: GET, path: "events/{{fields.id}}/orders/"}
+    output: {path: orders}
+  - name: Get Order
+    resource: Order
+    description: Reads an order.
+    fields:
+      - {name: order_id, label: Order ID, required: true}
+    request: {method: GET, path: "orders/{{fields.order_id}}/"}
+
+i18n:
+  pt-BR:
+    description: "Liste, leia, crie, publique e cancele eventos, leia participantes e pedidos e reaja a pedidos, check-ins e mudanças de evento no Eventbrite."
+    triggers:
+      Organization Event: {name: "Evento da organização", description: "Dispara em pedidos, participantes, check-ins e mudanças de evento.", fields: {organization_id: "ID da organização", actions: "Eventos"}}
+    actions:
+      Get Me: {name: "Minha conta", description: "Lê a sua conta."}
+      List Organizations: {name: "Listar organizações", description: "Lista as suas organizações."}
+      List Events: {name: "Listar eventos", description: "Lista os eventos de uma organização.", fields: {organization_id: "ID da organização", status: "Status"}}
+      Get Event: {name: "Buscar evento", description: "Lê um evento.", fields: {id: "ID do evento"}}
+      Create Event: {name: "Criar evento", description: "Cria um evento em rascunho.", fields: {organization_id: "ID da organização", name: "Nome", start: "Início", end: "Fim", timezone: "Fuso horário", currency: "Moeda", online_event: "On-line"}}
+      Publish Event: {name: "Publicar evento", description: "Publica um evento.", fields: {id: "ID do evento"}}
+      Cancel Event: {name: "Cancelar evento", description: "Cancela um evento.", fields: {id: "ID do evento"}}
+      List Attendees: {name: "Listar participantes", description: "Lista os participantes de um evento.", fields: {id: "ID do evento"}}
+      Get Attendee: {name: "Buscar participante", description: "Lê um participante.", fields: {id: "ID do evento", attendee_id: "ID do participante"}}
+      List Orders: {name: "Listar pedidos", description: "Lista os pedidos de um evento.", fields: {id: "ID do evento"}}
+      Get Order: {name: "Buscar pedido", description: "Lê um pedido.", fields: {order_id: "ID do pedido"}}

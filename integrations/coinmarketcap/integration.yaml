@@ -1,0 +1,96 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/heddlehq/Bobbin/main/priv/integration.schema.json
+#
+# CoinMarketCap Pro API with an API key: listings, quotes, metadata, conversion
+# and global metrics.
+id: coinmarketcap
+name: CoinMarketCap
+version: 1.0.0
+homepage: https://coinmarketcap.com/api/documentation/v1/
+description: Read crypto listings, quotes, metadata, exchanges and global market metrics and convert prices on CoinMarketCap.
+icon: hero-currency-dollar
+logo: |-
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><rect width="24" height="24" rx="5" fill="#FFFFFF"/><svg x="3.00" y="3.00" width="18.00" height="18.00" viewBox="0 0 24 24" fill="#17181B"><title>CoinMarketCap</title><path d="M20.738 14.341c-.419.265-.912.298-1.286.087-.476-.27-.738-.898-.738-1.774v-2.618c0-1.264-.5-2.164-1.336-2.407-1.416-.413-2.482 1.32-2.882 1.972l-2.498 4.05v-4.95c-.028-1.14-.398-1.821-1.1-2.027-.466-.135-1.161-.081-1.837.953l-5.597 8.987A9.875 9.875 0 0 1 2.326 12c0-5.414 4.339-9.818 9.672-9.818 5.332 0 9.67 4.404 9.67 9.818.004.018.002.034.003.053.05 1.049-.29 1.883-.933 2.29zm3.08-2.34-.001-.055C23.787 5.353 18.497 0 11.997 0 5.48 0 .177 5.383.177 12c0 6.616 5.303 12 11.82 12 2.991 0 5.846-1.137 8.037-3.2.435-.41.46-1.1.057-1.541a1.064 1.064 0 0 0-1.519-.059 9.56 9.56 0 0 1-6.574 2.618c-2.856 0-5.425-1.263-7.197-3.268l5.048-8.105v3.737c0 1.794.696 2.374 1.28 2.544.584.17 1.476.054 2.413-1.468.998-1.614 2.025-3.297 3.023-4.88v2.276c0 1.678.672 3.02 1.843 3.68 1.056.597 2.384.543 3.465-.14 1.312-.828 2.018-2.354 1.944-4.193z"/></svg></svg>
+category: finance
+base_url: https://pro-api.coinmarketcap.com/
+credential:
+  label: CoinMarketCap
+  fields:
+    - {name: token, label: API key, secret: true, required: true, description: pro.coinmarketcap.com.}
+  auth:
+    type: header
+    name: X-CMC_PRO_API_KEY
+    value: "{{credential.token}}"
+errors:
+  message_path: status.error_message
+actions:
+  - name: Latest Listings
+    resource: Cryptocurrency
+    description: Lists coins by market cap with their prices.
+    fields:
+      - {name: limit, label: Limit, type: number, default: 100}
+      - {name: convert, label: Currency, default: BRL}
+    request: {method: GET, path: v1/cryptocurrency/listings/latest, query: {limit: "{{fields.limit}}", convert: "{{fields.convert}}"}}
+    output: {path: data}
+  - name: Get Quote
+    resource: Cryptocurrency
+    description: Reads the latest price of coins.
+    fields:
+      - {name: symbol, label: Symbols, required: true, default: "BTC,ETH", description: With commas.}
+      - {name: convert, label: Currency, default: BRL}
+    request: {method: GET, path: v2/cryptocurrency/quotes/latest, query: {symbol: "{{fields.symbol}}", convert: "{{fields.convert}}"}}
+    output: {path: data}
+  - name: Get Metadata
+    resource: Cryptocurrency
+    description: Reads a coin's logo, description and links.
+    fields:
+      - {name: symbol, label: Symbols, required: true, description: With commas.}
+    request: {method: GET, path: v2/cryptocurrency/info, query: {symbol: "{{fields.symbol}}"}}
+    output: {path: data}
+  - name: Map Coins
+    resource: Cryptocurrency
+    description: Lists coin IDs and symbols.
+    fields:
+      - {name: symbol, label: Symbols, description: With commas. Empty lists all.}
+    request: {method: GET, path: v1/cryptocurrency/map, query: {symbol: "{{fields.symbol}}"}}
+    output: {path: data}
+  - name: Convert Price
+    resource: Tools
+    description: Converts an amount from one currency to another.
+    fields:
+      - {name: amount, label: Amount, type: number, required: true}
+      - {name: symbol, label: From, required: true, default: BTC}
+      - {name: convert, label: To, required: true, default: BRL}
+    request: {method: GET, path: v2/tools/price-conversion, query: {amount: "{{fields.amount}}", symbol: "{{fields.symbol}}", convert: "{{fields.convert}}"}}
+    output: {path: data}
+  - name: Global Metrics
+    resource: Market
+    description: Reads total market cap, volume and dominance.
+    fields:
+      - {name: convert, label: Currency, default: BRL}
+    request: {method: GET, path: v1/global-metrics/quotes/latest, query: {convert: "{{fields.convert}}"}}
+    output: {path: data}
+  - name: List Exchanges
+    resource: Exchange
+    description: Lists exchange IDs and names.
+    fields:
+      - {name: limit, label: Limit, type: number, default: 100}
+    request: {method: GET, path: v1/exchange/map, query: {limit: "{{fields.limit}}"}}
+    output: {path: data}
+  - name: Fiat Map
+    resource: Tools
+    description: Lists fiat currencies and their IDs.
+    request: {method: GET, path: v1/fiat/map}
+    output: {path: data}
+
+i18n:
+  pt-BR:
+    description: "Leia rankings, cotações, dados de criptomoedas, corretoras e métricas globais do mercado e converta preços no CoinMarketCap."
+    actions:
+      Latest Listings: {name: "Ranking atual", description: "Lista moedas por valor de mercado, com os preços.", fields: {limit: "Limite", convert: "Moeda"}}
+      Get Quote: {name: "Cotação", description: "Lê o preço atual de moedas.", fields: {symbol: "Símbolos", convert: "Moeda"}}
+      Get Metadata: {name: "Dados da moeda", description: "Lê logo, descrição e links de uma moeda.", fields: {symbol: "Símbolos"}}
+      Map Coins: {name: "Mapa de moedas", description: "Lista IDs e símbolos das moedas.", fields: {symbol: "Símbolos"}}
+      Convert Price: {name: "Converter preço", description: "Converte um valor entre moedas.", fields: {amount: "Valor", symbol: "De", convert: "Para"}}
+      Global Metrics: {name: "Métricas globais", description: "Lê valor de mercado total, volume e dominância.", fields: {convert: "Moeda"}}
+      List Exchanges: {name: "Listar corretoras", description: "Lista IDs e nomes das corretoras.", fields: {limit: "Limite"}}
+      Fiat Map: {name: "Moedas fiduciárias", description: "Lista moedas fiduciárias e os IDs."}

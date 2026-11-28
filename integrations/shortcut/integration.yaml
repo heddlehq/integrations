@@ -1,0 +1,123 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/heddlehq/Bobbin/main/priv/integration.schema.json
+#
+# Shortcut REST API v3 with an API token: stories, epics, comments, members and
+# workflows, plus a poll for new stories.
+id: shortcut
+name: Shortcut
+version: 1.0.0
+homepage: https://developer.shortcut.com/api/rest/v3
+description: Create, read, update, search and delete stories, add comments, create epics and list members, workflows and iterations on Shortcut.
+icon: hero-rectangle-stack
+logo: |-
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><rect width="24" height="24" rx="5" fill="#FFFFFF"/><svg x="3.00" y="3.00" width="18.00" height="18.00" viewBox="0 0 24 24" fill="#58B1E4"><title>Shortcut</title><path d="M7.665.545H24L16.604 8.44l7.254 7.036-7.473 7.978L0 23.451l7.427-7.929L.202 8.514Zm1.095 16.27-4.476 4.78 9.406.002Zm7.19 4.387 5.304-5.663-5.92-5.742-5.304 5.663ZM14 8.503 8.11 2.788 2.805 8.452l5.892 5.714Zm1.27-1.356 4.445-4.745h-9.336Z"/></svg></svg>
+category: project
+base_url: https://api.app.shortcut.com/api/v3/
+credential:
+  label: Shortcut
+  fields:
+    - {name: token, label: API token, secret: true, required: true, description: "Settings › API Tokens."}
+  auth:
+    type: header
+    name: Shortcut-Token
+    value: "{{credential.token}}"
+errors:
+  message_path: message
+triggers:
+  - name: New Story
+    description: Starts the flow when a story matching a search is created.
+    fields:
+      - {name: query, label: Search, default: "is:story", description: "Shortcut search, like type:bug state:unstarted."}
+    request: {method: GET, path: search/stories, query: {query: "{{fields.query}}", page_size: 25, detail: slim}}
+    output: {path: data}
+    poll: {every: 5, id: id}
+actions:
+  - name: Create Story
+    resource: Story
+    description: Creates a story.
+    fields:
+      - {name: name, label: Title, required: true}
+      - {name: workflow_state_id, label: Workflow state ID, type: number, required: true}
+      - {name: description, label: Description, type: textarea}
+      - {name: story_type, label: Type, type: select, default: feature, options: [{label: Feature, value: feature}, {label: Bug, value: bug}, {label: Chore, value: chore}]}
+      - {name: epic_id, label: Epic ID, type: number}
+      - {name: estimate, label: Estimate, type: number}
+      - {name: deadline, label: Due date, type: datetime}
+    request: {method: POST, path: stories, body: {name: "{{fields.name}}", workflow_state_id: "{{fields.workflow_state_id}}", description: "{{fields.description}}", story_type: "{{fields.story_type}}", epic_id: "{{fields.epic_id}}", estimate: "{{fields.estimate}}", deadline: "{{fields.deadline}}"}}
+  - name: Get Story
+    resource: Story
+    description: Reads a story.
+    fields:
+      - {name: id, label: Story ID, required: true}
+    request: {method: GET, path: "stories/{{fields.id}}"}
+  - name: Update Story
+    resource: Story
+    description: Changes a story's title, state, description or estimate.
+    fields:
+      - {name: id, label: Story ID, required: true}
+      - {name: name, label: Title}
+      - {name: workflow_state_id, label: Workflow state ID, type: number}
+      - {name: description, label: Description, type: textarea}
+      - {name: estimate, label: Estimate, type: number}
+    request: {method: PUT, path: "stories/{{fields.id}}", body: {name: "{{fields.name}}", workflow_state_id: "{{fields.workflow_state_id}}", description: "{{fields.description}}", estimate: "{{fields.estimate}}"}}
+  - name: Delete Story
+    resource: Story
+    description: Deletes a story.
+    fields:
+      - {name: id, label: Story ID, required: true}
+    request: {method: DELETE, path: "stories/{{fields.id}}"}
+  - name: Search Stories
+    resource: Story
+    description: Finds stories with a Shortcut search.
+    fields:
+      - {name: query, label: Search, required: true}
+      - {name: page_size, label: Limit, type: number, default: 25}
+    request: {method: GET, path: search/stories, query: {query: "{{fields.query}}", page_size: "{{fields.page_size}}"}}
+    output: {path: data}
+  - name: Add Comment
+    resource: Story
+    description: Comments on a story.
+    fields:
+      - {name: id, label: Story ID, required: true}
+      - {name: text, label: Comment, type: textarea, required: true}
+    request: {method: POST, path: "stories/{{fields.id}}/comments", body: {text: "{{fields.text}}"}}
+  - name: Create Epic
+    resource: Epic
+    description: Creates an epic.
+    fields:
+      - {name: name, label: Name, required: true}
+      - {name: description, label: Description, type: textarea}
+    request: {method: POST, path: epics, body: {name: "{{fields.name}}", description: "{{fields.description}}"}}
+  - name: List Epics
+    resource: Epic
+    description: Lists the epics.
+    request: {method: GET, path: epics}
+  - name: List Members
+    resource: Workspace
+    description: Lists the workspace members.
+    request: {method: GET, path: members}
+  - name: List Workflows
+    resource: Workspace
+    description: Lists workflows with their states.
+    request: {method: GET, path: workflows}
+  - name: List Iterations
+    resource: Workspace
+    description: Lists the iterations.
+    request: {method: GET, path: iterations}
+
+i18n:
+  pt-BR:
+    description: "Crie, leia, altere, busque e exclua histórias, comente, crie épicos e liste membros, fluxos e iterações no Shortcut."
+    triggers:
+      New Story: {name: "Nova história", description: "Dispara quando sai uma história que bate com a busca.", fields: {query: "Busca"}}
+    actions:
+      Create Story: {name: "Criar história", description: "Cria uma história.", fields: {name: "Título", workflow_state_id: "ID do estado", description: "Descrição", story_type: "Tipo", epic_id: "ID do épico", estimate: "Estimativa", deadline: "Prazo"}}
+      Get Story: {name: "Buscar história", description: "Lê uma história.", fields: {id: "ID da história"}}
+      Update Story: {name: "Atualizar história", description: "Altera título, estado, descrição ou estimativa.", fields: {id: "ID da história", name: "Título", workflow_state_id: "ID do estado", description: "Descrição", estimate: "Estimativa"}}
+      Delete Story: {name: "Excluir história", description: "Exclui uma história.", fields: {id: "ID da história"}}
+      Search Stories: {name: "Pesquisar histórias", description: "Acha histórias com a busca do Shortcut.", fields: {query: "Busca", page_size: "Limite"}}
+      Add Comment: {name: "Comentar", description: "Comenta numa história.", fields: {id: "ID da história", text: "Comentário"}}
+      Create Epic: {name: "Criar épico", description: "Cria um épico.", fields: {name: "Nome", description: "Descrição"}}
+      List Epics: {name: "Listar épicos", description: "Lista os épicos."}
+      List Members: {name: "Listar membros", description: "Lista os membros do workspace."}
+      List Workflows: {name: "Listar fluxos", description: "Lista os fluxos com os estados."}
+      List Iterations: {name: "Listar iterações", description: "Lista as iterações."}

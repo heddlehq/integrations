@@ -1,0 +1,109 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/heddlehq/Bobbin/main/priv/integration.schema.json
+#
+# Home Assistant REST API with a long-lived access token: states, services,
+# events, history and templates, plus a poll for state changes.
+id: home_assistant
+name: Home Assistant
+version: 1.0.0
+homepage: https://developers.home-assistant.io/docs/api/rest/
+description: Read and set entity states, call services, fire events, read history and logbook and render templates on Home Assistant.
+icon: hero-home
+logo: |-
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><rect width="24" height="24" rx="5" fill="#FFFFFF"/><svg x="3.00" y="3.00" width="18.00" height="18.00" viewBox="0 0 24 24" fill="#18BCF2"><title>Home Assistant</title><path d="M22.939 10.627 13.061.749a1.505 1.505 0 0 0-2.121 0l-9.879 9.878C.478 11.21 0 12.363 0 13.187v9c0 .826.675 1.5 1.5 1.5h9.227l-4.063-4.062a2.034 2.034 0 0 1-.664.113c-1.13 0-2.05-.92-2.05-2.05s.92-2.05 2.05-2.05 2.05.92 2.05 2.05c0 .233-.041.456-.113.665l3.163 3.163V9.928a2.05 2.05 0 0 1-1.15-1.84c0-1.13.92-2.05 2.05-2.05s2.05.92 2.05 2.05a2.05 2.05 0 0 1-1.15 1.84v8.127l3.146-3.146A2.051 2.051 0 0 1 18 12.239c1.13 0 2.05.92 2.05 2.05s-.92 2.05-2.05 2.05c-.25 0-.488-.047-.709-.13L12.9 20.602v3.088h9.6c.825 0 1.5-.675 1.5-1.5v-9c0-.825-.477-1.977-1.061-2.561z"/></svg></svg>
+category: iot
+base_url: "{{credential.url}}/api/"
+credential:
+  label: Home Assistant
+  fields:
+    - {name: url, label: URL, required: true, description: "Like http://homeassistant.local:8123, no slash at the end."}
+    - {name: token, label: Long-lived access token, secret: true, required: true, description: "Your profile › Security."}
+  auth:
+    type: bearer
+    token: "{{credential.token}}"
+errors:
+  message_path: message
+triggers:
+  - name: State Changed
+    description: Starts the flow when an entity's state changes.
+    fields:
+      - {name: entity_id, label: Entity ID, required: true, description: Like light.kitchen.}
+    request: {method: GET, path: "states/{{fields.entity_id}}"}
+    poll: {every: 1, id: last_changed}
+actions:
+  - name: Get Config
+    resource: Config
+    description: Reads the instance configuration.
+    request: {method: GET, path: config}
+  - name: List States
+    resource: State
+    description: Lists all entities with their states.
+    request: {method: GET, path: states}
+  - name: Get State
+    resource: State
+    description: Reads an entity's state.
+    fields:
+      - {name: entity_id, label: Entity ID, required: true}
+    request: {method: GET, path: "states/{{fields.entity_id}}"}
+  - name: Set State
+    resource: State
+    description: Sets an entity's state in Home Assistant, without touching the device.
+    fields:
+      - {name: entity_id, label: Entity ID, required: true}
+      - {name: state, label: State, required: true}
+      - {name: attributes, label: Attributes, type: json, default: "{}"}
+    request: {method: POST, path: "states/{{fields.entity_id}}", body: {state: "{{fields.state}}", attributes: "{{fields.attributes}}"}}
+  - name: Call Service
+    resource: Service
+    description: Calls a service, like light.turn_on.
+    fields:
+      - {name: domain, label: Domain, required: true, default: light}
+      - {name: service, label: Service, required: true, default: turn_on}
+      - {name: data, label: Data, type: json, default: '{"entity_id": "light.kitchen"}'}
+    request: {method: POST, path: "services/{{fields.domain}}/{{fields.service}}", body: "{{fields.data}}"}
+  - name: List Services
+    resource: Service
+    description: Lists the services by domain.
+    request: {method: GET, path: services}
+  - name: Fire Event
+    resource: Event
+    description: Fires an event on the event bus.
+    fields:
+      - {name: event_type, label: Event type, required: true}
+      - {name: data, label: Data, type: json, default: "{}"}
+    request: {method: POST, path: "events/{{fields.event_type}}", body: "{{fields.data}}"}
+  - name: Get History
+    resource: History
+    description: Reads an entity's state history since a moment.
+    fields:
+      - {name: start, label: Since, type: datetime, required: true}
+      - {name: entity_id, label: Entity ID, required: true}
+    request: {method: GET, path: "history/period/{{fields.start}}", query: {filter_entity_id: "{{fields.entity_id}}"}}
+  - name: Get Logbook
+    resource: History
+    description: Reads logbook entries since a moment.
+    fields:
+      - {name: start, label: Since, type: datetime, required: true}
+    request: {method: GET, path: "logbook/{{fields.start}}"}
+  - name: Render Template
+    resource: Template
+    description: Renders a Jinja template.
+    fields:
+      - {name: template, label: Template, type: textarea, required: true, description: "A Jinja template, like the state of sun.sun."}
+    request: {method: POST, path: template, body: {template: "{{fields.template}}"}}
+
+i18n:
+  pt-BR:
+    description: "Leia e defina estados de entidades, chame serviços, dispare eventos, leia histórico e diário e renderize templates no Home Assistant."
+    triggers:
+      State Changed: {name: "Estado mudou", description: "Dispara quando o estado de uma entidade muda.", fields: {entity_id: "ID da entidade"}}
+    actions:
+      Get Config: {name: "Configuração", description: "Lê a configuração da instância."}
+      List States: {name: "Listar estados", description: "Lista todas as entidades com os estados."}
+      Get State: {name: "Buscar estado", description: "Lê o estado de uma entidade.", fields: {entity_id: "ID da entidade"}}
+      Set State: {name: "Definir estado", description: "Define o estado no Home Assistant, sem mexer no aparelho.", fields: {entity_id: "ID da entidade", state: "Estado", attributes: "Atributos"}}
+      Call Service: {name: "Chamar serviço", description: "Chama um serviço, como light.turn_on.", fields: {domain: "Domínio", service: "Serviço", data: "Dados"}}
+      List Services: {name: "Listar serviços", description: "Lista os serviços por domínio."}
+      Fire Event: {name: "Disparar evento", description: "Dispara um evento no barramento.", fields: {event_type: "Tipo de evento", data: "Dados"}}
+      Get History: {name: "Histórico", description: "Lê o histórico de estados de uma entidade.", fields: {start: "Desde", entity_id: "ID da entidade"}}
+      Get Logbook: {name: "Diário", description: "Lê as entradas do diário desde um momento.", fields: {start: "Desde"}}
+      Render Template: {name: "Renderizar template", description: "Renderiza um template Jinja.", fields: {template: "Template"}}
