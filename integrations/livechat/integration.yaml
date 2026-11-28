@@ -1,0 +1,120 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/heddlehq/Bobbin/main/priv/integration.schema.json
+#
+# LiveChat Agent Chat and Configuration APIs v3.5 with a personal access token:
+# chats, events, tags and agents, plus webhooks.
+id: livechat
+name: LiveChat
+version: 1.0.0
+homepage: https://platform.text.com/docs/messaging/agent-chat-api
+description: List and read chats, send messages, transfer, tag and close chats, list agents and react to incoming chats and messages on LiveChat.
+icon: hero-chat-bubble-oval-left
+logo: |-
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><rect width="24" height="24" rx="5" fill="#FFFFFF"/><svg x="3.00" y="3.00" width="18.00" height="18.00" viewBox="0 0 24 24" fill="#FF5100"><title>LiveChat</title><path d="M23.849 14.91c-.24 2.94-2.73 5.22-5.7 5.19h-3.15l-6 3.9v-3.9l6-3.9h3.15c.93.03 1.71-.66 1.83-1.59.18-3 .18-6-.06-9-.06-.84-.75-1.47-1.56-1.53-2.04-.09-4.2-.18-6.36-.18s-4.32.06-6.36.21c-.84.06-1.5.69-1.56 1.53-.21 3-.24 6-.06 9 .09.93.9 1.59 1.83 1.56h3.15v3.9h-3.15a5.644 5.644 0 01-5.7-5.19c-.21-3.21-.18-6.39.06-9.6a5.57 5.57 0 015.19-5.1c2.1-.15 4.35-.21 6.6-.21s4.5.06 6.63.24a5.57 5.57 0 015.19 5.1c.21 3.18.24 6.39.03 9.57z"/></svg></svg>
+category: support
+base_url: https://api.livechatinc.com/v3.5/
+credential:
+  label: LiveChat
+  fields:
+    - {name: account_id, label: Account ID, required: true, description: "developers.livechat.com › Tools › Personal Access Tokens."}
+    - {name: token, label: Personal access token, secret: true, required: true}
+  auth:
+    type: basic
+    username: "{{credential.account_id}}"
+    password: "{{credential.token}}"
+errors:
+  message_path: error.message
+triggers:
+  - name: Chat Event
+    description: Starts the flow on new chats, messages or closed chats.
+    fields:
+      - {name: client_id, label: App client ID, required: true, description: The client ID of your app in the Developer Console.}
+      - name: action
+        label: Event
+        type: select
+        required: true
+        default: incoming_chat
+        options:
+          - {label: New chat, value: incoming_chat}
+          - {label: New message, value: incoming_event}
+          - {label: Chat closed, value: chat_deactivated}
+          - {label: Chat transferred, value: chat_transferred}
+          - {label: Tag added, value: thread_tagged}
+    webhook:
+      register:
+        request: {method: POST, path: configuration/action/register_webhook, body: {action: "{{fields.action}}", url: "{{webhook.url}}", secret_key: "{{webhook.secret}}", owner_client_id: "{{fields.client_id}}", type: license}}
+        id_path: id
+      unregister:
+        request: {method: POST, path: configuration/action/unregister_webhook, body: {id: "{{webhook.id}}", owner_client_id: "{{fields.client_id}}"}}
+actions:
+  - name: List Chats
+    resource: Chat
+    description: Lists chats, newest first.
+    fields:
+      - {name: limit, label: Limit, type: number, default: 25}
+    request: {method: POST, path: agent/action/list_chats, body: {limit: "{{fields.limit}}", sort_order: desc}}
+    output: {path: chats_summary}
+  - name: Get Chat
+    resource: Chat
+    description: Reads a chat's latest thread.
+    fields:
+      - {name: chat_id, label: Chat ID, required: true}
+    request: {method: POST, path: agent/action/get_chat, body: {chat_id: "{{fields.chat_id}}"}}
+  - name: Send Message
+    resource: Chat
+    description: Sends a message in a chat.
+    fields:
+      - {name: chat_id, label: Chat ID, required: true}
+      - {name: text, label: Message, type: textarea, required: true}
+    request: {method: POST, path: agent/action/send_event, body: {chat_id: "{{fields.chat_id}}", event: {type: message, text: "{{fields.text}}", visibility: all}}}
+  - name: Add Internal Note
+    resource: Chat
+    description: Writes a note only agents see.
+    fields:
+      - {name: chat_id, label: Chat ID, required: true}
+      - {name: text, label: Note, type: textarea, required: true}
+    request: {method: POST, path: agent/action/send_event, body: {chat_id: "{{fields.chat_id}}", event: {type: message, text: "{{fields.text}}", visibility: agents}}}
+  - name: Transfer Chat
+    resource: Chat
+    description: Moves a chat to a group.
+    fields:
+      - {name: id, label: Chat ID, required: true}
+      - {name: group_id, label: Group ID, type: number, required: true}
+    request: {method: POST, path: agent/action/transfer_chat, body: {id: "{{fields.id}}", target: {type: group, ids: ["{{fields.group_id}}"]}}}
+  - name: Tag Thread
+    resource: Chat
+    description: Adds a tag to a chat thread.
+    fields:
+      - {name: chat_id, label: Chat ID, required: true}
+      - {name: thread_id, label: Thread ID, required: true}
+      - {name: tag, label: Tag, required: true}
+    request: {method: POST, path: agent/action/tag_thread, body: {chat_id: "{{fields.chat_id}}", thread_id: "{{fields.thread_id}}", tag: "{{fields.tag}}"}}
+  - name: Close Chat
+    resource: Chat
+    description: Closes a chat.
+    fields:
+      - {name: id, label: Chat ID, required: true}
+    request: {method: POST, path: agent/action/deactivate_chat, body: {id: "{{fields.id}}"}}
+  - name: List Agents
+    resource: Agent
+    description: Lists the agents.
+    request: {method: POST, path: configuration/action/list_agents, body: {}}
+  - name: List Groups
+    resource: Agent
+    description: Lists the groups.
+    request: {method: POST, path: configuration/action/list_groups, body: {}}
+
+i18n:
+  pt-BR:
+    description: "Liste e leia chats, envie mensagens, transfira, marque e encerre chats, liste agentes e reaja a novos chats e mensagens no LiveChat."
+    triggers:
+      Chat Event: {name: "Evento de chat", description: "Dispara em novos chats, mensagens ou chats encerrados.", fields: {client_id: "Client ID do app", action: "Evento"}}
+    actions:
+      List Chats: {name: "Listar chats", description: "Lista os chats, dos mais novos.", fields: {limit: "Limite"}}
+      Get Chat: {name: "Buscar chat", description: "Lê a última conversa de um chat.", fields: {chat_id: "ID do chat"}}
+      Send Message: {name: "Enviar mensagem", description: "Envia uma mensagem no chat.", fields: {chat_id: "ID do chat", text: "Mensagem"}}
+      Add Internal Note: {name: "Nota interna", description: "Escreve uma nota que só os agentes veem.", fields: {chat_id: "ID do chat", text: "Nota"}}
+      Transfer Chat: {name: "Transferir chat", description: "Passa o chat para um grupo.", fields: {id: "ID do chat", group_id: "ID do grupo"}}
+      Tag Thread: {name: "Marcar conversa", description: "Põe uma tag na conversa.", fields: {chat_id: "ID do chat", thread_id: "ID da conversa", tag: "Tag"}}
+      Close Chat: {name: "Encerrar chat", description: "Encerra um chat.", fields: {id: "ID do chat"}}
+      List Agents: {name: "Listar agentes", description: "Lista os agentes."}
+      List Groups: {name: "Listar grupos", description: "Lista os grupos."}
