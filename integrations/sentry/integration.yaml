@@ -1,0 +1,203 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/heddlehq/Bobbin/main/priv/integration.schema.json
+#
+# Sentry web API (/api/0/) with a bearer auth token, on sentry.io, its US or EU region,
+# or a self-hosted host. Organizations, projects and teams go by slug; paths end in a
+# slash, as Sentry wants.
+id: sentry
+name: Sentry
+version: 1.0.0
+homepage: https://docs.sentry.io/api/
+description: Find, resolve, assign and delete issues, read their events, and manage releases, deploys, projects and teams on Sentry.
+icon: hero-bug-ant
+logo: |-
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><rect width="24" height="24" rx="5" fill="#FFFFFF"/><svg x="3.00" y="3.00" width="18.00" height="18.00" viewBox="0 0 24 24"><path d="M13.91 2.505c-.873-1.448-2.972-1.448-3.844 0L6.904 7.92a15.478 15.478 0 0 1 8.53 12.811h-2.221A13.301 13.301 0 0 0 5.784 9.814l-2.926 5.06a7.65 7.65 0 0 1 4.435 5.848H2.194a.365.365 0 0 1-.298-.534l1.413-2.402a5.16 5.16 0 0 0-1.614-.913L.296 19.275a2.182 2.182 0 0 0 .812 2.999 2.24 2.24 0 0 0 1.086.288h6.983a9.322 9.322 0 0 0-3.845-8.318l1.11-1.922a11.47 11.47 0 0 1 4.95 10.24h5.915a17.242 17.242 0 0 0-7.885-15.28l2.244-3.845a.37.37 0 0 1 .504-.13c.255.14 9.75 16.708 9.928 16.9a.365.365 0 0 1-.327.543h-2.287c.029.612.029 1.223 0 1.831h2.297a2.206 2.206 0 0 0 1.922-3.31z"/></svg></svg>
+category: monitoring
+base_url: "https://{{credential.host}}/api/0/"
+credential:
+  label: Sentry
+  fields:
+    - {name: token, label: Auth token, secret: true, required: true, description: "Settings › Auth Tokens, or an internal integration's token."}
+    - {name: host, label: Host, required: true, default: sentry.io, description: "sentry.io, us.sentry.io, de.sentry.io or your own."}
+  auth:
+    type: bearer
+    token: "{{credential.token}}"
+errors:
+  message_path: detail
+actions:
+  - name: List Organizations
+    resource: Organization
+    description: Lists the organizations of the token.
+    request: {method: GET, path: organizations/}
+  - name: List Projects
+    resource: Project
+    description: Lists the projects of an organization.
+    fields:
+      - {name: org, label: Organization, type: select, required: true, options_from: {request: {method: GET, path: organizations/}, label: name, value: slug}}
+    request: {method: GET, path: "organizations/{{fields.org}}/projects/"}
+  - name: Get Project
+    resource: Project
+    description: Reads a project.
+    fields:
+      - {name: org, label: Organization, type: select, required: true, options_from: {request: {method: GET, path: organizations/}, label: name, value: slug}}
+      - {name: project, label: Project, required: true, description: Its slug.}
+    request: {method: GET, path: "projects/{{fields.org}}/{{fields.project}}/"}
+  - name: Create Project
+    resource: Project
+    description: Makes a project under a team.
+    fields:
+      - {name: org, label: Organization, type: select, required: true, options_from: {request: {method: GET, path: organizations/}, label: name, value: slug}}
+      - {name: team, label: Team, required: true, description: Its slug.}
+      - {name: name, label: Name, required: true}
+      - {name: platform, label: Platform, description: "Like python, javascript-react or elixir."}
+    request: {method: POST, path: "teams/{{fields.org}}/{{fields.team}}/projects/", body: {name: "{{fields.name}}", platform: "{{fields.platform}}"}}
+  - name: Delete Project
+    resource: Project
+    description: Deletes a project.
+    fields:
+      - {name: org, label: Organization, type: select, required: true, options_from: {request: {method: GET, path: organizations/}, label: name, value: slug}}
+      - {name: project, label: Project, required: true}
+    request: {method: DELETE, path: "projects/{{fields.org}}/{{fields.project}}/"}
+  - name: List Project Keys
+    resource: Project
+    description: Lists the client keys (DSNs) of a project.
+    fields:
+      - {name: org, label: Organization, type: select, required: true, options_from: {request: {method: GET, path: organizations/}, label: name, value: slug}}
+      - {name: project, label: Project, required: true}
+    request: {method: GET, path: "projects/{{fields.org}}/{{fields.project}}/keys/"}
+  - name: List Issues
+    resource: Issue
+    description: Lists the issues of an organization that match a search, like is:unresolved.
+    fields:
+      - {name: org, label: Organization, type: select, required: true, options_from: {request: {method: GET, path: organizations/}, label: name, value: slug}}
+      - {name: query, label: Search, default: "is:unresolved"}
+      - {name: project, label: Project ID, description: Empty for all.}
+      - {name: environment, label: Environment}
+      - {name: period, label: Period, type: select, default: 14d, options: [{label: 24 hours, value: 24h}, {label: 14 days, value: 14d}, {label: 90 days, value: 90d}]}
+      - {name: sort, label: Sort by, type: select, default: date, options: [{label: Last seen, value: date}, {label: First seen, value: new}, {label: Events, value: freq}, {label: Users, value: user}]}
+      - {name: limit, label: Limit, type: number, default: 25}
+    request: {method: GET, path: "organizations/{{fields.org}}/issues/", query: {query: "{{fields.query}}", project: "{{fields.project}}", environment: "{{fields.environment}}", statsPeriod: "{{fields.period}}", sort: "{{fields.sort}}", limit: "{{fields.limit}}"}}
+  - name: Get Issue
+    resource: Issue
+    description: Reads an issue.
+    fields:
+      - {name: org, label: Organization, type: select, required: true, options_from: {request: {method: GET, path: organizations/}, label: name, value: slug}}
+      - {name: id, label: Issue ID, required: true}
+    request: {method: GET, path: "organizations/{{fields.org}}/issues/{{fields.id}}/"}
+  - name: Update Issue
+    resource: Issue
+    description: Resolves, ignores or reopens an issue, or assigns it.
+    fields:
+      - {name: org, label: Organization, type: select, required: true, options_from: {request: {method: GET, path: organizations/}, label: name, value: slug}}
+      - {name: id, label: Issue ID, required: true}
+      - {name: status, label: Status, type: select, options: [{label: Resolved, value: resolved}, {label: Resolved in next release, value: resolvedInNextRelease}, {label: Unresolved, value: unresolved}, {label: Ignored, value: ignored}]}
+      - {name: assigned_to, label: Assign to, description: "A username, user:<id> or team:<id>."}
+      - {name: is_bookmarked, label: Bookmarked, type: boolean}
+    request: {method: PUT, path: "organizations/{{fields.org}}/issues/{{fields.id}}/", body: {status: "{{fields.status}}", assignedTo: "{{fields.assigned_to}}", isBookmarked: "{{fields.is_bookmarked}}"}}
+  - name: Delete Issue
+    resource: Issue
+    description: Deletes an issue and its events.
+    fields:
+      - {name: org, label: Organization, type: select, required: true, options_from: {request: {method: GET, path: organizations/}, label: name, value: slug}}
+      - {name: id, label: Issue ID, required: true}
+    request: {method: DELETE, path: "organizations/{{fields.org}}/issues/{{fields.id}}/"}
+  - name: List Issue Events
+    resource: Issue
+    description: Lists the events of an issue.
+    fields:
+      - {name: org, label: Organization, type: select, required: true, options_from: {request: {method: GET, path: organizations/}, label: name, value: slug}}
+      - {name: id, label: Issue ID, required: true}
+      - {name: full, label: Full events, type: boolean}
+    request: {method: GET, path: "organizations/{{fields.org}}/issues/{{fields.id}}/events/", query: {full: "{{fields.full}}"}}
+  - name: Get Latest Event
+    resource: Issue
+    description: Reads the latest event of an issue, with the stack trace.
+    fields:
+      - {name: org, label: Organization, type: select, required: true, options_from: {request: {method: GET, path: organizations/}, label: name, value: slug}}
+      - {name: id, label: Issue ID, required: true}
+    request: {method: GET, path: "organizations/{{fields.org}}/issues/{{fields.id}}/events/latest/"}
+  - name: List Releases
+    resource: Release
+    description: Lists the releases of an organization.
+    fields:
+      - {name: org, label: Organization, type: select, required: true, options_from: {request: {method: GET, path: organizations/}, label: name, value: slug}}
+      - {name: query, label: Search}
+    request: {method: GET, path: "organizations/{{fields.org}}/releases/", query: {query: "{{fields.query}}"}}
+  - name: Create Release
+    resource: Release
+    description: Makes a release for projects, optionally with its commit.
+    fields:
+      - {name: org, label: Organization, type: select, required: true, options_from: {request: {method: GET, path: organizations/}, label: name, value: slug}}
+      - {name: version, label: Version, required: true}
+      - {name: projects, label: Projects, required: true, description: Project slugs with commas.}
+      - {name: ref, label: Commit ref}
+      - {name: url, label: URL}
+      - {name: date_released, label: Released at, type: datetime}
+    request: {method: POST, path: "organizations/{{fields.org}}/releases/", body: {version: "{{fields.version}}", projects: {_each: "{{fields.projects}}", _value: "{{item}}"}, ref: "{{fields.ref}}", url: "{{fields.url}}", dateReleased: "{{fields.date_released}}"}}
+  - name: Get Release
+    resource: Release
+    description: Reads a release.
+    fields:
+      - {name: org, label: Organization, type: select, required: true, options_from: {request: {method: GET, path: organizations/}, label: name, value: slug}}
+      - {name: version, label: Version, required: true}
+    request: {method: GET, path: "organizations/{{fields.org}}/releases/{{fields.version | path}}/"}
+  - name: Delete Release
+    resource: Release
+    description: Deletes a release.
+    fields:
+      - {name: org, label: Organization, type: select, required: true, options_from: {request: {method: GET, path: organizations/}, label: name, value: slug}}
+      - {name: version, label: Version, required: true}
+    request: {method: DELETE, path: "organizations/{{fields.org}}/releases/{{fields.version | path}}/"}
+  - name: Create Deploy
+    resource: Release
+    description: Records a deploy of a release to an environment.
+    fields:
+      - {name: org, label: Organization, type: select, required: true, options_from: {request: {method: GET, path: organizations/}, label: name, value: slug}}
+      - {name: version, label: Version, required: true}
+      - {name: environment, label: Environment, required: true, default: production}
+      - {name: name, label: Name}
+      - {name: url, label: URL}
+    request: {method: POST, path: "organizations/{{fields.org}}/releases/{{fields.version | path}}/deploys/", body: {environment: "{{fields.environment}}", name: "{{fields.name}}", url: "{{fields.url}}"}}
+  - name: List Teams
+    resource: Team
+    description: Lists the teams of an organization.
+    fields:
+      - {name: org, label: Organization, type: select, required: true, options_from: {request: {method: GET, path: organizations/}, label: name, value: slug}}
+    request: {method: GET, path: "organizations/{{fields.org}}/teams/"}
+  - name: Create Team
+    resource: Team
+    description: Makes a team.
+    fields:
+      - {name: org, label: Organization, type: select, required: true, options_from: {request: {method: GET, path: organizations/}, label: name, value: slug}}
+      - {name: slug, label: Slug, required: true}
+    request: {method: POST, path: "organizations/{{fields.org}}/teams/", body: {slug: "{{fields.slug}}"}}
+  - name: List Members
+    resource: Team
+    description: Lists the members of an organization.
+    fields:
+      - {name: org, label: Organization, type: select, required: true, options_from: {request: {method: GET, path: organizations/}, label: name, value: slug}}
+    request: {method: GET, path: "organizations/{{fields.org}}/members/"}
+
+i18n:
+  pt-BR:
+    description: "Encontre, resolva, atribua e exclua issues, leia os eventos delas e gerencie releases, deploys, projetos e times no Sentry."
+    actions:
+      List Organizations: {name: "Listar organizações", description: "Lista as organizações do token."}
+      List Projects: {name: "Listar projetos", description: "Lista os projetos de uma organização.", fields: {org: "Organização"}}
+      Get Project: {name: "Ler projeto", description: "Lê um projeto.", fields: {org: "Organização", project: "Projeto"}}
+      Create Project: {name: "Criar projeto", description: "Cria um projeto num time.", fields: {org: "Organização", team: "Time", name: "Nome", platform: "Plataforma"}}
+      Delete Project: {name: "Excluir projeto", description: "Exclui um projeto.", fields: {org: "Organização", project: "Projeto"}}
+      List Project Keys: {name: "Listar chaves do projeto", description: "Lista as chaves de cliente (DSNs) de um projeto.", fields: {org: "Organização", project: "Projeto"}}
+      List Issues: {name: "Listar issues", description: "Lista as issues de uma organização que batem com uma busca, como is:unresolved.", fields: {org: "Organização", query: "Busca", project: "ID do projeto", environment: "Ambiente", period: "Período", sort: "Ordenar por", limit: "Limite"}}
+      Get Issue: {name: "Ler issue", description: "Lê uma issue.", fields: {org: "Organização", id: "ID da issue"}}
+      Update Issue: {name: "Alterar issue", description: "Resolve, ignora ou reabre uma issue, ou a atribui.", fields: {org: "Organização", id: "ID da issue", status: "Status", assigned_to: "Atribuir a", is_bookmarked: "Favorita"}}
+      Delete Issue: {name: "Excluir issue", description: "Exclui uma issue e os eventos dela.", fields: {org: "Organização", id: "ID da issue"}}
+      List Issue Events: {name: "Listar eventos da issue", description: "Lista os eventos de uma issue.", fields: {org: "Organização", id: "ID da issue", full: "Eventos completos"}}
+      Get Latest Event: {name: "Ler último evento", description: "Lê o último evento de uma issue, com o stack trace.", fields: {org: "Organização", id: "ID da issue"}}
+      List Releases: {name: "Listar releases", description: "Lista as releases de uma organização.", fields: {org: "Organização", query: "Busca"}}
+      Create Release: {name: "Criar release", description: "Cria uma release para projetos, com o commit se quiser.", fields: {org: "Organização", version: "Versão", projects: "Projetos", ref: "Ref do commit", url: "URL", date_released: "Lançada em"}}
+      Get Release: {name: "Ler release", description: "Lê uma release.", fields: {org: "Organização", version: "Versão"}}
+      Delete Release: {name: "Excluir release", description: "Exclui uma release.", fields: {org: "Organização", version: "Versão"}}
+      Create Deploy: {name: "Registrar deploy", description: "Registra o deploy de uma release num ambiente.", fields: {org: "Organização", version: "Versão", environment: "Ambiente", name: "Nome", url: "URL"}}
+      List Teams: {name: "Listar times", description: "Lista os times de uma organização.", fields: {org: "Organização"}}
+      Create Team: {name: "Criar time", description: "Cria um time.", fields: {org: "Organização", slug: "Slug"}}
+      List Members: {name: "Listar membros", description: "Lista os membros de uma organização.", fields: {org: "Organização"}}
