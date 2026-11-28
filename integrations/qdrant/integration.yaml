@@ -1,0 +1,176 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/heddlehq/Bobbin/main/priv/integration.schema.json
+#
+# Qdrant REST API with an api-key header, on Qdrant Cloud or your own server: collections,
+# points with vectors and payloads, similarity search, filters and counts.
+id: qdrant
+name: Qdrant
+version: 1.0.0
+homepage: https://api.qdrant.tech
+description: Create collections, store points with vectors and payloads, search by similarity, filter, scroll and count on Qdrant.
+icon: hero-circle-stack
+logo: |-
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><rect width="24" height="24" rx="5" fill="#FFFFFF"/><svg x="3.00" y="3.00" width="18.00" height="18.00" viewBox="0 0 24 24" fill="#DC244C"><path d="m12 16.5 3.897-2.25v-4.5L12 7.5 8.103 9.75v4.5zM1.607 18 12 24l3.897-2.25v-4.5L12 19.5l-6.495-3.75v-7.5L12 4.5l6.495 3.75v15L22.393 21V6L12 0 1.607 6Z"/></svg></svg>
+category: ai
+base_url: "{{credential.url}}/"
+credential:
+  label: Qdrant
+  fields:
+    - {name: url, label: URL, required: true, default: "http://localhost:6333", description: "Your cluster, like https://xyz.cloud.qdrant.io:6333."}
+    - {name: api_key, label: API key, secret: true, description: Empty if your server has no key.}
+  auth:
+    type: header
+    name: api-key
+    value: "{{credential.api_key}}"
+errors:
+  message_path: status.error
+actions:
+  - name: List Collections
+    resource: Collection
+    description: Lists the collections.
+    request: {method: GET, path: collections}
+  - name: Get Collection
+    resource: Collection
+    description: Reads a collection, with its size and settings.
+    fields:
+      - {name: collection, label: Collection, required: true}
+    request: {method: GET, path: "collections/{{fields.collection}}"}
+  - name: Create Collection
+    resource: Collection
+    description: Creates a collection for vectors of a size.
+    fields:
+      - {name: collection, label: Collection, required: true}
+      - {name: size, label: Vector size, type: number, required: true, description: "Like 1536 for OpenAI text-embedding-3-small."}
+      - {name: distance, label: Distance, type: select, required: true, default: Cosine, options: [{label: Cosine, value: Cosine}, {label: Dot, value: Dot}, {label: Euclid, value: Euclid}, {label: Manhattan, value: Manhattan}]}
+      - {name: on_disk_payload, label: Payload on disk, type: boolean}
+    request:
+      method: PUT
+      path: "collections/{{fields.collection}}"
+      body: {vectors: {size: "{{fields.size}}", distance: "{{fields.distance}}"}, on_disk_payload: "{{fields.on_disk_payload}}"}
+  - name: Delete Collection
+    resource: Collection
+    description: Deletes a collection and its points.
+    fields:
+      - {name: collection, label: Collection, required: true}
+    request: {method: DELETE, path: "collections/{{fields.collection}}"}
+  - name: Upsert Point
+    resource: Point
+    description: Adds or replaces one point, with its vector and payload.
+    fields:
+      - {name: collection, label: Collection, required: true}
+      - {name: id, label: Point ID, required: true, description: A whole number or a UUID.}
+      - {name: vector, label: Vector, type: json, required: true, default: "{{result.data.0.embedding}}", description: "A list of numbers."}
+      - {name: payload, label: Payload, type: json, description: "Any data, like {\"text\": \"...\"}."}
+    request:
+      method: PUT
+      path: "collections/{{fields.collection}}/points"
+      query: {wait: "true"}
+      body: {points: [{id: "{{fields.id}}", vector: "{{fields.vector}}", payload: "{{fields.payload}}"}]}
+  - name: Upsert Points
+    resource: Point
+    description: Adds or replaces many points at once.
+    fields:
+      - {name: collection, label: Collection, required: true}
+      - {name: points, label: Points, type: json, required: true, description: "A list like [{\"id\": 1, \"vector\": [...], \"payload\": {...}}]."}
+    request:
+      method: PUT
+      path: "collections/{{fields.collection}}/points"
+      query: {wait: "true"}
+      body: {points: "{{fields.points}}"}
+  - name: Search
+    resource: Point
+    description: Finds the points closest to a vector, with their payloads.
+    fields:
+      - {name: collection, label: Collection, required: true}
+      - {name: vector, label: Vector, type: json, required: true, default: "{{result.data.0.embedding}}"}
+      - {name: limit, label: Results, type: number, default: 5}
+      - {name: filter, label: Filter, type: json, description: "Like {\"must\": [{\"key\": \"city\", \"match\": {\"value\": \"Recife\"}}]}."}
+      - {name: score_threshold, label: Min score, type: number}
+    request:
+      method: POST
+      path: "collections/{{fields.collection}}/points/query"
+      body: {query: "{{fields.vector}}", limit: "{{fields.limit}}", filter: "{{fields.filter}}", score_threshold: "{{fields.score_threshold}}", with_payload: true}
+  - name: Get Points
+    resource: Point
+    description: Reads points by ID.
+    fields:
+      - {name: collection, label: Collection, required: true}
+      - {name: ids, label: Point IDs, required: true, description: With commas.}
+      - {name: with_vector, label: With vectors, type: boolean}
+    request:
+      method: POST
+      path: "collections/{{fields.collection}}/points"
+      body: {ids: {_each: "{{fields.ids}}", _value: "{{item}}"}, with_payload: true, with_vector: "{{fields.with_vector}}"}
+  - name: Scroll Points
+    resource: Point
+    description: Lists points page by page, by a filter if you want.
+    fields:
+      - {name: collection, label: Collection, required: true}
+      - {name: filter, label: Filter, type: json}
+      - {name: limit, label: Limit, type: number, default: 10}
+      - {name: offset, label: From point ID, description: The next_page_offset of the last page.}
+    request:
+      method: POST
+      path: "collections/{{fields.collection}}/points/scroll"
+      body: {filter: "{{fields.filter}}", limit: "{{fields.limit}}", offset: "{{fields.offset}}", with_payload: true}
+  - name: Count Points
+    resource: Point
+    description: Counts points, by a filter if you want.
+    fields:
+      - {name: collection, label: Collection, required: true}
+      - {name: filter, label: Filter, type: json}
+    request:
+      method: POST
+      path: "collections/{{fields.collection}}/points/count"
+      body: {filter: "{{fields.filter}}", exact: true}
+  - name: Set Payload
+    resource: Point
+    description: Sets payload keys on points, keeping the others.
+    fields:
+      - {name: collection, label: Collection, required: true}
+      - {name: ids, label: Point IDs, required: true, description: With commas.}
+      - {name: payload, label: Payload, type: json, required: true}
+    request:
+      method: POST
+      path: "collections/{{fields.collection}}/points/payload"
+      query: {wait: "true"}
+      body: {points: {_each: "{{fields.ids}}", _value: "{{item}}"}, payload: "{{fields.payload}}"}
+  - name: Delete Points
+    resource: Point
+    description: Deletes points by ID.
+    fields:
+      - {name: collection, label: Collection, required: true}
+      - {name: ids, label: Point IDs, required: true, description: With commas.}
+    request:
+      method: POST
+      path: "collections/{{fields.collection}}/points/delete"
+      query: {wait: "true"}
+      body: {points: {_each: "{{fields.ids}}", _value: "{{item}}"}}
+  - name: Delete Points by Filter
+    resource: Point
+    description: Deletes every point that matches a filter.
+    fields:
+      - {name: collection, label: Collection, required: true}
+      - {name: filter, label: Filter, type: json, required: true}
+    request:
+      method: POST
+      path: "collections/{{fields.collection}}/points/delete"
+      query: {wait: "true"}
+      body: {filter: "{{fields.filter}}"}
+
+i18n:
+  pt-BR:
+    description: "Crie coleções, guarde pontos com vetores e payloads, busque por similaridade, filtre, pagine e conte no Qdrant."
+    actions:
+      List Collections: {name: "Listar coleções", description: "Lista as coleções."}
+      Get Collection: {name: "Ler coleção", description: "Lê uma coleção, com tamanho e configurações.", fields: {collection: "Coleção"}}
+      Create Collection: {name: "Criar coleção", description: "Cria uma coleção para vetores de um tamanho.", fields: {collection: "Coleção", size: "Tamanho do vetor", distance: "Distância", on_disk_payload: "Payload em disco"}}
+      Delete Collection: {name: "Excluir coleção", description: "Exclui uma coleção e seus pontos.", fields: {collection: "Coleção"}}
+      Upsert Point: {name: "Gravar ponto", description: "Adiciona ou substitui um ponto, com vetor e payload.", fields: {collection: "Coleção", id: "ID", vector: "Vetor", payload: "Payload"}}
+      Upsert Points: {name: "Gravar pontos", description: "Adiciona ou substitui muitos pontos de uma vez.", fields: {collection: "Coleção", points: "Pontos"}}
+      Search: {name: "Buscar", description: "Acha os pontos mais próximos de um vetor, com os payloads.", fields: {collection: "Coleção", vector: "Vetor", limit: "Limite", filter: "Filtro", score_threshold: "Score mínimo"}}
+      Get Points: {name: "Ler pontos", description: "Lê pontos por ID.", fields: {collection: "Coleção", ids: "IDs dos pontos", with_vector: "Com vetores"}}
+      Scroll Points: {name: "Paginar pontos", description: "Lista pontos página por página, por filtro se quiser.", fields: {collection: "Coleção", filter: "Filtro", limit: "Limite", offset: "A partir do ponto"}}
+      Count Points: {name: "Contar pontos", description: "Conta pontos, por filtro se quiser.", fields: {collection: "Coleção", filter: "Filtro"}}
+      Set Payload: {name: "Definir payload", description: "Define chaves do payload de pontos, mantendo as outras.", fields: {collection: "Coleção", ids: "IDs dos pontos", payload: "Payload"}}
+      Delete Points: {name: "Excluir pontos", description: "Exclui pontos por ID.", fields: {collection: "Coleção", ids: "IDs dos pontos"}}
+      Delete Points by Filter: {name: "Excluir pontos por filtro", description: "Exclui todos os pontos que batem com um filtro.", fields: {collection: "Coleção", filter: "Filtro"}}

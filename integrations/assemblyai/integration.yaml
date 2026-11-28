@@ -1,0 +1,142 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/heddlehq/Bobbin/main/priv/integration.schema.json
+#
+# AssemblyAI API with an API key in the Authorization header: transcribe audio by URL or
+# upload, with speakers, chapters and summaries, export subtitles and ask LeMUR.
+id: assemblyai
+name: AssemblyAI
+version: 1.0.0
+homepage: https://www.assemblyai.com/docs
+description: Transcribe audio and video with speakers, summaries and detected topics, export subtitles, search words and ask questions about transcripts on AssemblyAI.
+icon: hero-microphone
+logo: |-
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><rect width="24" height="24" rx="5" fill="#FFFFFF"/><svg x="3.00" y="3.00" width="18.00" height="18.00" viewBox="0 0 24 24"><title>AssemblyAI</title><path d="M10.595 1.5a3.695 3.695 0 00-3.444 2.355L0 22.26h5.432l5.629-14.486h.002a.96.96 0 011.782 0h.75V4.835h-1.393L13.498 1.5h-2.902z" fill="#2545D3"></path><path d="M7.151 3.855a3.695 3.695 0 013.26-2.35l-.002-.005H13.405c1.524 0 2.893.936 3.444 2.355L24 22.26h-5.525L11.54 4.413a2.528 2.528 0 00-4.609.006l.22-.564z" fill="#566DE8"></path></svg></svg>
+category: ai
+base_url: https://api.assemblyai.com/
+credential:
+  label: AssemblyAI
+  fields:
+    - {name: api_key, label: API key, secret: true, required: true, description: Dashboard › API keys.}
+  auth:
+    type: header
+    name: Authorization
+    value: "{{credential.api_key}}"
+errors:
+  message_path: error
+actions:
+  - name: Upload File
+    resource: File
+    description: Uploads an audio or video file and returns a URL to transcribe.
+    fields:
+      - {name: file, label: File, type: file, required: true, default: "{{result}}"}
+    request:
+      method: POST
+      path: v2/upload
+      body_type: binary
+      body: "{{fields.file}}"
+  - name: Transcribe
+    resource: Transcript
+    description: Starts transcribing audio from a URL and returns the transcript ID.
+    fields:
+      - {name: audio_url, label: Audio URL, required: true, default: "{{result.upload_url}}"}
+      - {name: speech_model, label: Model, type: select, options: [{label: Universal, value: universal}, {label: Slam-1, value: slam-1}, {label: Best, value: best}, {label: Nano, value: nano}]}
+      - {name: language_code, label: Language, description: "Like pt or en. Empty to detect it."}
+      - {name: speaker_labels, label: Tell speakers apart, type: boolean}
+      - {name: speakers_expected, label: Speakers, type: number}
+      - {name: summarization, label: Summarize, type: boolean}
+      - {name: auto_chapters, label: Chapters, type: boolean}
+      - {name: entity_detection, label: Detect entities, type: boolean}
+      - {name: sentiment_analysis, label: Sentiment, type: boolean}
+      - {name: iab_categories, label: Topics, type: boolean}
+      - {name: redact_pii, label: Hide personal data, type: boolean}
+      - {name: word_boost, label: Words to hear right, description: With commas.}
+      - {name: webhook_url, label: Webhook URL, description: Called when the transcript is done.}
+    request:
+      method: POST
+      path: v2/transcript
+      body:
+        audio_url: "{{fields.audio_url}}"
+        speech_model: "{{fields.speech_model}}"
+        language_code: "{{fields.language_code}}"
+        language_detection: {_if: "{{fields.language_code}}", _value: false}
+        speaker_labels: "{{fields.speaker_labels}}"
+        speakers_expected: "{{fields.speakers_expected}}"
+        summarization: "{{fields.summarization}}"
+        auto_chapters: "{{fields.auto_chapters}}"
+        entity_detection: "{{fields.entity_detection}}"
+        sentiment_analysis: "{{fields.sentiment_analysis}}"
+        iab_categories: "{{fields.iab_categories}}"
+        redact_pii: "{{fields.redact_pii}}"
+        word_boost: {_each: "{{fields.word_boost}}", _value: "{{item}}"}
+        webhook_url: "{{fields.webhook_url}}"
+  - name: Get Transcript
+    resource: Transcript
+    description: Reads a transcript, with its text and status.
+    fields:
+      - {name: id, label: Transcript ID, required: true, default: "{{result.id}}"}
+    request: {method: GET, path: "v2/transcript/{{fields.id}}"}
+  - name: List Transcripts
+    resource: Transcript
+    description: Lists your transcripts.
+    fields:
+      - {name: status, label: Status, type: select, options: [{label: Queued, value: queued}, {label: Processing, value: processing}, {label: Completed, value: completed}, {label: Error, value: error}]}
+      - {name: limit, label: Limit, type: number, default: 10}
+    request: {method: GET, path: v2/transcript, query: {status: "{{fields.status}}", limit: "{{fields.limit}}"}}
+  - name: Delete Transcript
+    resource: Transcript
+    description: Deletes the data of a transcript.
+    fields:
+      - {name: id, label: Transcript ID, required: true}
+    request: {method: DELETE, path: "v2/transcript/{{fields.id}}"}
+  - name: Get Sentences
+    resource: Transcript
+    description: Reads a transcript split into sentences.
+    fields:
+      - {name: id, label: Transcript ID, required: true, default: "{{result.id}}"}
+    request: {method: GET, path: "v2/transcript/{{fields.id}}/sentences"}
+  - name: Get Paragraphs
+    resource: Transcript
+    description: Reads a transcript split into paragraphs.
+    fields:
+      - {name: id, label: Transcript ID, required: true, default: "{{result.id}}"}
+    request: {method: GET, path: "v2/transcript/{{fields.id}}/paragraphs"}
+  - name: Get Subtitles
+    resource: Transcript
+    description: Exports a transcript as SRT or VTT subtitles.
+    fields:
+      - {name: id, label: Transcript ID, required: true, default: "{{result.id}}"}
+      - {name: format, label: Format, type: select, required: true, default: srt, options: [{label: SRT, value: srt}, {label: VTT, value: vtt}]}
+      - {name: chars_per_caption, label: Characters per caption, type: number}
+    request: {method: GET, path: "v2/transcript/{{fields.id}}/{{fields.format}}", query: {chars_per_caption: "{{fields.chars_per_caption}}"}}
+  - name: Search Words
+    resource: Transcript
+    description: Finds where words are said in a transcript.
+    fields:
+      - {name: id, label: Transcript ID, required: true}
+      - {name: words, label: Words, required: true, description: With commas.}
+    request: {method: GET, path: "v2/transcript/{{fields.id}}/word-search", query: {words: "{{fields.words}}"}}
+  - name: Ask LeMUR
+    resource: LeMUR
+    description: Asks a language model anything about one or more transcripts.
+    fields:
+      - {name: transcript_ids, label: Transcript IDs, required: true, default: "{{result.id}}", description: With commas.}
+      - {name: prompt, label: Prompt, type: textarea, required: true}
+      - {name: final_model, label: Model, type: select, default: anthropic/claude-sonnet-4-20250514, options: [{label: Claude Sonnet 4, value: anthropic/claude-sonnet-4-20250514}, {label: Claude 3.5 Haiku, value: anthropic/claude-3-5-haiku}, {label: Default, value: default}]}
+    request:
+      method: POST
+      path: lemur/v3/generate/task
+      body: {transcript_ids: {_each: "{{fields.transcript_ids}}", _value: "{{item}}"}, prompt: "{{fields.prompt}}", final_model: "{{fields.final_model}}"}
+
+i18n:
+  pt-BR:
+    description: "Transcreva áudio e vídeo com falantes, resumos e tópicos, exporte legendas, busque palavras e pergunte sobre transcrições na AssemblyAI."
+    actions:
+      Upload File: {name: "Enviar arquivo", description: "Envia um arquivo de áudio ou vídeo e devolve uma URL para transcrever.", fields: {file: "Arquivo"}}
+      Transcribe: {name: "Transcrever", description: "Começa a transcrever um áudio por URL e devolve o ID.", fields: {audio_url: "URL do áudio", speech_model: "Modelo", language_code: "Idioma", speaker_labels: "Separar falantes", speakers_expected: "Falantes", summarization: "Resumir", auto_chapters: "Capítulos", entity_detection: "Detectar entidades", sentiment_analysis: "Sentimento", iab_categories: "Tópicos", redact_pii: "Ocultar dados pessoais", word_boost: "Palavras para ouvir certo", webhook_url: "URL do webhook"}}
+      Get Transcript: {name: "Ler transcrição", description: "Lê uma transcrição, com texto e status.", fields: {id: "ID"}}
+      List Transcripts: {name: "Listar transcrições", description: "Lista suas transcrições.", fields: {status: "Status", limit: "Limite"}}
+      Delete Transcript: {name: "Excluir transcrição", description: "Apaga os dados de uma transcrição.", fields: {id: "ID"}}
+      Get Sentences: {name: "Ler frases", description: "Lê uma transcrição dividida em frases.", fields: {id: "ID"}}
+      Get Paragraphs: {name: "Ler parágrafos", description: "Lê uma transcrição dividida em parágrafos.", fields: {id: "ID"}}
+      Get Subtitles: {name: "Gerar legendas", description: "Exporta uma transcrição como legendas SRT ou VTT.", fields: {id: "ID", format: "Formato", chars_per_caption: "Caracteres por legenda"}}
+      Search Words: {name: "Buscar palavras", description: "Acha onde palavras são ditas numa transcrição.", fields: {id: "ID", words: "Palavras"}}
+      Ask LeMUR: {name: "Perguntar ao LeMUR", description: "Pergunta qualquer coisa a um modelo de linguagem sobre uma ou mais transcrições.", fields: {transcript_ids: "IDs das transcrições", prompt: "Prompt", final_model: "Modelo"}}
