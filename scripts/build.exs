@@ -34,6 +34,7 @@ paths = Path.wildcard("integrations/*/integration.yaml") |> Enum.sort()
           name: integration.name,
           version: integration.version,
           description: integration.description,
+          category: integration.category,
           icon: integration.icon,
           logo: integration.logo,
           author: map["author"],
