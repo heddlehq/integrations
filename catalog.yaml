@@ -417,7 +417,7 @@ integrations:
   - {id: marketstack, name: marketstack, category: finance, phase: 3, origin: n8n, auth: query, n8n: Marketstack, kind: manifest, status: planned}
   - {id: plaid, name: Plaid, category: finance, phase: 3, origin: extra, auth: body, kind: manifest, status: planned}
   - {id: ramp, name: Ramp, category: finance, phase: 3, origin: extra, auth: oauth2_cc, kind: package, lib: {name: ramp, version: 1.0.0, released: 2026-08-07}, status: planned}
-  - {id: wise, name: Wise, category: finance, phase: 3, origin: n8n, auth: bearer, n8n: Wise, kind: manifest, status: planned}
+  - {id: wise, name: Wise, category: finance, phase: 3, origin: n8n, auth: bearer, n8n: Wise, kind: manifest, status: draft}
   - {id: fillout, name: Fillout, category: forms, phase: 3, origin: extra, auth: bearer, kind: manifest, status: planned}
   - {id: form_io, name: Form.io, category: forms, phase: 3, origin: n8n, auth: login, n8n: FormIo, host: true, kind: manifest, status: planned}
   - {id: formstack, name: Formstack, category: forms, phase: 3, origin: n8n, auth: oauth2, n8n: Formstack, kind: manifest, status: planned}
@@ -536,9 +536,9 @@ integrations:
   - {id: lemon_squeezy, name: Lemon Squeezy, category: payments, phase: 3, origin: extra, auth: bearer, kind: manifest, status: draft}
   - {id: mollie, name: Mollie, category: payments, phase: 3, origin: extra, auth: bearer, kind: manifest, status: planned}
   - {id: paddle, name: Paddle, category: payments, phase: 3, origin: n8n, auth: bearer, n8n: Paddle, kind: manifest, status: draft}
-  - {id: razorpay, name: Razorpay, category: payments, phase: 3, origin: extra, auth: basic, kind: manifest, status: planned}
+  - {id: razorpay, name: Razorpay, category: payments, phase: 3, origin: extra, auth: basic, kind: manifest, status: draft}
   - {id: recurly, name: Recurly, category: payments, phase: 3, origin: extra, auth: basic, kind: manifest, status: planned}
-  - {id: square, name: Square, category: payments, phase: 3, origin: extra, auth: bearer, kind: manifest, status: planned}
+  - {id: square, name: Square, category: payments, phase: 3, origin: extra, auth: bearer, kind: manifest, status: draft}
   - {id: beeminder, name: Beeminder, category: productivity, phase: 3, origin: n8n, auth: query, n8n: Beeminder, kind: manifest, status: planned}
   - {id: clockify, name: Clockify, category: productivity, phase: 3, origin: n8n, auth: header, n8n: Clockify, kind: manifest, status: draft}
   - {id: coda, name: Coda, category: productivity, phase: 3, origin: n8n, auth: bearer, n8n: Coda, kind: manifest, status: draft}
@@ -548,7 +548,7 @@ integrations:
   - {id: quickbooks_time, name: QuickBooks Time, category: productivity, phase: 3, origin: extra, auth: oauth2, kind: manifest, status: planned}
   - {id: raindrop, name: Raindrop.io, category: productivity, phase: 3, origin: n8n, auth: oauth2, n8n: Raindrop, kind: manifest, status: planned}
   - {id: readwise, name: Readwise, category: productivity, phase: 3, origin: extra, auth: header, kind: manifest, status: planned}
-  - {id: ticktick, name: TickTick, category: productivity, phase: 3, origin: extra, auth: oauth2, kind: manifest, status: planned}
+  - {id: ticktick, name: TickTick, category: productivity, phase: 3, origin: extra, auth: oauth2, kind: manifest, status: draft}
   - {id: toggl, name: Toggl Track, category: productivity, phase: 3, origin: n8n, auth: basic, n8n: Toggl, kind: manifest, status: draft}
   - {id: zoho_sheet, name: Zoho Sheet, category: productivity, phase: 3, origin: extra, auth: oauth2, host: true, kind: manifest, status: planned}
   - {id: basecamp, name: Basecamp, category: project, phase: 3, origin: extra, auth: oauth2, kind: manifest, status: planned}

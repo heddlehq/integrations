@@ -1,0 +1,106 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/heddlehq/Bobbin/main/priv/integration.schema.json
+#
+# TickTick Open API with OAuth: projects and tasks (create, update, complete, delete).
+id: ticktick
+name: TickTick
+version: 1.0.0
+homepage: https://developer.ticktick.com/docs
+description: Create, update, complete and delete tasks, and list, create and delete projects on TickTick.
+icon: hero-check-circle
+logo: |-
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><rect width="24" height="24" rx="5" fill="#FFFFFF"/><svg x="3.00" y="3.00" width="18.00" height="18.00" viewBox="0 0 24 24" fill="#4772FA"><path d="M12 0C5.383 0 0 5.383 0 12s5.383 12 12 12 12-5.383 12-12h-2.7c0 5.128-4.172 9.3-9.3 9.3-5.128 0-9.3-4.172-9.3-9.3 0-5.128 4.172-9.3 9.3-9.3V0Zm7.4 2.583-7.505 9.371L8.388 9.08l-2.002 2.436 4.741 3.888a1.573 1.573 0 0 0 2.231-.233l8.504-10.617L19.4 2.583Z"/></svg></svg>
+category: productivity
+base_url: https://api.ticktick.com/open/v1/
+credential:
+  label: TickTick
+  auth:
+    type: oauth2
+    authorize_url: https://ticktick.com/oauth/authorize
+    token_url: https://ticktick.com/oauth/token
+    scopes: [tasks:read, tasks:write]
+    token_auth: basic
+errors:
+  message_path: errorMessage
+actions:
+  - name: Create Task
+    resource: Task
+    description: Adds a task to a project, or the inbox.
+    fields:
+      - {name: title, label: Title, required: true, default: "{{result}}"}
+      - {name: projectId, label: Project ID, description: Empty for the inbox.}
+      - {name: content, label: Notes, type: textarea}
+      - {name: dueDate, label: Due, type: datetime}
+      - {name: isAllDay, label: All day, type: boolean}
+      - {name: priority, label: Priority, type: select, format: number, options: [{label: None, value: "0"}, {label: Low, value: "1"}, {label: Medium, value: "3"}, {label: High, value: "5"}]}
+      - {name: timeZone, label: Time zone, default: America/Sao_Paulo}
+    request: {method: POST, path: task, body: {title: "{{fields.title}}", projectId: "{{fields.projectId}}", content: "{{fields.content}}", dueDate: "{{fields.dueDate}}", isAllDay: "{{fields.isAllDay}}", priority: "{{fields.priority}}", timeZone: "{{fields.timeZone}}"}}
+  - name: Get Task
+    resource: Task
+    description: Reads a task.
+    fields:
+      - {name: projectId, label: Project ID, required: true}
+      - {name: id, label: Task ID, required: true}
+    request: {method: GET, path: "project/{{fields.projectId}}/task/{{fields.id}}"}
+  - name: Update Task
+    resource: Task
+    description: Changes a task.
+    fields:
+      - {name: id, label: Task ID, required: true}
+      - {name: projectId, label: Project ID, required: true}
+      - {name: title, label: Title}
+      - {name: content, label: Notes, type: textarea}
+      - {name: dueDate, label: Due, type: datetime}
+      - {name: priority, label: Priority, type: select, format: number, options: [{label: None, value: "0"}, {label: Low, value: "1"}, {label: Medium, value: "3"}, {label: High, value: "5"}]}
+    request: {method: POST, path: "task/{{fields.id}}", body: {id: "{{fields.id}}", projectId: "{{fields.projectId}}", title: "{{fields.title}}", content: "{{fields.content}}", dueDate: "{{fields.dueDate}}", priority: "{{fields.priority}}"}}
+  - name: Complete Task
+    resource: Task
+    description: Marks a task done.
+    fields:
+      - {name: projectId, label: Project ID, required: true}
+      - {name: id, label: Task ID, required: true}
+    request: {method: POST, path: "project/{{fields.projectId}}/task/{{fields.id}}/complete"}
+  - name: Delete Task
+    resource: Task
+    description: Deletes a task.
+    fields:
+      - {name: projectId, label: Project ID, required: true}
+      - {name: id, label: Task ID, required: true}
+    request: {method: DELETE, path: "project/{{fields.projectId}}/task/{{fields.id}}"}
+  - name: List Projects
+    resource: Project
+    description: Lists your projects.
+    request: {method: GET, path: project}
+  - name: Get Project Tasks
+    resource: Project
+    description: Reads a project with its open tasks.
+    fields:
+      - {name: id, label: Project ID, required: true}
+    request: {method: GET, path: "project/{{fields.id}}/data"}
+  - name: Create Project
+    resource: Project
+    description: Creates a project.
+    fields:
+      - {name: name, label: Name, required: true}
+      - {name: color, label: Color, description: "Like #F18181."}
+      - {name: viewMode, label: View, type: select, options: [{label: List, value: list}, {label: Kanban, value: kanban}, {label: Timeline, value: timeline}]}
+    request: {method: POST, path: project, body: {name: "{{fields.name}}", color: "{{fields.color}}", viewMode: "{{fields.viewMode}}"}}
+  - name: Delete Project
+    resource: Project
+    description: Deletes a project and its tasks.
+    fields:
+      - {name: id, label: Project ID, required: true}
+    request: {method: DELETE, path: "project/{{fields.id}}"}
+
+i18n:
+  pt-BR:
+    description: "Crie, atualize, conclua e exclua tarefas, e liste, crie e exclua projetos no TickTick."
+    actions:
+      Create Task: {name: "Criar tarefa", description: "Adiciona uma tarefa a um projeto, ou à caixa de entrada.", fields: {title: "Título", projectId: "ID do projeto", content: "Notas", dueDate: "Prazo", isAllDay: "Dia inteiro", priority: "Prioridade", timeZone: "Fuso horário"}}
+      Get Task: {name: "Ler tarefa", description: "Lê uma tarefa.", fields: {projectId: "ID do projeto", id: "ID"}}
+      Update Task: {name: "Atualizar tarefa", description: "Muda uma tarefa.", fields: {id: "ID", projectId: "ID do projeto", title: "Título", content: "Notas", dueDate: "Prazo", priority: "Prioridade"}}
+      Complete Task: {name: "Concluir tarefa", description: "Marca uma tarefa como feita.", fields: {projectId: "ID do projeto", id: "ID"}}
+      Delete Task: {name: "Excluir tarefa", description: "Exclui uma tarefa.", fields: {projectId: "ID do projeto", id: "ID"}}
+      List Projects: {name: "Listar projetos", description: "Lista seus projetos."}
+      Get Project Tasks: {name: "Ler tarefas do projeto", description: "Lê um projeto com as tarefas abertas.", fields: {id: "ID"}}
+      Create Project: {name: "Criar projeto", description: "Cria um projeto.", fields: {name: "Nome", color: "Cor", viewMode: "Visualização"}}
+      Delete Project: {name: "Excluir projeto", description: "Exclui um projeto e suas tarefas.", fields: {id: "ID"}}

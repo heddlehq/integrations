@@ -1,0 +1,169 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/heddlehq/Bobbin/main/priv/integration.schema.json
+#
+# Square API with an access token, in production or the sandbox: payments, refunds,
+# customers, orders, payment links, invoices and catalog, plus webhook subscriptions.
+id: square
+name: Square
+version: 1.0.0
+homepage: https://developer.squareup.com/reference/square
+description: Take and refund payments, create payment links, orders and invoices, manage customers and the catalog, and react to payments and orders on Square.
+icon: hero-credit-card
+logo: |-
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><rect width="24" height="24" rx="5" fill="#FFFFFF"/><svg x="3.00" y="3.00" width="18.00" height="18.00" viewBox="0 0 24 24" fill="#3E4348"><path d="M4.01 0A4.01 4.01 0 000 4.01v15.98c0 2.21 1.8 4 4.01 4.01h15.98C22.2 24 24 22.2 24 19.99V4A4.01 4.01 0 0019.99 0H4zm1.62 4.36h12.74c.7 0 1.26.57 1.26 1.27v12.74c0 .7-.56 1.27-1.26 1.27H5.63c-.7 0-1.26-.57-1.26-1.27V5.63a1.27 1.27 0 011.26-1.27zm3.83 4.35a.73.73 0 00-.73.73v5.09c0 .4.32.72.72.72h5.1a.73.73 0 00.73-.72V9.44a.73.73 0 00-.73-.73h-5.1Z"/></svg></svg>
+category: payments
+base_url: "https://{{credential.host}}/v2/"
+headers:
+  Square-Version: "2025-10-16"
+credential:
+  label: Square
+  fields:
+    - {name: token, label: Access token, secret: true, required: true, description: Developer console › your app › Credentials.}
+    - {name: host, label: Environment, type: select, required: true, default: connect.squareup.com, options: [{label: Production, value: connect.squareup.com}, {label: Sandbox, value: connect.squareupsandbox.com}]}
+  auth:
+    type: bearer
+    token: "{{credential.token}}"
+errors:
+  message_path: errors.0.detail
+triggers:
+  - name: Event
+    description: Starts the flow when a payment, order, customer or invoice changes, by the events you pick.
+    fields:
+      - {name: events, label: Events, required: true, default: "payment.created,payment.updated", description: "With commas, like payment.created, payment.updated, order.created, order.updated, customer.created, invoice.payment_made, refund.created."}
+    webhook:
+      register:
+        request: {method: POST, path: webhooks/subscriptions, body: {idempotency_key: "heddle-{{time.now}}", subscription: {name: Heddle, notification_url: "{{webhook.url}}", event_types: {_each: "{{fields.events}}", _value: "{{item}}"}}}}
+        id_path: subscription.id
+        secret_path: subscription.signature_key
+      unregister:
+        request: {method: DELETE, path: "webhooks/subscriptions/{{webhook.id}}"}
+actions:
+  - name: Create Payment Link
+    resource: Payment Link
+    description: Creates a checkout link for an amount.
+    fields:
+      - {name: location_id, label: Location ID, required: true}
+      - {name: name, label: Item, required: true}
+      - {name: amount, label: Amount (cents), type: number, required: true}
+      - {name: currency, label: Currency, required: true, default: USD}
+      - {name: redirect_url, label: "After paying, go to"}
+    request: {method: POST, path: online-checkout/payment-links, body: {idempotency_key: "heddle-{{time.now}}-{{fields.amount}}", quick_pay: {name: "{{fields.name}}", price_money: {amount: "{{fields.amount}}", currency: "{{fields.currency}}"}, location_id: "{{fields.location_id}}"}, checkout_options: {_if: "{{fields.redirect_url}}", redirect_url: "{{fields.redirect_url}}"}}}
+  - name: Get Payment
+    resource: Payment
+    description: Reads a payment.
+    fields:
+      - {name: id, label: Payment ID, required: true}
+    request: {method: GET, path: "payments/{{fields.id}}"}
+  - name: List Payments
+    resource: Payment
+    description: Lists payments, newest first, from a date if you want.
+    fields:
+      - {name: begin_time, label: From, type: datetime}
+      - {name: location_id, label: Location ID}
+      - {name: limit, label: Limit, type: number, default: 50}
+    request: {method: GET, path: payments, query: {begin_time: "{{fields.begin_time}}", location_id: "{{fields.location_id}}", limit: "{{fields.limit}}", sort_order: DESC}}
+  - name: Refund Payment
+    resource: Refund
+    description: Refunds all or part of a payment.
+    fields:
+      - {name: payment_id, label: Payment ID, required: true}
+      - {name: amount, label: Amount (cents), type: number, required: true}
+      - {name: currency, label: Currency, required: true, default: USD}
+      - {name: reason, label: Reason}
+    request: {method: POST, path: refunds, body: {idempotency_key: "heddle-{{fields.payment_id}}-{{time.now}}", payment_id: "{{fields.payment_id}}", amount_money: {amount: "{{fields.amount}}", currency: "{{fields.currency}}"}, reason: "{{fields.reason}}"}}
+  - name: Create Customer
+    resource: Customer
+    description: Adds a customer.
+    fields:
+      - {name: given_name, label: First name}
+      - {name: family_name, label: Last name}
+      - {name: email_address, label: Email}
+      - {name: phone_number, label: Phone}
+      - {name: company_name, label: Company}
+      - {name: note, label: Note}
+    request: {method: POST, path: customers, body: {given_name: "{{fields.given_name}}", family_name: "{{fields.family_name}}", email_address: "{{fields.email_address}}", phone_number: "{{fields.phone_number}}", company_name: "{{fields.company_name}}", note: "{{fields.note}}"}}
+  - name: Search Customers
+    resource: Customer
+    description: Finds customers by email or phone.
+    fields:
+      - {name: email, label: Email}
+      - {name: phone, label: Phone}
+    request: {method: POST, path: customers/search, body: {query: {filter: {email_address: {_if: "{{fields.email}}", exact: "{{fields.email}}"}, phone_number: {_if: "{{fields.phone}}", exact: "{{fields.phone}}"}}}}}
+  - name: Update Customer
+    resource: Customer
+    description: Changes a customer.
+    fields:
+      - {name: id, label: Customer ID, required: true}
+      - {name: given_name, label: First name}
+      - {name: family_name, label: Last name}
+      - {name: email_address, label: Email}
+      - {name: phone_number, label: Phone}
+      - {name: note, label: Note}
+    request: {method: PUT, path: "customers/{{fields.id}}", body: {given_name: "{{fields.given_name}}", family_name: "{{fields.family_name}}", email_address: "{{fields.email_address}}", phone_number: "{{fields.phone_number}}", note: "{{fields.note}}"}}
+  - name: Delete Customer
+    resource: Customer
+    description: Deletes a customer.
+    fields:
+      - {name: id, label: Customer ID, required: true}
+    request: {method: DELETE, path: "customers/{{fields.id}}"}
+  - name: Create Order
+    resource: Order
+    description: Creates an order from line items.
+    fields:
+      - {name: location_id, label: Location ID, required: true}
+      - {name: line_items, label: Items, type: json, required: true, description: "Like [{\"name\": \"Coffee\", \"quantity\": \"2\", \"base_price_money\": {\"amount\": 450, \"currency\": \"USD\"}}]."}
+      - {name: customer_id, label: Customer ID}
+    request: {method: POST, path: orders, body: {idempotency_key: "heddle-{{time.now}}", order: {location_id: "{{fields.location_id}}", line_items: "{{fields.line_items}}", customer_id: "{{fields.customer_id}}"}}}
+  - name: Get Order
+    resource: Order
+    description: Reads an order.
+    fields:
+      - {name: id, label: Order ID, required: true}
+    request: {method: GET, path: "orders/{{fields.id}}"}
+  - name: Create Invoice
+    resource: Invoice
+    description: Creates a draft invoice for an order, to publish after.
+    fields:
+      - {name: location_id, label: Location ID, required: true}
+      - {name: order_id, label: Order ID, required: true}
+      - {name: customer_id, label: Customer ID, required: true}
+      - {name: due_date, label: Due date, required: true, description: "Like 2026-12-15."}
+      - {name: delivery_method, label: Send by, type: select, default: EMAIL, options: [{label: Email, value: EMAIL}, {label: SMS, value: SMS}, {label: Share manually, value: SHARE_MANUALLY}]}
+    request: {method: POST, path: invoices, body: {idempotency_key: "heddle-{{fields.order_id}}", invoice: {location_id: "{{fields.location_id}}", order_id: "{{fields.order_id}}", primary_recipient: {customer_id: "{{fields.customer_id}}"}, delivery_method: "{{fields.delivery_method}}", payment_requests: [{request_type: BALANCE, due_date: "{{fields.due_date}}"}], accepted_payment_methods: {card: true, bank_account: true}}}}
+  - name: Publish Invoice
+    resource: Invoice
+    description: Publishes a draft invoice, sending it to the customer.
+    fields:
+      - {name: id, label: Invoice ID, required: true}
+      - {name: version, label: Version, type: number, required: true, default: 0}
+    request: {method: POST, path: "invoices/{{fields.id}}/publish", body: {idempotency_key: "heddle-{{fields.id}}-pub", version: "{{fields.version}}"}}
+  - name: Search Catalog
+    resource: Catalog
+    description: Finds items in the catalog by name.
+    fields:
+      - {name: text, label: Search}
+    request: {method: POST, path: catalog/search-catalog-items, body: {text_filter: "{{fields.text}}"}}
+  - name: List Locations
+    resource: Location
+    description: Lists your locations.
+    request: {method: GET, path: locations}
+
+i18n:
+  pt-BR:
+    description: "Receba e reembolse pagamentos, crie links de pagamento, pedidos e faturas, gerencie clientes e o catálogo e reaja a pagamentos e pedidos no Square."
+    triggers:
+      Event: {name: "Evento", description: "Inicia o fluxo quando um pagamento, pedido, cliente ou fatura muda, pelos eventos escolhidos.", fields: {events: "Eventos"}}
+    actions:
+      Create Payment Link: {name: "Criar link de pagamento", description: "Cria um link de checkout para um valor.", fields: {location_id: "ID do local", name: "Item", amount: "Valor (centavos)", currency: "Moeda", redirect_url: "Depois de pagar, ir para"}}
+      Get Payment: {name: "Ler pagamento", description: "Lê um pagamento.", fields: {id: "ID"}}
+      List Payments: {name: "Listar pagamentos", description: "Lista pagamentos, mais novos primeiro, a partir de uma data se quiser.", fields: {begin_time: "De", location_id: "ID do local", limit: "Limite"}}
+      Refund Payment: {name: "Reembolsar pagamento", description: "Reembolsa todo ou parte de um pagamento.", fields: {payment_id: "ID do pagamento", amount: "Valor (centavos)", currency: "Moeda", reason: "Motivo"}}
+      Create Customer: {name: "Criar cliente", description: "Adiciona um cliente.", fields: {given_name: "Nome", family_name: "Sobrenome", email_address: "Email", phone_number: "Telefone", company_name: "Empresa", note: "Nota"}}
+      Search Customers: {name: "Buscar clientes", description: "Acha clientes por email ou telefone.", fields: {email: "Email", phone: "Telefone"}}
+      Update Customer: {name: "Atualizar cliente", description: "Muda um cliente.", fields: {id: "ID", given_name: "Nome", family_name: "Sobrenome", email_address: "Email", phone_number: "Telefone", note: "Nota"}}
+      Delete Customer: {name: "Excluir cliente", description: "Exclui um cliente.", fields: {id: "ID"}}
+      Create Order: {name: "Criar pedido", description: "Cria um pedido a partir de itens.", fields: {location_id: "ID do local", line_items: "Itens", customer_id: "ID do cliente"}}
+      Get Order: {name: "Ler pedido", description: "Lê um pedido.", fields: {id: "ID"}}
+      Create Invoice: {name: "Criar fatura", description: "Cria uma fatura em rascunho para um pedido, para publicar depois.", fields: {location_id: "ID do local", order_id: "ID do pedido", customer_id: "ID do cliente", due_date: "Vencimento", delivery_method: "Enviar por"}}
+      Publish Invoice: {name: "Publicar fatura", description: "Publica uma fatura em rascunho, enviando ao cliente.", fields: {id: "ID", version: "Versão"}}
+      Search Catalog: {name: "Buscar no catálogo", description: "Acha itens do catálogo pelo nome.", fields: {text: "Busca"}}
+      List Locations: {name: "Listar locais", description: "Lista seus locais."}
