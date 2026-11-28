@@ -1,0 +1,109 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/heddlehq/Bobbin/main/priv/integration.schema.json
+#
+# New Relic with a user API key: NRQL queries through NerdGraph, custom events and
+# logs, deployment markers and alert incidents.
+id: new_relic
+name: New Relic
+version: 1.0.0
+homepage: https://docs.newrelic.com/docs/apis/nerdgraph/get-started/introduction-new-relic-nerdgraph/
+description: Run NRQL queries, send custom events and logs, mark deployments, search entities and list alert issues on New Relic.
+icon: hero-chart-bar
+logo: |-
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><rect width="24" height="24" rx="5" fill="#FFFFFF"/><svg x="3.00" y="3.00" width="18.00" height="18.00" viewBox="0 0 24 24" fill="#1CE783"><path d="M8.0015 14.3091v7.384L12.0008 24V12.0008L1.6078 5.9996v4.6167ZM12.0008 0 2.8232 5.2976 6.8209 7.606l5.1799-2.9893 6.3936 3.6913v7.384l-5.1783 2.9908v4.6167l9.176-5.2991V5.9996Z"/></svg></svg>
+category: monitoring
+base_url: "https://api.{{credential.region}}newrelic.com/"
+credential:
+  label: New Relic
+  fields:
+    - {name: account_id, label: Account ID, required: true}
+    - {name: api_key, label: User API key, secret: true, required: true, description: "Your user › API keys, a key of type User."}
+    - {name: license_key, label: License key, secret: true, description: To send events and logs. Of type Ingest - License.}
+    - {name: region, label: Region, type: select, default: "", options: [{label: US, value: ""}, {label: EU, value: eu.}]}
+  auth:
+    type: header
+    name: API-Key
+    value: "{{credential.api_key}}"
+errors:
+  message_path: errors.0.message
+actions:
+  - name: Run NRQL
+    resource: Query
+    description: Runs an NRQL query and returns the results.
+    fields:
+      - {name: nrql, label: NRQL, type: textarea, required: true, description: "Like SELECT count(*) FROM Transaction SINCE 1 hour ago."}
+    request:
+      method: POST
+      path: graphql
+      body: {query: "query($q: Nrql!) { actor { account(id: {{credential.account_id}}) { nrql(query: $q) { results } } } }", variables: {q: "{{fields.nrql}}"}}
+  - name: Mark Deployment
+    resource: Change
+    description: Records a deployment on an entity, to see it on charts.
+    fields:
+      - {name: entityGuid, label: Entity GUID, required: true}
+      - {name: version, label: Version, required: true}
+      - {name: description, label: Description}
+      - {name: user, label: User}
+    request:
+      method: POST
+      path: graphql
+      body: {query: "mutation($d: ChangeTrackingDeploymentInput!) { changeTrackingCreateDeployment(deployment: $d) { deploymentId timestamp } }", variables: {d: {entityGuid: "{{fields.entityGuid}}", version: "{{fields.version}}", description: "{{fields.description}}", user: "{{fields.user}}"}}}
+  - name: Search Entities
+    resource: Entity
+    description: Finds apps, hosts and other entities by name.
+    fields:
+      - {name: name, label: Name, required: true}
+    request:
+      method: POST
+      path: graphql
+      body: {query: "query($q: String) { actor { entitySearch(queryBuilder: {name: $q}) { results { entities { guid name entityType domain alertSeverity } } } } }", variables: {q: "{{fields.name}}"}}
+  - name: List Alert Issues
+    resource: Alert
+    description: Lists open alert issues.
+    request:
+      method: POST
+      path: graphql
+      body: {query: "{ actor { account(id: {{credential.account_id}}) { aiIssues { issues(filter: {states: ACTIVATED}) { issues { issueId title priority state activatedAt } } } } } }"}
+  - name: Run NerdGraph
+    resource: Query
+    description: Runs any NerdGraph query or mutation.
+    fields:
+      - {name: query, label: GraphQL, type: textarea, required: true}
+      - {name: variables, label: Variables, type: json}
+    request: {method: POST, path: graphql, body: {query: "{{fields.query}}", variables: "{{fields.variables}}"}}
+  - name: Send Event
+    resource: Event
+    description: Sends a custom event to query with NRQL.
+    fields:
+      - {name: eventType, label: Event type, required: true, description: "Like Purchase."}
+      - {name: attributes, label: Attributes, type: json, required: true, description: "Like {\"amount\": 99.9, \"plan\": \"pro\"}."}
+    request:
+      method: POST
+      base_url: "https://insights-collector.{{credential.region}}newrelic.com/v1/"
+      path: "accounts/{{credential.account_id}}/events"
+      headers: {Api-Key: "{{credential.license_key}}"}
+      body: [{_merge: "{{fields.attributes}}", eventType: "{{fields.eventType}}"}]
+  - name: Send Log
+    resource: Log
+    description: Sends a log line.
+    fields:
+      - {name: message, label: Message, type: textarea, required: true, default: "{{result}}"}
+      - {name: level, label: Level, type: select, default: info, options: [{label: Debug, value: debug}, {label: Info, value: info}, {label: Warning, value: warn}, {label: Error, value: error}]}
+      - {name: service, label: Service}
+    request:
+      method: POST
+      base_url: "https://log-api.{{credential.region}}newrelic.com/"
+      path: log/v1
+      headers: {Api-Key: "{{credential.license_key}}"}
+      body: {message: "{{fields.message}}", level: "{{fields.level}}", service: "{{fields.service}}"}
+
+i18n:
+  pt-BR:
+    description: "Rode consultas NRQL, envie eventos e logs, marque deploys, busque entidades e liste alertas abertos no New Relic."
+    actions:
+      Run NRQL: {name: "Rodar NRQL", description: "Roda uma consulta NRQL e devolve os resultados.", fields: {nrql: "NRQL"}}
+      Mark Deployment: {name: "Marcar deploy", description: "Registra um deploy numa entidade, para ver nos gráficos.", fields: {entityGuid: "GUID da entidade", version: "Versão", description: "Descrição", user: "Usuário"}}
+      Search Entities: {name: "Buscar entidades", description: "Acha apps, hosts e outras entidades pelo nome.", fields: {name: "Nome"}}
+      List Alert Issues: {name: "Listar alertas", description: "Lista os alertas abertos."}
+      Run NerdGraph: {name: "Rodar NerdGraph", description: "Roda qualquer consulta ou mutação NerdGraph.", fields: {query: "GraphQL", variables: "Variáveis"}}
+      Send Event: {name: "Enviar evento", description: "Envia um evento personalizado para consultar com NRQL.", fields: {eventType: "Tipo de evento", attributes: "Atributos"}}
+      Send Log: {name: "Enviar log", description: "Envia uma linha de log.", fields: {message: "Mensagem", level: "Nível", service: "Serviço"}}
