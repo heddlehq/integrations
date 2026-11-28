@@ -1,0 +1,214 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/heddlehq/Bobbin/main/priv/integration.schema.json
+#
+# Replicate HTTP API with a bearer token. A prediction runs a model version (or an
+# official model, or a deployment) on its input; "Prefer: wait" holds the call up to 60
+# seconds for the output. Trainings fine-tune a model into a destination model.
+id: replicate
+name: Replicate
+version: 1.0.0
+homepage: https://replicate.com/docs/reference/http
+description: Run AI models, read and cancel predictions, fine-tune models with trainings and manage files and deployments on Replicate.
+icon: hero-cpu-chip
+logo: |-
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><rect width="24" height="24" rx="5" fill="#FFFFFF"/><svg x="3.00" y="3.00" width="18.00" height="18.00" viewBox="0 0 24 24"><path d="M24 10.262v2.712h-9.518V24h-3.034V10.262zm0-5.131v2.717H8.755V24H5.722V5.131zM24 0v2.717H3.034V24H0V0z"/></svg></svg>
+category: ai
+base_url: https://api.replicate.com/v1/
+credential:
+  label: Replicate
+  fields:
+    - {name: token, label: API token, secret: true, required: true, description: Account › API tokens.}
+  auth:
+    type: bearer
+    token: "{{credential.token}}"
+errors:
+  message_path: detail
+actions:
+  - name: Run Model
+    resource: Prediction
+    description: Runs an official model, like black-forest-labs/flux-schnell, on an input. Waits up to 60 seconds for the output if you want.
+    fields:
+      - {name: model, label: Model, required: true, description: "owner/name, like black-forest-labs/flux-schnell."}
+      - {name: input, label: Input, type: json, required: true, default: '{"prompt": "{{result}}"}'}
+      - {name: wait, label: Wait for output, type: select, default: wait, options: [{label: "Yes, up to 60 s", value: wait}, {label: "No", value: respond-async}]}
+      - {name: webhook, label: Webhook URL, description: Called when it finishes.}
+    request:
+      method: POST
+      path: "models/{{fields.model | path}}/predictions"
+      headers: {Prefer: "{{fields.wait}}"}
+      body: {input: "{{fields.input}}", webhook: "{{fields.webhook}}"}
+  - name: Create Prediction
+    resource: Prediction
+    description: Runs a version of any model on an input.
+    fields:
+      - {name: version, label: Version, required: true, description: "The version ID, or owner/name:version."}
+      - {name: input, label: Input, type: json, required: true}
+      - {name: wait, label: Wait for output, type: select, default: wait, options: [{label: "Yes, up to 60 s", value: wait}, {label: "No", value: respond-async}]}
+      - {name: webhook, label: Webhook URL}
+    request:
+      method: POST
+      path: predictions
+      headers: {Prefer: "{{fields.wait}}"}
+      body: {version: "{{fields.version}}", input: "{{fields.input}}", webhook: "{{fields.webhook}}"}
+  - name: Run Deployment
+    resource: Prediction
+    description: Runs a deployment of yours on an input.
+    fields:
+      - {name: deployment, label: Deployment, required: true, description: "owner/name."}
+      - {name: input, label: Input, type: json, required: true}
+      - {name: wait, label: Wait for output, type: select, default: wait, options: [{label: "Yes, up to 60 s", value: wait}, {label: "No", value: respond-async}]}
+      - {name: webhook, label: Webhook URL}
+    request:
+      method: POST
+      path: "deployments/{{fields.deployment | path}}/predictions"
+      headers: {Prefer: "{{fields.wait}}"}
+      body: {input: "{{fields.input}}", webhook: "{{fields.webhook}}"}
+  - name: Get Prediction
+    resource: Prediction
+    description: Reads a prediction, with its status, output, logs and metrics.
+    fields:
+      - {name: id, label: Prediction ID, required: true}
+    request: {method: GET, path: "predictions/{{fields.id}}"}
+  - name: List Predictions
+    resource: Prediction
+    description: Lists the predictions of the account, newest first.
+    fields:
+      - {name: created_after, label: Created after, type: datetime}
+      - {name: created_before, label: Created before, type: datetime}
+    request: {method: GET, path: predictions, query: {created_after: "{{fields.created_after}}", created_before: "{{fields.created_before}}"}}
+    output: {path: results}
+  - name: Cancel Prediction
+    resource: Prediction
+    description: Stops a prediction that is still running.
+    fields:
+      - {name: id, label: Prediction ID, required: true}
+    request: {method: POST, path: "predictions/{{fields.id}}/cancel"}
+  - name: Get Model
+    resource: Model
+    description: Reads a model, with its latest version and input schema.
+    fields:
+      - {name: model, label: Model, required: true, description: "owner/name."}
+    request: {method: GET, path: "models/{{fields.model | path}}"}
+  - name: List Model Versions
+    resource: Model
+    description: Lists the versions of a model, newest first.
+    fields:
+      - {name: model, label: Model, required: true, description: "owner/name."}
+    request: {method: GET, path: "models/{{fields.model | path}}/versions"}
+    output: {path: results}
+  - name: Create Model
+    resource: Model
+    description: Makes an empty model of yours, to train into or push to.
+    fields:
+      - {name: owner, label: Owner, required: true}
+      - {name: name, label: Name, required: true}
+      - {name: visibility, label: Visibility, type: select, required: true, default: private, options: [{label: Private, value: private}, {label: Public, value: public}]}
+      - {name: hardware, label: Hardware, required: true, default: cpu, description: "Like cpu or gpu-a100-large."}
+      - {name: description, label: Description}
+    request:
+      method: POST
+      path: models
+      body: {owner: "{{fields.owner}}", name: "{{fields.name}}", visibility: "{{fields.visibility}}", hardware: "{{fields.hardware}}", description: "{{fields.description}}"}
+  - name: List Collections
+    resource: Model
+    description: Lists the collections of models Replicate curates.
+    request: {method: GET, path: collections}
+    output: {path: results}
+  - name: Get Collection
+    resource: Model
+    description: Reads a collection with its models.
+    fields:
+      - {name: slug, label: Collection, required: true, description: "Like text-to-image."}
+    request: {method: GET, path: "collections/{{fields.slug}}"}
+  - name: Create Training
+    resource: Training
+    description: Fine-tunes a model version on your data, into a destination model of yours.
+    fields:
+      - {name: model, label: Model, required: true, description: "owner/name of the model to train."}
+      - {name: version, label: Version ID, required: true}
+      - {name: destination, label: Destination, required: true, description: "owner/name of your model."}
+      - {name: input, label: Input, type: json, required: true}
+      - {name: webhook, label: Webhook URL}
+    request:
+      method: POST
+      path: "models/{{fields.model | path}}/versions/{{fields.version}}/trainings"
+      body: {destination: "{{fields.destination}}", input: "{{fields.input}}", webhook: "{{fields.webhook}}"}
+  - name: Get Training
+    resource: Training
+    description: Reads a training, with its status and the version it made.
+    fields:
+      - {name: id, label: Training ID, required: true}
+    request: {method: GET, path: "trainings/{{fields.id}}"}
+  - name: List Trainings
+    resource: Training
+    description: Lists the trainings of the account.
+    request: {method: GET, path: trainings}
+    output: {path: results}
+  - name: Cancel Training
+    resource: Training
+    description: Stops a training that is still running.
+    fields:
+      - {name: id, label: Training ID, required: true}
+    request: {method: POST, path: "trainings/{{fields.id}}/cancel"}
+  - name: List Deployments
+    resource: Deployment
+    description: Lists the deployments of the account.
+    request: {method: GET, path: deployments}
+    output: {path: results}
+  - name: Get Deployment
+    resource: Deployment
+    description: Reads a deployment, with its release and hardware.
+    fields:
+      - {name: deployment, label: Deployment, required: true, description: "owner/name."}
+    request: {method: GET, path: "deployments/{{fields.deployment | path}}"}
+  - name: Upload File
+    resource: File
+    description: Uploads a file to pass to models as input; returns its URL.
+    fields:
+      - {name: content, label: File, type: file, required: true, default: "{{result}}"}
+    request: {method: POST, path: files, body_type: multipart, body: {content: "{{fields.content}}"}}
+  - name: List Files
+    resource: File
+    description: Lists the files uploaded.
+    request: {method: GET, path: files}
+    output: {path: results}
+  - name: Delete File
+    resource: File
+    description: Deletes an uploaded file.
+    fields:
+      - {name: id, label: File ID, required: true}
+    request: {method: DELETE, path: "files/{{fields.id}}"}
+  - name: List Hardware
+    resource: Account
+    description: Lists the hardware models can run on.
+    request: {method: GET, path: hardware}
+  - name: Get Account
+    resource: Account
+    description: Reads the account of the token.
+    request: {method: GET, path: account}
+
+i18n:
+  pt-BR:
+    description: "Rode modelos de IA, leia e cancele predições, faça fine-tuning com treinamentos e gerencie arquivos e deployments no Replicate."
+    actions:
+      Run Model: {name: "Rodar modelo", description: "Roda um modelo oficial, como black-forest-labs/flux-schnell, numa entrada. Espera até 60 segundos pela saída se quiser.", fields: {model: "Modelo", input: "Entrada", wait: "Esperar a saída", webhook: "URL do webhook"}}
+      Create Prediction: {name: "Criar predição", description: "Roda uma versão de qualquer modelo numa entrada.", fields: {version: "Versão", input: "Entrada", wait: "Esperar a saída", webhook: "URL do webhook"}}
+      Run Deployment: {name: "Rodar deployment", description: "Roda um deployment seu numa entrada.", fields: {deployment: "Deployment", input: "Entrada", wait: "Esperar a saída", webhook: "URL do webhook"}}
+      Get Prediction: {name: "Ler predição", description: "Lê uma predição, com status, saída, logs e métricas.", fields: {id: "ID da predição"}}
+      List Predictions: {name: "Listar predições", description: "Lista as predições da conta, das mais novas às mais antigas.", fields: {created_after: "Criadas depois de", created_before: "Criadas antes de"}}
+      Cancel Prediction: {name: "Cancelar predição", description: "Para uma predição que ainda está rodando.", fields: {id: "ID da predição"}}
+      Get Model: {name: "Ler modelo", description: "Lê um modelo, com a última versão e o schema de entrada.", fields: {model: "Modelo"}}
+      List Model Versions: {name: "Listar versões do modelo", description: "Lista as versões de um modelo, das mais novas às mais antigas.", fields: {model: "Modelo"}}
+      Create Model: {name: "Criar modelo", description: "Cria um modelo seu vazio, para treinar ou enviar.", fields: {owner: "Dono", name: "Nome", visibility: "Visibilidade", hardware: "Hardware", description: "Descrição"}}
+      List Collections: {name: "Listar coleções", description: "Lista as coleções de modelos curadas pelo Replicate."}
+      Get Collection: {name: "Ler coleção", description: "Lê uma coleção com os modelos.", fields: {slug: "Coleção"}}
+      Create Training: {name: "Criar treinamento", description: "Faz fine-tuning de uma versão de modelo com seus dados, num modelo de destino seu.", fields: {model: "Modelo", version: "ID da versão", destination: "Destino", input: "Entrada", webhook: "URL do webhook"}}
+      Get Training: {name: "Ler treinamento", description: "Lê um treinamento, com o status e a versão que gerou.", fields: {id: "ID do treinamento"}}
+      List Trainings: {name: "Listar treinamentos", description: "Lista os treinamentos da conta."}
+      Cancel Training: {name: "Cancelar treinamento", description: "Para um treinamento que ainda está rodando.", fields: {id: "ID do treinamento"}}
+      List Deployments: {name: "Listar deployments", description: "Lista os deployments da conta."}
+      Get Deployment: {name: "Ler deployment", description: "Lê um deployment, com a release e o hardware.", fields: {deployment: "Deployment"}}
+      Upload File: {name: "Enviar arquivo", description: "Envia um arquivo para passar aos modelos como entrada; devolve a URL.", fields: {content: "Arquivo"}}
+      List Files: {name: "Listar arquivos", description: "Lista os arquivos enviados."}
+      Delete File: {name: "Excluir arquivo", description: "Exclui um arquivo enviado.", fields: {id: "ID do arquivo"}}
+      List Hardware: {name: "Listar hardware", description: "Lista o hardware em que os modelos podem rodar."}
+      Get Account: {name: "Ler conta", description: "Lê a conta do token."}
