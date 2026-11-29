@@ -47,7 +47,7 @@ actions:
       - {name: status, label: Text, type: textarea, required: true, default: "{{result}}"}
       - {name: visibility, label: Visibility, type: select, default: public, options: [{label: Public, value: public}, {label: Unlisted, value: unlisted}, {label: Followers only, value: private}, {label: Mentioned only, value: direct}]}
       - {name: spoiler_text, label: Content warning}
-      - {name: media_ids, label: Media IDs, description: From Upload Media, with commas.}
+      - {name: media_ids, label: Media IDs, description: "From Upload Media, with commas."}
       - {name: in_reply_to_id, label: Reply to status ID}
       - {name: language, label: Language, description: "ISO 639-1, like pt."}
       - {name: sensitive, label: Sensitive media, type: boolean}

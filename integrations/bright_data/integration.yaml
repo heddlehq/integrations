@@ -1,0 +1,63 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/heddlehq/Bobbin/main/priv/integration.schema.json
+#
+# Bright Data API with an API key.
+id: bright_data
+name: Bright Data
+version: 1.0.0
+homepage: https://docs.brightdata.com
+description: Fetch pages through the Web Unlocker or SERP zones, start dataset collections, and check and download their snapshots in Bright Data.
+icon: hero-globe-alt
+logo: |-
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><rect width="24" height="24" rx="5" fill="#FFFFFF"/><svg x="3.00" y="3.00" width="18.00" height="18.00" viewBox="0 0 24 24" fill="none"><rect width="24" height="24" fill="#3D7FFC"/> <path fill-rule="evenodd" clip-rule="evenodd" d="M9.52917 6.6002C9.70031 6.18708 9.82257 5.79827 9.57807 5.33655C9.89591 5.45805 10.0426 5.65246 10.1893 5.91977C10.4338 5.77396 10.5561 5.55525 10.605 5.31225L10.605 5.31223C10.6539 5.06923 10.7028 4.82622 10.7761 4.58322C10.8739 4.34021 11.0206 4.14581 11.314 4C11.1728 4.42093 11.3939 4.66183 11.6287 4.91761C11.6379 4.92762 11.6471 4.93766 11.6563 4.94773C11.8111 5.12733 11.9523 5.30692 12.0907 5.48294C12.2145 5.64036 12.336 5.79492 12.463 5.94406L12.463 5.94406C12.7564 5.45805 12.7564 5.45805 13.0009 5.33655C12.8063 5.72334 12.9061 6.0847 13.0039 6.43901C13.0413 6.57443 13.0784 6.70881 13.0987 6.8432C13.2454 7.86383 12.683 8.78728 11.705 9.00598C10.9962 9.15179 10.3116 9.07889 9.82256 8.49566C9.33376 7.93674 9.26041 7.28062 9.52917 6.6002ZM9 18.8115V20H14.3333V18.8115L13.0547 18.6273V10.0899V9.63712L12.3649 9.7049L9.10086 10.1401V11.4626L10.2955 11.8476V18.6441L9 18.8115Z" fill="white"/></svg></svg>
+category: data
+base_url: https://api.brightdata.com/
+credential:
+  label: Bright Data
+  fields:
+    - {name: api_key, label: API key, secret: true, required: true, description: Account settings › API keys.}
+  auth: {type: bearer, token: "{{credential.api_key}}"}
+  test: {method: GET, path: zone/get_active_zones}
+errors:
+  message_path: error
+actions:
+  - name: Fetch Page
+    resource: Page
+    description: Fetches a page through a Web Unlocker or SERP zone, past blocks and captchas.
+    fields:
+      - {name: zone, label: Zone, required: true}
+      - {name: url, label: URL, required: true, description: "A page, or a search URL for a SERP zone."}
+      - {name: country, label: Country, description: Like br.}
+    request: {method: POST, path: request, body: {zone: "{{fields.zone}}", url: "{{fields.url}}", country: "{{fields.country}}", format: json}}
+  - name: Start Collection
+    resource: Dataset
+    description: Starts collecting a dataset, like LinkedIn profiles or Amazon products, from inputs.
+    fields:
+      - {name: dataset_id, label: Dataset ID, required: true}
+      - {name: inputs, label: Inputs, type: json, required: true, description: 'A list like [{"url": "https://..."}].'}
+    request: {method: POST, path: datasets/v3/trigger, query: {dataset_id: "{{fields.dataset_id}}", include_errors: true}, body: "{{fields.inputs}}"}
+  - name: Get Progress
+    resource: Dataset
+    description: Reads the status of a snapshot.
+    fields:
+      - {name: snapshot_id, label: Snapshot ID, required: true}
+    request: {method: GET, path: "datasets/v3/progress/{{fields.snapshot_id}}"}
+  - name: Download Snapshot
+    resource: Dataset
+    description: Reads the records of a ready snapshot.
+    fields:
+      - {name: snapshot_id, label: Snapshot ID, required: true}
+    request: {method: GET, path: "datasets/v3/snapshot/{{fields.snapshot_id}}", query: {format: json}}
+  - name: List Zones
+    resource: Zone
+    description: Lists the active zones.
+    request: {method: GET, path: zone/get_active_zones}
+
+i18n:
+  pt-BR:
+    description: "Busque páginas pelas zonas Web Unlocker ou SERP, inicie coletas de datasets, e confira e baixe os snapshots na Bright Data."
+    actions:
+      Fetch Page: {name: "Buscar página", description: "Busca uma página por uma zona Web Unlocker ou SERP, passando por bloqueios e captchas.", fields: {zone: "Zona", url: "URL", country: "País"}}
+      Start Collection: {name: "Iniciar coleta", description: "Começa a coletar um dataset, como perfis do LinkedIn ou produtos da Amazon, a partir de entradas.", fields: {dataset_id: "ID do dataset", inputs: "Entradas"}}
+      Get Progress: {name: "Ler progresso", description: "Lê o status de um snapshot.", fields: {snapshot_id: "ID do snapshot"}}
+      Download Snapshot: {name: "Baixar snapshot", description: "Lê os registros de um snapshot pronto.", fields: {snapshot_id: "ID do snapshot"}}
+      List Zones: {name: "Listar zonas", description: "Lista as zonas ativas."}

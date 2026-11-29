@@ -1,0 +1,95 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/heddlehq/Bobbin/main/priv/integration.schema.json
+#
+# ShipStation API v1 with the API key and secret.
+id: shipstation
+name: ShipStation
+version: 1.0.0
+homepage: https://www.shipstation.com/docs/api/
+description: Create, read and list orders, mark orders as shipped, and list shipments and carriers in ShipStation, and start flows with new orders or shipments.
+icon: hero-truck
+logo: |-
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><rect width="24" height="24" rx="5" fill="#FFFFFF"/><svg x="3.00" y="3.00" width="18.00" height="18.00" viewBox="0 0 180 180" fill="none"><rect width="180" height="180" fill="#11003A"></rect><path d="M141.728 60.9973C141.728 55.9633 143.779 51.385 147.073 48.0912L131.909 32.9062C128.594 36.2001 124.037 38.251 119.003 38.251C108.914 38.251 100.731 30.0681 100.731 19.9793H90H79.269C79.269 30.0681 71.0861 38.251 60.9973 38.251C55.9633 38.251 51.385 36.2001 48.0912 32.9062L32.9269 48.0912C36.2208 51.4057 38.2717 55.9633 38.2717 60.9973C38.2717 71.0861 30.0888 79.269 20 79.269V100.731C30.0888 100.731 38.2717 108.914 38.2717 119.003C38.2717 124.037 36.2208 128.615 32.9269 131.909L48.0912 147.094C51.4057 143.8 55.9633 141.749 60.9973 141.749C71.0861 141.749 79.269 149.932 79.269 160.021H90H100.731C100.731 149.932 108.914 141.749 119.003 141.749C124.037 141.749 128.615 143.8 131.909 147.094L147.073 131.909C143.779 128.594 141.728 124.037 141.728 119.003C141.728 108.914 149.911 100.731 160 100.731V79.269C149.911 79.269 141.728 71.0861 141.728 60.9973ZM125.155 110.281L90 130.583L54.8446 110.281V69.6774L90 49.3756L125.155 69.6774V110.281Z" fill="#00E664"></path></svg></svg>
+category: logistics
+base_url: https://ssapi.shipstation.com/
+credential:
+  label: ShipStation
+  fields:
+    - {name: api_key, label: API key, required: true, description: Settings › Account › API Settings.}
+    - {name: api_secret, label: API secret, secret: true, required: true}
+  auth: {type: basic, username: "{{credential.api_key}}", password: "{{credential.api_secret}}"}
+  test: {method: GET, path: carriers}
+errors:
+  message_path: ExceptionMessage
+triggers:
+  - name: Order or Shipment Event
+    description: Starts the flow when orders are imported or shipped. The event carries a resource_url to fetch.
+    fields:
+      - {name: event, label: Event, type: select, required: true, options: [ORDER_NOTIFY, ITEM_ORDER_NOTIFY, SHIP_NOTIFY, ITEM_SHIP_NOTIFY]}
+    webhook:
+      register:
+        request: {method: POST, path: webhooks/subscribe, body: {target_url: "{{webhook.url}}", event: "{{fields.event}}", friendly_name: Heddle}}
+        id_path: id
+      unregister:
+        request: {method: DELETE, path: "webhooks/{{webhook.id}}"}
+actions:
+  - name: Create or Update Order
+    resource: Order
+    description: Creates an order, or updates the one with the same order key.
+    fields:
+      - {name: orderNumber, label: Order number, required: true}
+      - {name: orderDate, label: Order date, type: datetime, required: true}
+      - {name: orderStatus, label: Status, type: select, options: [awaiting_payment, awaiting_shipment, on_hold, shipped, cancelled], default: awaiting_shipment}
+      - {name: billTo, label: Bill to, type: json, required: true, description: 'Like {"name": "Ana"}.'}
+      - {name: shipTo, label: Ship to, type: json, required: true, description: "An address with name, street1, city, state, postalCode and country."}
+      - {name: items, label: Items, type: json, description: 'A list like [{"sku": "A1", "name": "Caneca", "quantity": 1, "unitPrice": 30}].'}
+      - {name: orderKey, label: Order key, description: To update an existing order.}
+    request: {method: POST, path: orders/createorder, body: {orderNumber: "{{fields.orderNumber}}", orderKey: "{{fields.orderKey}}", orderDate: "{{fields.orderDate}}", orderStatus: "{{fields.orderStatus}}", billTo: "{{fields.billTo}}", shipTo: "{{fields.shipTo}}", items: "{{fields.items}}"}}
+  - name: Get Order
+    resource: Order
+    description: Reads an order.
+    fields:
+      - {name: id, label: Order ID, required: true}
+    request: {method: GET, path: "orders/{{fields.id}}"}
+  - name: List Orders
+    resource: Order
+    description: Lists orders, optionally by status or order number.
+    fields:
+      - {name: orderStatus, label: Status, type: select, options: [awaiting_payment, awaiting_shipment, pending_fulfillment, shipped, on_hold, cancelled]}
+      - {name: orderNumber, label: Order number}
+      - {name: pageSize, label: Limit, type: number, default: 100}
+    request: {method: GET, path: orders, query: {orderStatus: "{{fields.orderStatus}}", orderNumber: "{{fields.orderNumber}}", pageSize: "{{fields.pageSize}}", sortBy: OrderDate, sortDir: DESC}}
+    output: {path: orders}
+  - name: Mark as Shipped
+    resource: Order
+    description: Marks an order as shipped with its tracking number.
+    fields:
+      - {name: orderId, label: Order ID, type: number, required: true}
+      - {name: carrierCode, label: Carrier code, required: true}
+      - {name: trackingNumber, label: Tracking number}
+      - {name: notifyCustomer, label: Notify customer, type: boolean, default: true}
+    request: {method: POST, path: orders/markasshipped, body: {orderId: "{{fields.orderId}}", carrierCode: "{{fields.carrierCode}}", trackingNumber: "{{fields.trackingNumber}}", notifyCustomer: "{{fields.notifyCustomer}}"}}
+  - name: List Shipments
+    resource: Shipment
+    description: Lists shipments, optionally by order number or tracking number.
+    fields:
+      - {name: orderNumber, label: Order number}
+      - {name: trackingNumber, label: Tracking number}
+    request: {method: GET, path: shipments, query: {orderNumber: "{{fields.orderNumber}}", trackingNumber: "{{fields.trackingNumber}}", sortBy: CreateDate, sortDir: DESC}}
+    output: {path: shipments}
+  - name: List Carriers
+    resource: Carrier
+    description: Lists the carriers of the account.
+    request: {method: GET, path: carriers}
+
+i18n:
+  pt-BR:
+    description: "Crie, leia e liste pedidos, marque pedidos como enviados, liste envios e transportadoras no ShipStation, e inicie fluxos com novos pedidos ou envios."
+    triggers:
+      Order or Shipment Event: {name: "Evento de pedido ou envio", description: "Inicia o fluxo quando pedidos são importados ou enviados. O evento traz uma resource_url para buscar.", fields: {event: "Evento"}}
+    actions:
+      Create or Update Order: {name: "Criar ou atualizar pedido", description: "Cria um pedido, ou atualiza o que tem a mesma chave.", fields: {orderNumber: "Número do pedido", orderDate: "Data do pedido", orderStatus: "Status", billTo: "Cobrança", shipTo: "Entrega", items: "Itens", orderKey: "Chave do pedido"}}
+      Get Order: {name: "Ler pedido", description: "Lê um pedido.", fields: {id: "ID do pedido"}}
+      List Orders: {name: "Listar pedidos", description: "Lista pedidos, opcionalmente por status ou número.", fields: {orderStatus: "Status", orderNumber: "Número do pedido", pageSize: "Limite"}}
+      Mark as Shipped: {name: "Marcar como enviado", description: "Marca um pedido como enviado com o código de rastreio.", fields: {orderId: "ID do pedido", carrierCode: "Código da transportadora", trackingNumber: "Código de rastreio", notifyCustomer: "Avisar cliente"}}
+      List Shipments: {name: "Listar envios", description: "Lista envios, opcionalmente por número do pedido ou rastreio.", fields: {orderNumber: "Número do pedido", trackingNumber: "Código de rastreio"}}
+      List Carriers: {name: "Listar transportadoras", description: "Lista as transportadoras da conta."}

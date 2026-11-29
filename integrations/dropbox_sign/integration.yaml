@@ -1,0 +1,90 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/heddlehq/Bobbin/main/priv/integration.schema.json
+#
+# Dropbox Sign API v3 with an API key.
+id: dropbox_sign
+name: Dropbox Sign
+version: 1.0.0
+homepage: https://developers.hellosign.com/api/reference/
+description: Send documents for signature from file URLs or templates, read, list, remind and cancel requests, and list templates in Dropbox Sign.
+icon: hero-pencil-square
+logo: |-
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><rect width="24" height="24" rx="5" fill="#FFFFFF"/><svg x="3.00" y="3.00" width="18.00" height="18.00" viewBox="0 0 24 24" fill="#0061FF"><title>Dropbox</title><path d="M6 1.807L0 5.629l6 3.822 6.001-3.822L6 1.807zM18 1.807l-6 3.822 6 3.822 6-3.822-6-3.822zM0 13.274l6 3.822 6.001-3.822L6 9.452l-6 3.822zM18 9.452l-6 3.822 6 3.822 6-3.822-6-3.822zM6 18.371l6.001 3.822 6-3.822-6-3.822L6 18.371z"/></svg></svg>
+category: esign
+base_url: https://api.hellosign.com/v3/
+credential:
+  label: Dropbox Sign
+  fields:
+    - {name: api_key, label: API key, secret: true, required: true, description: Settings › API.}
+  auth: {type: basic, username: "{{credential.api_key}}", password: ""}
+  test: {method: GET, path: account}
+errors:
+  message_path: error.error_msg
+actions:
+  - name: Send for Signature
+    resource: Signature Request
+    description: Sends files at URLs for signature.
+    fields:
+      - {name: file_urls, label: File URLs, type: json, required: true, description: A list of URLs.}
+      - {name: signers, label: Signers, type: json, required: true, description: 'A list like [{"name": "Ana", "email_address": "ana@acme.com"}].'}
+      - {name: title, label: Title}
+      - {name: subject, label: Subject}
+      - {name: message, label: Message, type: textarea}
+      - {name: test_mode, label: Test mode, type: boolean, default: false}
+    request: {method: POST, path: signature_request/send, body: {file_urls: "{{fields.file_urls}}", signers: "{{fields.signers}}", title: "{{fields.title}}", subject: "{{fields.subject}}", message: "{{fields.message}}", test_mode: "{{fields.test_mode}}"}}
+    output: {path: signature_request}
+  - name: Send from Template
+    resource: Signature Request
+    description: Sends a template for signature.
+    fields:
+      - {name: template_id, label: Template ID, required: true}
+      - {name: signers, label: Signers, type: json, required: true, description: 'A list like [{"role": "Cliente", "name": "Ana", "email_address": "ana@acme.com"}].'}
+      - {name: subject, label: Subject}
+      - {name: message, label: Message, type: textarea}
+      - {name: custom_fields, label: Field values, type: json, description: 'A list like [{"name": "valor", "value": "R$ 100"}].'}
+      - {name: test_mode, label: Test mode, type: boolean, default: false}
+    request: {method: POST, path: signature_request/send_with_template, body: {template_ids: ["{{fields.template_id}}"], signers: "{{fields.signers}}", subject: "{{fields.subject}}", message: "{{fields.message}}", custom_fields: "{{fields.custom_fields}}", test_mode: "{{fields.test_mode}}"}}
+    output: {path: signature_request}
+  - name: Get Request
+    resource: Signature Request
+    description: Reads a request with its status and signatures.
+    fields:
+      - {name: id, label: Request ID, required: true}
+    request: {method: GET, path: "signature_request/{{fields.id}}"}
+    output: {path: signature_request}
+  - name: List Requests
+    resource: Signature Request
+    description: Lists signature requests.
+    fields:
+      - {name: query, label: Search, description: "Like from:me or complete:true."}
+    request: {method: GET, path: signature_request/list, query: {query: "{{fields.query}}", page_size: 100}}
+    output: {path: signature_requests}
+  - name: Remind Signer
+    resource: Signature Request
+    description: Emails a reminder to a signer.
+    fields:
+      - {name: id, label: Request ID, required: true}
+      - {name: email_address, label: Signer email, required: true}
+    request: {method: POST, path: "signature_request/remind/{{fields.id}}", body: {email_address: "{{fields.email_address}}"}}
+  - name: Cancel Request
+    resource: Signature Request
+    description: Cancels an incomplete request.
+    fields:
+      - {name: id, label: Request ID, required: true}
+    request: {method: POST, path: "signature_request/cancel/{{fields.id}}"}
+  - name: List Templates
+    resource: Template
+    description: Lists templates.
+    request: {method: GET, path: template/list}
+    output: {path: templates}
+
+i18n:
+  pt-BR:
+    description: "Envie documentos para assinatura a partir de URLs ou modelos, leia, liste, lembre e cancele solicitações, e liste modelos no Dropbox Sign."
+    actions:
+      Send for Signature: {name: "Enviar para assinatura", description: "Envia arquivos de URLs para assinatura.", fields: {file_urls: "URLs dos arquivos", signers: "Signatários", title: "Título", subject: "Assunto", message: "Mensagem", test_mode: "Modo de teste"}}
+      Send from Template: {name: "Enviar a partir de modelo", description: "Envia um modelo para assinatura.", fields: {template_id: "ID do modelo", signers: "Signatários", subject: "Assunto", message: "Mensagem", custom_fields: "Valores dos campos", test_mode: "Modo de teste"}}
+      Get Request: {name: "Ler solicitação", description: "Lê uma solicitação com status e assinaturas.", fields: {id: "ID da solicitação"}}
+      List Requests: {name: "Listar solicitações", description: "Lista as solicitações de assinatura.", fields: {query: "Busca"}}
+      Remind Signer: {name: "Lembrar signatário", description: "Envia um lembrete por e-mail a um signatário.", fields: {id: "ID da solicitação", email_address: "E-mail do signatário"}}
+      Cancel Request: {name: "Cancelar solicitação", description: "Cancela uma solicitação incompleta.", fields: {id: "ID da solicitação"}}
+      List Templates: {name: "Listar modelos", description: "Lista os modelos."}

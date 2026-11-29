@@ -1,0 +1,70 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/heddlehq/Bobbin/main/priv/integration.schema.json
+#
+# Tally API with an API key.
+id: tally
+name: Tally
+version: 1.0.0
+homepage: https://developers.tally.so
+description: List forms, read a form and its submissions, and start flows with new submissions in Tally.
+icon: hero-clipboard-document-list
+logo: |-
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><rect width="24" height="24" rx="5" fill="#FFFFFF"/><svg x="3.00" y="3.28" width="18.00" height="17.44" viewBox="0 0 128 124" fill="none"><path d="M79.9335 17.1445C79.9335 24.2262 77.3191 33.969 73.4647 47.0615L70.7069 57.1173L79.4337 51.4172C96.022 39.7688 106.04 35.397 112.67 35.397C120.212 35.397 128 40.7864 128 51.5052C128 65.1402 113.443 69.0136 85.3379 69.4912L74.8298 69.9849L83.1169 76.5821C102.791 91.747 109.612 99.1764 109.612 108.59C109.612 115.999 102.727 123.715 94.1897 123.715C81.3632 123.715 75.5655 110.387 67.7502 87.7575L63.7662 77.922L60.0183 87.7575C51.2591 113.46 44.5174 123.479 33.343 123.479C24.334 123.479 17.9208 115.289 17.9208 108.354C17.9208 97.9942 27.3369 89.3825 44.6517 76.5821L52.9388 69.9849L42.6666 69.4912C12.8171 69.2501 0 64.957 0 51.2688C0 40.55 8.02804 35.1605 15.4268 35.1605C24.3617 35.1605 34.1064 41.1875 48.5708 51.4172L57.2976 57.1173L54.5398 47.0615C50.3616 33.2597 48.3996 23.1344 48.3996 17.1445C48.3996 7.76783 53.6838 0 64.0023 0C74.5567 1.03096e-07 79.9335 7.76783 79.9335 17.1445Z" fill="black"/></svg></svg>
+category: forms
+base_url: https://api.tally.so/
+credential:
+  label: Tally
+  fields:
+    - {name: api_key, label: API key, secret: true, required: true, description: Settings › API keys.}
+  auth: {type: bearer, token: "{{credential.api_key}}"}
+  test: {method: GET, path: users/me}
+errors:
+  message_path: message
+triggers:
+  - name: New Submission
+    description: Starts the flow with new submissions of a form.
+    fields:
+      - {name: form_id, label: Form ID, required: true}
+    webhook:
+      register:
+        request: {method: POST, path: webhooks, body: {formId: "{{fields.form_id}}", url: "{{webhook.url}}", eventTypes: [FORM_RESPONSE]}}
+        id_path: id
+      unregister:
+        request: {method: DELETE, path: "webhooks/{{webhook.id}}"}
+actions:
+  - name: List Forms
+    resource: Form
+    description: Lists the forms.
+    request: {method: GET, path: forms}
+    output: {path: items}
+  - name: Get Form
+    resource: Form
+    description: Reads a form with its questions.
+    fields:
+      - {name: form_id, label: Form ID, required: true}
+    request: {method: GET, path: "forms/{{fields.form_id}}"}
+  - name: List Submissions
+    resource: Submission
+    description: Lists the submissions of a form.
+    fields:
+      - {name: form_id, label: Form ID, required: true}
+      - {name: filter, label: Filter, type: select, options: [all, completed, partial], default: completed}
+      - {name: page, label: Page, type: number, default: 1}
+    request: {method: GET, path: "forms/{{fields.form_id}}/submissions", query: {filter: "{{fields.filter}}", page: "{{fields.page}}"}}
+  - name: Delete Submission
+    resource: Submission
+    description: Deletes a submission.
+    fields:
+      - {name: form_id, label: Form ID, required: true}
+      - {name: submission_id, label: Submission ID, required: true}
+    request: {method: DELETE, path: "forms/{{fields.form_id}}/submissions/{{fields.submission_id}}"}
+
+i18n:
+  pt-BR:
+    description: "Liste formulários, leia um formulário e suas respostas, e inicie fluxos com novas respostas no Tally."
+    triggers:
+      New Submission: {name: "Nova resposta", description: "Inicia o fluxo com novas respostas de um formulário.", fields: {form_id: "ID do formulário"}}
+    actions:
+      List Forms: {name: "Listar formulários", description: "Lista os formulários."}
+      Get Form: {name: "Ler formulário", description: "Lê um formulário com as perguntas.", fields: {form_id: "ID do formulário"}}
+      List Submissions: {name: "Listar respostas", description: "Lista as respostas de um formulário.", fields: {form_id: "ID do formulário", filter: "Filtro", page: "Página"}}
+      Delete Submission: {name: "Excluir resposta", description: "Exclui uma resposta.", fields: {form_id: "ID do formulário", submission_id: "ID da resposta"}}

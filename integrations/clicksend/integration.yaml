@@ -1,0 +1,87 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/heddlehq/Bobbin/main/priv/integration.schema.json
+#
+# ClickSend REST API v3 with the username and API key.
+id: clicksend
+name: ClickSend
+version: 1.0.0
+homepage: https://developers.clicksend.com/docs/rest/v3/
+description: Send SMS and voice messages, list sent and received SMS, add contacts to lists and read the account in ClickSend, and start flows with incoming SMS.
+icon: hero-chat-bubble-left
+logo: |-
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><rect width="24" height="24" rx="5" fill="#FFFFFF"/><svg x="3.00" y="3.00" width="18.00" height="18.00" viewBox="0 0 300.000000 300.000000"><g transform="translate(0.000000,300.000000) scale(0.100000,-0.100000)" fill="#000000" stroke="none"> <path d="M369 2990 c-1 -5 -3 -23 -4 -40 -1 -16 -4 -32 -5 -35 -1 -3 -3 -11 -4 -17 -1 -7 -8 -12 -16 -10 -11 3 -11 0 -1 -12 8 -10 9 -16 1 -21 -6 -3 -8 -11 -5 -16 4 -5 -1 -12 -9 -15 -9 -3 -13 -11 -9 -17 4 -7 0 -8 -12 -3 -14 5 -16 4 -6 -8 9 -11 8 -15 -6 -21 -10 -5 -22 -7 -26 -6 -5 1 -6 -3 -2 -8 3 -6 -10 -27 -30 -48 -19 -20 -35 -33 -35 -29 0 5 -8 2 -18 -7 -10 -10 -22 -14 -25 -10 -4 3 -7 1 -7 -6 0 -6 -6 -11 -12 -10 -27 3 -39 -1 -32 -13 4 -6 3 -8 -4 -4 -6 3 -21 2 -35 -3 -16 -6 -28 -6 -35 1 -6 6 -15 7 -21 4 -8 -5 -11 -386 -11 -1322 l0 -1314 1500 0 1500 0 0 1500 0 1500 -1315 0 c-869 0 -1315 -3 -1316 -10z m1657 -676 c18 -9 43 -31 55 -50 20 -34 21 -43 20 -496 -2 -509 0 -494 -64 -542 -27 -20 -40 -21 -388 -24 l-360 -3 -192 -164 -192 -165 -3 165 -2 165 -137 0 c-127 0 -139 2 -178 25 -76 44 -75 34 -75 547 0 434 1 454 20 486 11 18 34 41 52 52 32 19 52 20 721 20 612 0 693 -2 723 -16z m400 -260 c15 -11 37 -33 48 -48 20 -27 21 -41 24 -437 2 -254 -1 -424 -7 -447 -6 -21 -27 -53 -46 -72 l-36 -35 -152 -5 -152 -5 -3 -162 -2 -163 -191 159 -190 159 -159 3 c-141 4 -162 6 -186 25 -40 29 -68 70 -61 88 6 14 46 16 350 16 l343 0 51 25 c56 28 95 77 112 140 7 25 11 178 11 414 l0 373 109 -4 c91 -3 115 -7 137 -24z"/> <path d="M156 2693 c-6 -14 -5 -15 5 -6 7 7 10 15 7 18 -3 3 -9 -2 -12 -12z"/> </g></svg></svg>
+category: messaging
+base_url: https://rest.clicksend.com/v3/
+credential:
+  label: ClickSend
+  fields:
+    - {name: username, label: Username, required: true}
+    - {name: api_key, label: API key, secret: true, required: true, description: Dashboard › API Credentials.}
+  auth: {type: basic, username: "{{credential.username}}", password: "{{credential.api_key}}"}
+  test: {method: GET, path: account}
+errors:
+  message_path: response_msg
+triggers:
+  - name: New Incoming SMS
+    description: Starts the flow with incoming SMS, checking every 5 minutes.
+    request: {method: GET, path: sms/inbound}
+    output: {path: data.data}
+    poll: {every: 5, id: message_id}
+actions:
+  - name: Send SMS
+    resource: SMS
+    description: Sends an SMS.
+    fields:
+      - {name: to, label: To, required: true, description: "With country code, like +5511999999999."}
+      - {name: body, label: Text, type: textarea, required: true}
+      - {name: from, label: From, description: A sender ID or dedicated number.}
+    request: {method: POST, path: sms/send, body: {messages: [{to: "{{fields.to}}", body: "{{fields.body}}", from: "{{fields.from}}", source: heddle}]}}
+    output: {path: data}
+  - name: Send Voice Message
+    resource: Voice
+    description: Calls a number and reads a text aloud.
+    fields:
+      - {name: to, label: To, required: true}
+      - {name: body, label: Text, type: textarea, required: true}
+      - {name: voice, label: Voice, type: select, options: [female, male], default: female}
+      - {name: lang, label: Language, default: pt-br}
+    request: {method: POST, path: voice/send, body: {messages: [{to: "{{fields.to}}", body: "{{fields.body}}", voice: "{{fields.voice}}", lang: "{{fields.lang}}", source: heddle}]}}
+    output: {path: data}
+  - name: List Sent SMS
+    resource: SMS
+    description: Lists sent SMS.
+    request: {method: GET, path: sms/history}
+    output: {path: data.data}
+  - name: List Incoming SMS
+    resource: SMS
+    description: Lists received SMS.
+    request: {method: GET, path: sms/inbound}
+    output: {path: data.data}
+  - name: Add Contact
+    resource: Contact
+    description: Adds a contact to a list.
+    fields:
+      - {name: list_id, label: List ID, required: true}
+      - {name: phone_number, label: Phone, required: true}
+      - {name: first_name, label: First name}
+      - {name: last_name, label: Last name}
+      - {name: email, label: Email}
+    request: {method: POST, path: "lists/{{fields.list_id}}/contacts", body: {phone_number: "{{fields.phone_number}}", first_name: "{{fields.first_name}}", last_name: "{{fields.last_name}}", email: "{{fields.email}}"}}
+    output: {path: data}
+  - name: Get Account
+    resource: Account
+    description: Reads the account with its balance.
+    request: {method: GET, path: account}
+    output: {path: data}
+
+i18n:
+  pt-BR:
+    description: "Envie SMS e mensagens de voz, liste SMS enviados e recebidos, adicione contatos a listas e leia a conta no ClickSend, e inicie fluxos com SMS recebidos."
+    triggers:
+      New Incoming SMS: {name: "Novo SMS recebido", description: "Inicia o fluxo com SMS recebidos, verificando a cada 5 minutos."}
+    actions:
+      Send SMS: {name: "Enviar SMS", description: "Envia um SMS.", fields: {to: "Para", body: "Texto", from: "De"}}
+      Send Voice Message: {name: "Enviar mensagem de voz", description: "Liga para um número e lê um texto em voz alta.", fields: {to: "Para", body: "Texto", voice: "Voz", lang: "Idioma"}}
+      List Sent SMS: {name: "Listar SMS enviados", description: "Lista os SMS enviados."}
+      List Incoming SMS: {name: "Listar SMS recebidos", description: "Lista os SMS recebidos."}
+      Add Contact: {name: "Adicionar contato", description: "Adiciona um contato a uma lista.", fields: {list_id: "ID da lista", phone_number: "Telefone", first_name: "Nome", last_name: "Sobrenome", email: "E-mail"}}
+      Get Account: {name: "Ler conta", description: "Lê a conta com o saldo."}

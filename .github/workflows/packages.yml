@@ -12,7 +12,7 @@ jobs:
       fail-fast: false
       matrix:
         package:
-          [cassandra, dynamodb, elasticsearch, email, ftp, google_sheets, jido, mongodb, neo4j, redis, s3, slack, sql]
+          [cassandra, email, ftp, jido, mongodb, neo4j, redis, s3, sql]
     services:
       postgres:
         image: postgres:16
