@@ -553,7 +553,7 @@ integrations:
   - {id: zoho_sheet, name: Zoho Sheet, category: productivity, phase: 3, origin: extra, auth: oauth2, host: true, kind: manifest, status: planned}
   - {id: basecamp, name: Basecamp, category: project, phase: 3, origin: extra, auth: oauth2, kind: manifest, status: draft}
   - {id: canny, name: Canny, category: project, phase: 3, origin: extra, auth: body, kind: manifest, status: planned}
-  - {id: microsoft_planner, name: Microsoft Planner, category: project, phase: 3, origin: extra, auth: oauth2, kind: manifest, status: planned}
+  - {id: microsoft_planner, name: Microsoft Planner, category: project, phase: 3, origin: extra, auth: oauth2, kind: manifest, status: draft}
   - {id: productboard, name: Productboard, category: project, phase: 3, origin: extra, auth: bearer, kind: manifest, status: draft}
   - {id: shortcut, name: Shortcut, category: project, phase: 3, origin: extra, auth: header, kind: manifest, status: draft}
   - {id: smartsheet, name: Smartsheet, category: project, phase: 3, origin: extra, auth: bearer, kind: manifest, status: draft}
@@ -576,7 +576,7 @@ integrations:
   - {id: elastic_security, name: Elastic Security, category: security, phase: 3, origin: n8n, auth: basic, n8n: Elastic/ElasticSecurity, host: true, kind: manifest, status: draft}
   - {id: google_workspace_admin, name: Google Workspace Admin, category: security, phase: 3, origin: n8n, auth: oauth2, n8n: Google/GSuiteAdmin, kind: manifest, status: planned}
   - {id: ldap, name: LDAP, category: security, phase: 3, origin: n8n, auth: basic, n8n: Ldap, kind: package, status: planned}
-  - {id: microsoft_entra, name: Microsoft Entra ID, category: security, phase: 3, origin: n8n, auth: oauth2, n8n: Microsoft/Entra, kind: manifest, status: planned}
+  - {id: microsoft_entra, name: Microsoft Entra ID, category: security, phase: 3, origin: n8n, auth: oauth2, n8n: Microsoft/Entra, kind: manifest, status: draft}
   - {id: microsoft_graph_security, name: Microsoft Graph Security, category: security, phase: 3, origin: n8n, auth: oauth2, n8n: Microsoft/GraphSecurity, kind: manifest, status: planned}
   - {id: misp, name: MISP, category: security, phase: 3, origin: n8n, auth: header, n8n: Misp, host: true, kind: manifest, status: planned}
   - {id: okta, name: Okta, category: security, phase: 3, origin: n8n, auth: header, n8n: Okta, host: true, kind: manifest, status: draft}
