@@ -501,7 +501,7 @@ integrations:
   - {id: firebase_cloud_messaging, name: Firebase Cloud Messaging, category: messaging, phase: 3, origin: extra, auth: oauth2, kind: manifest, status: draft}
   - {id: google_pubsub, name: Google Cloud Pub/Sub, category: messaging, phase: 3, origin: extra, auth: oauth2, kind: manifest, status: draft}
   - {id: gotify, name: Gotify, category: messaging, phase: 3, origin: n8n, auth: header, n8n: Gotify, host: true, kind: manifest, status: planned}
-  - {id: infobip, name: Infobip, category: messaging, phase: 3, origin: extra, auth: header, host: true, kind: manifest, status: planned}
+  - {id: infobip, name: Infobip, category: messaging, phase: 3, origin: extra, auth: header, host: true, kind: manifest, status: draft}
   - {id: kafka, name: Kafka, category: messaging, phase: 3, origin: n8n, auth: basic, n8n: Kafka, kind: package, lib: {name: brod, version: 4.7.0, released: 2026-09-25}, status: planned}
   - {id: line, name: LINE Messaging, category: messaging, phase: 3, origin: n8n, auth: bearer, n8n: Line, kind: manifest, status: draft}
   - {id: mocean, name: Mocean, category: messaging, phase: 3, origin: n8n, auth: query, n8n: Mocean, kind: manifest, status: planned}
