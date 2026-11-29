@@ -1,0 +1,99 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/heddlehq/Bobbin/main/priv/integration.schema.json
+#
+# MailerSend API v1 with an API token.
+id: mailersend
+name: MailerSend
+version: 1.0.0
+homepage: https://developers.mailersend.com
+description: Send emails and template emails, list messages and activity, add addresses to the blocklist, and start flows with email events in MailerSend.
+icon: hero-envelope
+logo: |-
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><rect width="24" height="24" rx="5" fill="#FFFFFF"/><svg x="3.00" y="3.00" width="18.00" height="18.00" viewBox="0 0 80 80"><g fill="#4e48e0"><path d="M79.273 27.246c-.312-.454-.831-.687-1.355-.687H48.112L62.975 2.801c.383-.61.404-1.445-.06-2.115C62.599.232 62.075 0 61.549 0H35.883c-2.577 0-4.985 1.382-6.428 3.689L.285 50.316c-.382.611-.398 1.446.062 2.115.311.454.831.686 1.355.686h29.791L16.628 76.881c-.268.429-.349.968-.227 1.482.188.796.893 1.319 1.654 1.319h25.652c2.596 0 5.022-1.393 6.476-3.717l14.289-22.848h.001l14.862-23.757c.382-.61.398-1.446-.061-2.115"/><path d="M64.474 53.113L50.182 75.965c-1.454 2.325-3.88 3.717-6.476 3.717H18.054c-.761 0-1.466-.522-1.654-1.319-.122-.514-.04-1.054.227-1.482l14.867-23.769h32.979z"/></g><path d="M48.093 26.559h29.825c.523 0 1.043.233 1.355.687.46.669.443 1.505.062 2.115L64.472 53.118H31.48l16.613-26.559z" fill="#1c81c1"/><path d="M1.701 53.118c-.523 0-1.043-.232-1.354-.686-.46-.67-.444-1.505-.062-2.115l29.17-46.628C30.898 1.382 33.306 0 35.882 0h25.667c.526 0 1.051.232 1.366.687.464.67.443 1.505.06 2.115l-31.48 50.316H1.701z" fill="#5cc4cd"/></svg></svg>
+category: email
+base_url: https://api.mailersend.com/v1/
+credential:
+  label: MailerSend
+  fields:
+    - {name: token, label: API token, secret: true, required: true, description: Integrations › API tokens.}
+  auth: {type: bearer, token: "{{credential.token}}"}
+  test: {method: GET, path: domains}
+errors:
+  message_path: message
+triggers:
+  - name: Email Event
+    description: Starts the flow with events of a domain, like delivered, opened or bounced.
+    fields:
+      - {name: domain_id, label: Domain ID, required: true}
+      - {name: events, label: Events, type: multiselect, required: true, options: [activity.sent, activity.delivered, activity.soft_bounced, activity.hard_bounced, activity.opened, activity.clicked, activity.unsubscribed, activity.spam_complaint]}
+    webhook:
+      register:
+        request: {method: POST, path: webhooks, body: {url: "{{webhook.url}}", name: Heddle, events: "{{fields.events}}", domain_id: "{{fields.domain_id}}", enabled: true}}
+        id_path: data.id
+      unregister:
+        request: {method: DELETE, path: "webhooks/{{webhook.id}}"}
+actions:
+  - name: Send Email
+    resource: Email
+    description: Sends an email.
+    fields:
+      - {name: from_email, label: From email, required: true, description: An address of a verified domain.}
+      - {name: from_name, label: From name}
+      - {name: to, label: To, type: json, required: true, description: 'A list like [{"email": "ana@acme.com", "name": "Ana"}].'}
+      - {name: subject, label: Subject, required: true}
+      - {name: html, label: HTML, type: textarea}
+      - {name: text, label: Text, type: textarea}
+      - {name: reply_to, label: Reply to}
+    request: {method: POST, path: email, body: {from: {email: "{{fields.from_email}}", name: "{{fields.from_name}}"}, to: "{{fields.to}}", subject: "{{fields.subject}}", html: "{{fields.html}}", text: "{{fields.text}}", reply_to: {email: "{{fields.reply_to}}"}}}
+  - name: Send Template
+    resource: Email
+    description: Sends an email from a template, filling its variables.
+    fields:
+      - {name: from_email, label: From email, required: true}
+      - {name: to, label: To, type: json, required: true}
+      - {name: subject, label: Subject}
+      - {name: template_id, label: Template ID, required: true}
+      - {name: personalization, label: Variables, type: json, description: 'A list like [{"email": "ana@acme.com", "data": {"name": "Ana"}}].'}
+    request: {method: POST, path: email, body: {from: {email: "{{fields.from_email}}"}, to: "{{fields.to}}", subject: "{{fields.subject}}", template_id: "{{fields.template_id}}", personalization: "{{fields.personalization}}"}}
+  - name: List Messages
+    resource: Message
+    description: Lists sent messages.
+    fields:
+      - {name: limit, label: Limit, type: number, default: 25}
+    request: {method: GET, path: messages, query: {limit: "{{fields.limit}}"}}
+    output: {path: data}
+  - name: List Activity
+    resource: Activity
+    description: Lists the email activity of a domain in a period.
+    fields:
+      - {name: domain_id, label: Domain ID, required: true}
+      - {name: date_from, label: From, type: datetime, format: unix, required: true}
+      - {name: date_to, label: To, type: datetime, format: unix, required: true}
+      - {name: limit, label: Limit, type: number, default: 25}
+    request: {method: GET, path: "activity/{{fields.domain_id}}", query: {date_from: "{{fields.date_from}}", date_to: "{{fields.date_to}}", limit: "{{fields.limit}}"}}
+    output: {path: data}
+  - name: Add to Blocklist
+    resource: Suppression
+    description: Stops sending to addresses.
+    fields:
+      - {name: recipients, label: Addresses, type: json, required: true, description: A list of email addresses.}
+      - {name: domain_id, label: Domain ID}
+    request: {method: POST, path: suppressions/blocklist, body: {recipients: "{{fields.recipients}}", domain_id: "{{fields.domain_id}}"}}
+    output: {path: data}
+  - name: List Domains
+    resource: Domain
+    description: Lists the domains of the account.
+    request: {method: GET, path: domains}
+    output: {path: data}
+
+i18n:
+  pt-BR:
+    description: "Envie e-mails e e-mails com template, liste mensagens e atividade, adicione endereços à lista de bloqueio e inicie fluxos com eventos de e-mail no MailerSend."
+    triggers:
+      Email Event: {name: "Evento de e-mail", description: "Inicia o fluxo com eventos de um domínio, como entregue, aberto ou devolvido.", fields: {domain_id: "ID do domínio", events: "Eventos"}}
+    actions:
+      Send Email: {name: "Enviar e-mail", description: "Envia um e-mail.", fields: {from_email: "E-mail do remetente", from_name: "Nome do remetente", to: "Para", subject: "Assunto", html: "HTML", text: "Texto", reply_to: "Responder para"}}
+      Send Template: {name: "Enviar template", description: "Envia um e-mail de um template, preenchendo as variáveis.", fields: {from_email: "E-mail do remetente", to: "Para", subject: "Assunto", template_id: "ID do template", personalization: "Variáveis"}}
+      List Messages: {name: "Listar mensagens", description: "Lista as mensagens enviadas.", fields: {limit: "Limite"}}
+      List Activity: {name: "Listar atividade", description: "Lista a atividade de e-mail de um domínio num período.", fields: {domain_id: "ID do domínio", date_from: "De", date_to: "Até", limit: "Limite"}}
+      Add to Blocklist: {name: "Adicionar à lista de bloqueio", description: "Para de enviar para os endereços.", fields: {recipients: "Endereços", domain_id: "ID do domínio"}}
+      List Domains: {name: "Listar domínios", description: "Lista os domínios da conta."}

@@ -1,0 +1,69 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/heddlehq/Bobbin/main/priv/integration.schema.json
+#
+# PhantomBuster API v2 with an API key.
+id: phantombuster
+name: PhantomBuster
+version: 1.0.0
+homepage: https://hub.phantombuster.com/reference
+description: List and read Phantoms, launch and abort them, and read their output and runs in PhantomBuster.
+icon: hero-bolt
+logo: |-
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><rect width="24" height="24" rx="5" fill="#FFFFFF"/><svg x="3.00" y="3.00" width="18.00" height="18.00" viewBox="0 0 24 24"><svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24"><path fill="#3A3837" fill-rule="evenodd" d="M11.986 24c-.836 0-1.403-.337-1.817-.582-.275-.163-.437-.255-.588-.255-.21 0-.364.046-.577.11-1.374.486-2.33-.144-3.127-1.013-.222-.227-.473-.484-.629-.536-1.26-.375-2.583-1.22-2.547-2.747v-2.815L.942 14.997a2.069 2.069 0 0 1-.84-1.089c-.275-.807.022-1.781.702-2.302.583-.465 1.181-.457 1.897-.443-.024-1.867-.07-3.81.73-5.539C4.823 2.272 8.325 0 11.986 0c3.649 0 7.164 2.272 8.556 5.624.8 1.728.754 3.675.73 5.539.724-.013 1.334-.029 1.924.443.68.52.977 1.495.702 2.302a2.07 2.07 0 0 1-.84 1.09l-1.786 1.184v2.795c-.009 1.527-1.115 2.41-2.61 2.765-.117.033-.404.33-.576.507-.81.89-1.744 1.507-3.13 1.024-.21-.061-.376-.11-.576-.11-.15 0-.31.091-.58.253-.412.247-.975.584-1.814.584Z" clip-rule="evenodd"></path><path fill="#fff" fill-rule="evenodd" d="M21.887 12h-1.46V9.21c0-4.624-3.778-8.373-8.44-8.373-4.662 0-8.441 3.749-8.441 8.372V12H2.113c-1.252 0-1.744 1.611-.702 2.3l2.135 1.415v3.262c0 1.116.902 1.6 1.97 1.953.843.28 1.406 1.675 2.532 1.675.562 0 .886-.28 1.533-.28.844 0 1.28.838 2.406.838 1.125 0 1.548-.837 2.393-.837.628 0 .983.279 1.546.279 1.125 0 1.713-1.472 2.532-1.675 1.126-.279 1.97-.837 1.97-1.953v-3.242l2.161-1.434c1.043-.69.55-2.301-.702-2.301Z" clip-rule="evenodd"></path><path fill="#3A3837" fill-rule="evenodd" d="M11.297 8.512c0 1.156-.63 2.093-1.407 2.093s-1.407-.937-1.407-2.093.63-2.093 1.407-2.093 1.407.937 1.407 2.093ZM15.517 8.512c0 1.156-.63 2.093-1.406 2.093-.777 0-1.407-.937-1.407-2.093s.63-2.093 1.406-2.093c.777 0 1.407.937 1.407 2.093Z" clip-rule="evenodd"></path></svg><style>@media (prefers-color-scheme: light) { :root { filter: none; } } @media (prefers-color-scheme: dark) { :root { filter: none; } } </style></svg></svg>
+category: data
+base_url: https://api.phantombuster.com/api/v2/
+credential:
+  label: PhantomBuster
+  fields:
+    - {name: api_key, label: API key, secret: true, required: true, description: Workspace settings › API keys.}
+  auth: {type: header, name: X-Phantombuster-Key, value: "{{credential.api_key}}"}
+  test: {method: GET, path: orgs/fetch}
+errors:
+  message_path: error
+actions:
+  - name: List Phantoms
+    resource: Phantom
+    description: Lists the Phantoms of the workspace.
+    request: {method: GET, path: agents/fetch-all}
+  - name: Get Phantom
+    resource: Phantom
+    description: Reads a Phantom with its settings.
+    fields:
+      - {name: id, label: Phantom ID, required: true}
+    request: {method: GET, path: agents/fetch, query: {id: "{{fields.id}}"}}
+  - name: Launch Phantom
+    resource: Phantom
+    description: Launches a Phantom, optionally with a new argument.
+    fields:
+      - {name: id, label: Phantom ID, required: true}
+      - {name: argument, label: Argument, type: json, description: Replaces the saved argument for this run.}
+    request: {method: POST, path: agents/launch, body: {id: "{{fields.id}}", argument: "{{fields.argument}}"}}
+  - name: Abort Phantom
+    resource: Phantom
+    description: Stops a running Phantom.
+    fields:
+      - {name: id, label: Phantom ID, required: true}
+    request: {method: POST, path: agents/abort, body: {id: "{{fields.id}}"}}
+  - name: Get Output
+    resource: Phantom
+    description: Reads the output and status of a Phantom's latest run.
+    fields:
+      - {name: id, label: Phantom ID, required: true}
+    request: {method: GET, path: agents/fetch-output, query: {id: "{{fields.id}}"}}
+  - name: Get Run
+    resource: Run
+    description: Reads a run with its status and result.
+    fields:
+      - {name: id, label: Run ID, required: true}
+      - {name: with_result, label: With result, type: boolean, default: true}
+    request: {method: GET, path: containers/fetch, query: {id: "{{fields.id}}", withResultObject: "{{fields.with_result}}"}}
+
+i18n:
+  pt-BR:
+    description: "Liste e leia Phantoms, inicie e pare execuções, e leia o resultado e as execuções no PhantomBuster."
+    actions:
+      List Phantoms: {name: "Listar Phantoms", description: "Lista os Phantoms do workspace."}
+      Get Phantom: {name: "Ler Phantom", description: "Lê um Phantom com as configurações.", fields: {id: "ID do Phantom"}}
+      Launch Phantom: {name: "Iniciar Phantom", description: "Inicia um Phantom, opcionalmente com outro argumento.", fields: {id: "ID do Phantom", argument: "Argumento"}}
+      Abort Phantom: {name: "Parar Phantom", description: "Para um Phantom em execução.", fields: {id: "ID do Phantom"}}
+      Get Output: {name: "Ler resultado", description: "Lê o resultado e o status da última execução de um Phantom.", fields: {id: "ID do Phantom"}}
+      Get Run: {name: "Ler execução", description: "Lê uma execução com status e resultado.", fields: {id: "ID da execução", with_result: "Com resultado"}}

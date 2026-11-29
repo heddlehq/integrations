@@ -39,7 +39,7 @@ actions:
     resource: Message
     description: Sends a text to a user, group or room.
     fields:
-      - {name: to, label: To, required: true, description: A user, group or room ID.}
+      - {name: to, label: To, required: true, description: "A user, group or room ID."}
       - {name: text, label: Text, type: textarea, required: true, default: "{{result}}"}
       - {name: notification_disabled, label: Send silently, type: boolean}
     request: {method: POST, path: message/push, body: {to: "{{fields.to}}", messages: [{type: text, text: "{{fields.text}}"}], notificationDisabled: "{{fields.notification_disabled}}"}}
@@ -69,7 +69,7 @@ actions:
     resource: Message
     description: Sends a text to several users at once.
     fields:
-      - {name: to, label: To, required: true, description: User IDs with commas, up to 500.}
+      - {name: to, label: To, required: true, description: "User IDs with commas, up to 500."}
       - {name: text, label: Text, type: textarea, required: true}
     request: {method: POST, path: message/multicast, body: {to: {_each: "{{fields.to}}", _value: "{{item}}"}, messages: [{type: text, text: "{{fields.text}}"}]}}
   - name: Broadcast Message

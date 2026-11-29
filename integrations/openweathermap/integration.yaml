@@ -1,0 +1,67 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/heddlehq/Bobbin/main/priv/integration.schema.json
+#
+# OpenWeatherMap free APIs (current weather 2.5, forecast, air pollution, geocoding) with an API key.
+id: openweathermap
+name: OpenWeatherMap
+version: 1.0.0
+homepage: https://openweathermap.org/api
+description: Read the current weather, the 5-day forecast and the air quality of a place, and find coordinates by city name in OpenWeatherMap.
+icon: hero-sun
+logo: |-
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><rect width="24" height="24" rx="5" fill="#FFFFFF"/><svg x="3.00" y="4.99" width="18.00" height="14.01" viewBox="0 0 47.4 36.9"><path d="M45.1 22.9a1.5 1.5 0 01-1.5 1.5H27.9a1.5 1.5 0 00-1.4 1.6 1.5 1.5 0 001.4 1.5h.7a1.5 1.5 0 011.5 1.5 1.5 1.5 0 01-1.5 1.5h-1.9a1.5 1.5 0 00-1.5 1.5 1.5 1.5 0 001.5 1.5h10.2a1.5 1.5 0 011.5 1.5 1.5 1.5 0 01-1.5 1.5h-27A1.5 1.5 0 018.4 35a1.5 1.5 0 011.5-1.5h6.5a1.5 1.5 0 001.5-1.5 1.5 1.5 0 00-1.5-1.5H6.8A1.5 1.5 0 015.3 29a1.3 1.3 0 01.1-.6 1.6 1.6 0 011.4-.9h.5A1.5 1.5 0 008.8 26a1.5 1.5 0 00-1.5-1.5H1.5A1.5 1.5 0 010 23a1.5 1.5 0 011.5-1.5h1.1a26.4 26.4 0 01-.2-2.9 18.5 18.5 0 1136.9 0 26.4 26.4 0 01-.2 2.9h4.5a1.5 1.5 0 011.5 1.4z" fill="#eb6e4b"/><path d="M47.4 29.1a1.5 1.5 0 01-1.5 1.5h-3.3a1.5 1.5 0 01-1.5-1.5 1.5 1.5 0 011.5-1.5h3.3a1.5 1.5 0 011.5 1.5z" fill="#eb6e4b"/><path d="M38.6 29.1a1.5 1.5 0 01-1.5 1.5h-3.4a1.5 1.5 0 01-1.4-1.5 1.5 1.5 0 011.4-1.5h3.4a1.5 1.5 0 011.5 1.5z" fill="#eb6e4b"/></svg></svg>
+category: data
+base_url: https://api.openweathermap.org/
+credential:
+  label: OpenWeatherMap
+  fields:
+    - {name: api_key, label: API key, secret: true, required: true, description: Account › My API keys.}
+  auth: {type: query, name: appid, value: "{{credential.api_key}}"}
+  test: {method: GET, path: data/2.5/weather, query: {q: London}}
+errors:
+  message_path: message
+actions:
+  - name: Current Weather
+    resource: Weather
+    description: Reads the current weather of a city or coordinates.
+    fields:
+      - {name: city, label: City, description: "Like São Paulo,BR. Empty to use coordinates."}
+      - {name: lat, label: Latitude, type: number}
+      - {name: lon, label: Longitude, type: number}
+      - {name: units, label: Units, type: select, options: [metric, imperial, standard], default: metric}
+      - {name: lang, label: Language, default: pt_br}
+    request: {method: GET, path: data/2.5/weather, query: {q: "{{fields.city}}", lat: "{{fields.lat}}", lon: "{{fields.lon}}", units: "{{fields.units}}", lang: "{{fields.lang}}"}}
+  - name: Forecast
+    resource: Weather
+    description: Reads the 5-day forecast in 3-hour steps.
+    fields:
+      - {name: city, label: City}
+      - {name: lat, label: Latitude, type: number}
+      - {name: lon, label: Longitude, type: number}
+      - {name: units, label: Units, type: select, options: [metric, imperial, standard], default: metric}
+      - {name: lang, label: Language, default: pt_br}
+      - {name: cnt, label: Steps, type: number, description: Up to 40.}
+    request: {method: GET, path: data/2.5/forecast, query: {q: "{{fields.city}}", lat: "{{fields.lat}}", lon: "{{fields.lon}}", units: "{{fields.units}}", lang: "{{fields.lang}}", cnt: "{{fields.cnt}}"}}
+  - name: Air Pollution
+    resource: Air
+    description: Reads the air quality index and pollutants at coordinates.
+    fields:
+      - {name: lat, label: Latitude, type: number, required: true}
+      - {name: lon, label: Longitude, type: number, required: true}
+    request: {method: GET, path: data/2.5/air_pollution, query: {lat: "{{fields.lat}}", lon: "{{fields.lon}}"}}
+    output: {path: list}
+  - name: Find Coordinates
+    resource: Place
+    description: Finds the coordinates of a city by name.
+    fields:
+      - {name: city, label: City, required: true, description: "Like Curitiba,PR,BR."}
+      - {name: limit, label: Limit, type: number, default: 5}
+    request: {method: GET, path: geo/1.0/direct, query: {q: "{{fields.city}}", limit: "{{fields.limit}}"}}
+
+i18n:
+  pt-BR:
+    description: "Leia o clima atual, a previsão de 5 dias e a qualidade do ar de um lugar, e encontre coordenadas pelo nome da cidade no OpenWeatherMap."
+    actions:
+      Current Weather: {name: "Clima atual", description: "Lê o clima atual de uma cidade ou coordenadas.", fields: {city: "Cidade", lat: "Latitude", lon: "Longitude", units: "Unidades", lang: "Idioma"}}
+      Forecast: {name: "Previsão", description: "Lê a previsão de 5 dias em passos de 3 horas.", fields: {city: "Cidade", lat: "Latitude", lon: "Longitude", units: "Unidades", lang: "Idioma", cnt: "Passos"}}
+      Air Pollution: {name: "Poluição do ar", description: "Lê o índice de qualidade do ar e os poluentes nas coordenadas.", fields: {lat: "Latitude", lon: "Longitude"}}
+      Find Coordinates: {name: "Encontrar coordenadas", description: "Encontra as coordenadas de uma cidade pelo nome.", fields: {city: "Cidade", limit: "Limite"}}

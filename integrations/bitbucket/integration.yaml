@@ -15,7 +15,7 @@ base_url: https://api.bitbucket.org/2.0/
 credential:
   label: Bitbucket
   fields:
-    - {name: username, label: Email or username, required: true, description: Your Atlassian email for API tokens, or your username for app passwords.}
+    - {name: username, label: Email or username, required: true, description: "Your Atlassian email for API tokens, or your username for app passwords."}
     - {name: token, label: API token, secret: true, required: true, description: "Atlassian account › Security › API tokens, with Bitbucket scopes."}
   auth:
     type: basic

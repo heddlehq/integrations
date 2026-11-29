@@ -1,0 +1,82 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/heddlehq/Bobbin/main/priv/integration.schema.json
+#
+# QuickBooks Time (TSheets) API v1 with OAuth 2.
+id: quickbooks_time
+name: QuickBooks Time
+version: 1.0.0
+homepage: https://tsheetsteam.github.io/api_docs/
+description: Create, list and update timesheets, and list users and job codes in QuickBooks Time.
+icon: hero-clock
+logo: |-
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><rect width="24" height="24" rx="5" fill="#FFFFFF"/><svg x="3.00" y="3.00" width="18.00" height="18.00" viewBox="0 0 24 24" fill="#2CA01C"><title>QuickBooks</title><path d="M12 0A12 12 0 0 0 0 12a12 12 0 0 0 12 12 12 12 0 0 0 12-12A12 12 0 0 0 12 0zm.642 4.1335c.9554 0 1.7296.776 1.7296 1.7332v9.0667h1.6c1.614 0 2.9275-1.3156 2.9275-2.933 0-1.6173-1.3136-2.9333-2.9276-2.9333h-.6654V7.3334h.6654c2.5722 0 4.6577 2.0897 4.6577 4.667 0 2.5774-2.0855 4.6666-4.6577 4.6666H12.642zM7.9837 7.333h3.3291v12.533c-.9555 0-1.73-.7759-1.73-1.7332V9.0662H7.9837c-1.6146 0-2.9277 1.316-2.9277 2.9334 0 1.6175 1.3131 2.9333 2.9277 2.9333h.6654v1.7332h-.6654c-2.5725 0-4.6577-2.0892-4.6577-4.6665 0-2.5771 2.0852-4.6666 4.6577-4.6666Z"/></svg></svg>
+category: productivity
+base_url: https://rest.tsheets.com/api/v1/
+credential:
+  label: QuickBooks Time
+  auth:
+    type: oauth2
+    authorize_url: https://rest.tsheets.com/api/v1/authorize
+    token_url: https://rest.tsheets.com/api/v1/grant
+    token_auth: body
+    scopes: []
+  test: {method: GET, path: current_user}
+errors:
+  message_path: error.message
+actions:
+  - name: Create Timesheet
+    resource: Timesheet
+    description: Logs a manual timesheet for a user.
+    fields:
+      - {name: user_id, label: User ID, type: number, required: true}
+      - {name: jobcode_id, label: Job code ID, type: number, required: true}
+      - {name: date, label: Date, required: true, description: Like 2026-11-28.}
+      - {name: duration, label: Duration in seconds, type: number, required: true}
+      - {name: notes, label: Notes, type: textarea}
+    request: {method: POST, path: timesheets, body: {data: [{user_id: "{{fields.user_id}}", jobcode_id: "{{fields.jobcode_id}}", type: manual, date: "{{fields.date}}", duration: "{{fields.duration}}", notes: "{{fields.notes}}"}]}}
+    output: {path: results.timesheets}
+  - name: List Timesheets
+    resource: Timesheet
+    description: Lists timesheets in a period, optionally by user.
+    fields:
+      - {name: start_date, label: From, required: true, description: Like 2026-11-01.}
+      - {name: end_date, label: To}
+      - {name: user_ids, label: User IDs, description: Separated by commas.}
+    request: {method: GET, path: timesheets, query: {start_date: "{{fields.start_date}}", end_date: "{{fields.end_date}}", user_ids: "{{fields.user_ids}}"}}
+    output: {path: results.timesheets}
+  - name: Update Timesheet
+    resource: Timesheet
+    description: Changes the duration or notes of a timesheet.
+    fields:
+      - {name: id, label: Timesheet ID, type: number, required: true}
+      - {name: duration, label: Duration in seconds, type: number}
+      - {name: notes, label: Notes, type: textarea}
+    request: {method: PUT, path: timesheets, body: {data: [{id: "{{fields.id}}", duration: "{{fields.duration}}", notes: "{{fields.notes}}"}]}}
+    output: {path: results.timesheets}
+  - name: List Users
+    resource: User
+    description: Lists users.
+    fields:
+      - {name: active, label: Active, type: select, options: ["yes", "no", both], default: "yes"}
+    request: {method: GET, path: users, query: {active: "{{fields.active}}"}}
+    output: {path: results.users}
+  - name: List Job Codes
+    resource: Job Code
+    description: Lists job codes, the projects and tasks time is logged on.
+    request: {method: GET, path: jobcodes}
+    output: {path: results.jobcodes}
+  - name: Get Current User
+    resource: User
+    description: Reads the connected user.
+    request: {method: GET, path: current_user}
+    output: {path: results.users}
+
+i18n:
+  pt-BR:
+    description: "Crie, liste e atualize lançamentos de horas, e liste usuários e job codes no QuickBooks Time."
+    actions:
+      Create Timesheet: {name: "Criar lançamento de horas", description: "Registra horas manualmente para um usuário.", fields: {user_id: "ID do usuário", jobcode_id: "ID do job code", date: "Data", duration: "Duração em segundos", notes: "Observações"}}
+      List Timesheets: {name: "Listar lançamentos de horas", description: "Lista lançamentos num período, opcionalmente por usuário.", fields: {start_date: "De", end_date: "Até", user_ids: "IDs dos usuários"}}
+      Update Timesheet: {name: "Atualizar lançamento de horas", description: "Muda a duração ou as observações de um lançamento.", fields: {id: "ID do lançamento", duration: "Duração em segundos", notes: "Observações"}}
+      List Users: {name: "Listar usuários", description: "Lista os usuários.", fields: {active: "Ativos"}}
+      List Job Codes: {name: "Listar job codes", description: "Lista os job codes, os projetos e tarefas onde as horas são lançadas."}
+      Get Current User: {name: "Ler usuário conectado", description: "Lê o usuário conectado."}

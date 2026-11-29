@@ -1,0 +1,42 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/heddlehq/Bobbin/main/priv/integration.schema.json
+#
+# Humantic AI user profile API with an API key.
+id: humantic_ai
+name: Humantic AI
+version: 1.0.0
+homepage: https://api.humantic.ai
+description: Create a personality profile from a LinkedIn URL or email and read it with sales or hiring insights in Humantic AI.
+icon: hero-user-circle
+logo: |-
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><rect width="24" height="24" rx="5" fill="#FFFFFF"/><svg x="3.00" y="3.00" width="18.00" height="18.00" viewBox="0 0 32 32" fill="none"><g clip-path="url(#clip0_1702_80)"> <path d="M32 30.4596L29.0142 23.1188C30.2879 20.8682 31.0147 18.2693 31.0147 15.5C31.0158 6.93987 24.0724 0 15.5079 0C6.9434 0 0 6.93987 0 15.5C0 24.0601 6.9434 31 15.5079 31C19.0364 31 22.29 29.821 24.8964 27.837L32.001 30.4606L32 30.4596Z" fill="#FFBE00"/> <path d="M28.8643 27.5281L26.4637 21.6257C27.4872 19.8163 28.0724 17.7269 28.0724 15.5001C28.0724 8.61809 22.4906 3.03809 15.604 3.03809C8.71749 3.03809 3.13672 8.61809 3.13672 15.5001C3.13672 22.3821 8.71852 27.9621 15.6051 27.9621C18.442 27.9621 21.0576 27.0145 23.1533 25.4191L28.8653 27.5281H28.8643Z" fill="#FFCD3A"/> <path d="M25.0473 23.959L23.359 19.8081C24.0786 18.536 24.49 17.0656 24.49 15.5001C24.49 10.66 20.5645 6.73535 15.7209 6.73535C10.8772 6.73535 6.95166 10.6589 6.95166 15.5001C6.95166 20.3413 10.8772 24.2648 15.7209 24.2648C17.7162 24.2648 19.5554 23.5983 21.0297 22.4761L25.0473 23.96V23.959Z" fill="#FFD96B"/> <path d="M21.3451 20.4974L20.3474 18.0453C20.7723 17.2941 21.0153 16.4251 21.0153 15.5002C21.0153 12.641 18.6963 10.3232 15.8356 10.3232C12.975 10.3232 10.656 12.641 10.656 15.5002C10.656 18.3595 12.975 20.6772 15.8356 20.6772C17.0142 20.6772 18.1008 20.2835 18.9713 19.6201L21.344 20.4964L21.3451 20.4974Z" fill="#FFF2D3"/> </g> <defs> <clipPath id="clip0_1702_80"> <rect width="32" height="31" fill="white"/> </clipPath> </defs></svg></svg>
+category: ai
+base_url: https://api.humantic.ai/v1/
+credential:
+  label: Humantic AI
+  fields:
+    - {name: api_key, label: API key, secret: true, required: true}
+  auth: {type: query, name: apikey, value: "{{credential.api_key}}"}
+errors:
+  message_path: message
+actions:
+  - name: Create Profile
+    resource: Profile
+    description: Starts building a profile from a LinkedIn URL or an email.
+    fields:
+      - {name: userid, label: LinkedIn URL or email, required: true}
+    request: {method: GET, path: user-profile/create, query: {userid: "{{fields.userid}}"}}
+  - name: Get Profile
+    resource: Profile
+    description: Reads a profile with insights for a persona.
+    fields:
+      - {name: userid, label: LinkedIn URL or email, required: true}
+      - {name: persona, label: Persona, type: select, options: [sales, hiring], default: sales}
+    request: {method: GET, path: user-profile, query: {userid: "{{fields.userid}}", persona: "{{fields.persona}}"}}
+    output: {path: results}
+
+i18n:
+  pt-BR:
+    description: "Crie um perfil de personalidade a partir de uma URL do LinkedIn ou e-mail e leia-o com insights de vendas ou contratação no Humantic AI."
+    actions:
+      Create Profile: {name: "Criar perfil", description: "Começa a montar um perfil a partir de uma URL do LinkedIn ou e-mail.", fields: {userid: "URL do LinkedIn ou e-mail"}}
+      Get Profile: {name: "Ler perfil", description: "Lê um perfil com insights para uma persona.", fields: {userid: "URL do LinkedIn ou e-mail", persona: "Persona"}}

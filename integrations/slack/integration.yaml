@@ -1,0 +1,285 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/heddlehq/Bobbin/main/priv/integration.schema.json
+#
+# Slack Web API with a bot token. Slack answers 200 with ok: false when something failed.
+id: slack
+name: Slack
+version: 2.0.0
+homepage: https://api.slack.com/methods
+description: Send, schedule, update, delete, pin and react to messages, read channels and threads, manage channels and members, find users, and start flows with new messages in Slack.
+icon: hero-chat-bubble-left-right
+logo: |-
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><rect width="24" height="24" rx="5" fill="#FFFFFF"/><svg x="3.00" y="3.00" width="18.00" height="18.00" viewBox="0 0 256 256"><g> <path d="M53.8412698,161.320635 C53.8412698,176.152381 41.8539683,188.139683 27.0222222,188.139683 C12.1904762,188.139683 0.203174603,176.152381 0.203174603,161.320635 C0.203174603,146.488889 12.1904762,134.501587 27.0222222,134.501587 L53.8412698,134.501587 L53.8412698,161.320635 Z M67.2507937,161.320635 C67.2507937,146.488889 79.2380952,134.501587 94.0698413,134.501587 C108.901587,134.501587 120.888889,146.488889 120.888889,161.320635 L120.888889,228.368254 C120.888889,243.2 108.901587,255.187302 94.0698413,255.187302 C79.2380952,255.187302 67.2507937,243.2 67.2507937,228.368254 L67.2507937,161.320635 Z" fill="#E01E5A"></path> <path d="M94.0698413,53.6380952 C79.2380952,53.6380952 67.2507937,41.6507937 67.2507937,26.8190476 C67.2507937,11.9873016 79.2380952,-7.10542736e-15 94.0698413,-7.10542736e-15 C108.901587,-7.10542736e-15 120.888889,11.9873016 120.888889,26.8190476 L120.888889,53.6380952 L94.0698413,53.6380952 Z M94.0698413,67.2507937 C108.901587,67.2507937 120.888889,79.2380952 120.888889,94.0698413 C120.888889,108.901587 108.901587,120.888889 94.0698413,120.888889 L26.8190476,120.888889 C11.9873016,120.888889 0,108.901587 0,94.0698413 C0,79.2380952 11.9873016,67.2507937 26.8190476,67.2507937 L94.0698413,67.2507937 Z" fill="#36C5F0"></path> <path d="M201.549206,94.0698413 C201.549206,79.2380952 213.536508,67.2507937 228.368254,67.2507937 C243.2,67.2507937 255.187302,79.2380952 255.187302,94.0698413 C255.187302,108.901587 243.2,120.888889 228.368254,120.888889 L201.549206,120.888889 L201.549206,94.0698413 Z M188.139683,94.0698413 C188.139683,108.901587 176.152381,120.888889 161.320635,120.888889 C146.488889,120.888889 134.501587,108.901587 134.501587,94.0698413 L134.501587,26.8190476 C134.501587,11.9873016 146.488889,-1.42108547e-14 161.320635,-1.42108547e-14 C176.152381,-1.42108547e-14 188.139683,11.9873016 188.139683,26.8190476 L188.139683,94.0698413 Z" fill="#2EB67D"></path> <path d="M161.320635,201.549206 C176.152381,201.549206 188.139683,213.536508 188.139683,228.368254 C188.139683,243.2 176.152381,255.187302 161.320635,255.187302 C146.488889,255.187302 134.501587,243.2 134.501587,228.368254 L134.501587,201.549206 L161.320635,201.549206 Z M161.320635,188.139683 C146.488889,188.139683 134.501587,176.152381 134.501587,161.320635 C134.501587,146.488889 146.488889,134.501587 161.320635,134.501587 L228.571429,134.501587 C243.403175,134.501587 255.390476,146.488889 255.390476,161.320635 C255.390476,176.152381 243.403175,188.139683 228.571429,188.139683 L161.320635,188.139683 Z" fill="#ECB22E"></path> </g></svg></svg>
+category: communication
+base_url: https://slack.com/api/
+credential:
+  label: Slack
+  fields:
+    - {name: token, label: Bot token, secret: true, required: true, description: "Starts with xoxb-. api.slack.com/apps › OAuth & Permissions."}
+  auth: {type: bearer, token: "{{credential.token}}"}
+  test: {method: POST, path: auth.test}
+errors:
+  ok_path: ok
+  message_path: error
+triggers:
+  - name: New Message
+    description: Starts the flow for each new message in a channel the bot is in, checking every minute.
+    fields:
+      - {name: channel, label: Channel ID, required: true}
+    request: {method: GET, path: conversations.history, query: {channel: "{{fields.channel}}", limit: 50}}
+    output: {path: messages}
+    poll: {every: 1, id: ts}
+  - name: New Channel
+    description: Starts the flow when a public channel is created, checking every 5 minutes.
+    request: {method: GET, path: conversations.list, query: {types: public_channel, exclude_archived: true, limit: 200}}
+    output: {path: channels}
+    poll: {every: 5, id: id}
+  - name: New User
+    description: Starts the flow when someone joins the workspace, checking every 15 minutes.
+    request: {method: GET, path: users.list, query: {limit: 200}}
+    output: {path: members}
+    poll: {every: 15, id: id}
+actions:
+  - name: Send Message
+    resource: Message
+    description: Sends a message to a channel or a person. Give a thread timestamp to reply in that thread.
+    fields:
+      - {name: channel, label: Channel, required: true, description: "A channel ID, a channel name or a user ID."}
+      - {name: text, label: Message, type: textarea, required: true, description: "Slack markdown."}
+      - {name: thread_ts, label: Thread timestamp, description: "To reply in a thread."}
+      - {name: reply_broadcast, label: Also send to channel, type: boolean, default: false}
+      - {name: blocks, label: Blocks, type: json, description: "Block Kit blocks. The message is the fallback text."}
+      - {name: unfurl_links, label: Unfurl links, type: boolean, default: true}
+      - {name: username, label: Bot name, description: "Needs the chat:write.customize scope."}
+      - {name: icon_emoji, label: Bot emoji, description: "Like :robot_face:."}
+    request: {method: POST, path: chat.postMessage, body: {channel: "{{fields.channel}}", text: "{{fields.text}}", thread_ts: "{{fields.thread_ts}}", reply_broadcast: "{{fields.reply_broadcast}}", blocks: "{{fields.blocks}}", unfurl_links: "{{fields.unfurl_links}}", username: "{{fields.username}}", icon_emoji: "{{fields.icon_emoji}}"}}
+  - name: Send Ephemeral Message
+    resource: Message
+    description: Sends a message only one person in a channel can see.
+    fields:
+      - {name: channel, label: Channel ID, required: true}
+      - {name: user, label: User ID, required: true}
+      - {name: text, label: Message, type: textarea, required: true}
+      - {name: blocks, label: Blocks, type: json}
+    request: {method: POST, path: chat.postEphemeral, body: {channel: "{{fields.channel}}", user: "{{fields.user}}", text: "{{fields.text}}", blocks: "{{fields.blocks}}"}}
+  - name: Schedule Message
+    resource: Message
+    description: Schedules a message for later.
+    fields:
+      - {name: channel, label: Channel ID, required: true}
+      - {name: text, label: Message, type: textarea, required: true}
+      - {name: post_at, label: Send at, type: datetime, format: unix, required: true}
+      - {name: thread_ts, label: Thread timestamp}
+    request: {method: POST, path: chat.scheduleMessage, body: {channel: "{{fields.channel}}", text: "{{fields.text}}", post_at: "{{fields.post_at}}", thread_ts: "{{fields.thread_ts}}"}}
+  - name: Read Messages
+    resource: Message
+    description: Returns the latest messages of a channel, newest first.
+    fields:
+      - {name: channel, label: Channel ID, required: true}
+      - {name: limit, label: How many, type: number, default: 20}
+      - {name: oldest, label: After, type: datetime, format: unix}
+    request: {method: GET, path: conversations.history, query: {channel: "{{fields.channel}}", limit: "{{fields.limit}}", oldest: "{{fields.oldest}}"}}
+    output: {path: messages}
+  - name: Read Thread
+    resource: Message
+    description: Returns a message and its replies.
+    fields:
+      - {name: channel, label: Channel ID, required: true}
+      - {name: ts, label: Thread timestamp, required: true}
+    request: {method: GET, path: conversations.replies, query: {channel: "{{fields.channel}}", ts: "{{fields.ts}}", limit: 200}}
+    output: {path: messages}
+  - name: Update Message
+    resource: Message
+    description: Changes the text of a message the bot sent.
+    fields:
+      - {name: channel, label: Channel ID, required: true, default: "{{result.channel}}"}
+      - {name: ts, label: Message timestamp, required: true, default: "{{result.ts}}"}
+      - {name: text, label: New message, type: textarea, required: true}
+      - {name: blocks, label: Blocks, type: json}
+    request: {method: POST, path: chat.update, body: {channel: "{{fields.channel}}", ts: "{{fields.ts}}", text: "{{fields.text}}", blocks: "{{fields.blocks}}"}}
+  - name: Delete Message
+    resource: Message
+    description: Deletes a message the bot sent.
+    fields:
+      - {name: channel, label: Channel ID, required: true, default: "{{result.channel}}"}
+      - {name: ts, label: Message timestamp, required: true, default: "{{result.ts}}"}
+    request: {method: POST, path: chat.delete, body: {channel: "{{fields.channel}}", ts: "{{fields.ts}}"}}
+  - name: Get Permalink
+    resource: Message
+    description: Returns the link to a message.
+    fields:
+      - {name: channel, label: Channel ID, required: true, default: "{{result.channel}}"}
+      - {name: ts, label: Message timestamp, required: true, default: "{{result.ts}}"}
+    request: {method: GET, path: chat.getPermalink, query: {channel: "{{fields.channel}}", message_ts: "{{fields.ts}}"}}
+  - name: Add Reaction
+    resource: Reaction
+    description: Adds an emoji reaction to a message.
+    fields:
+      - {name: channel, label: Channel ID, required: true, default: "{{result.channel}}"}
+      - {name: ts, label: Message timestamp, required: true, default: "{{result.ts}}"}
+      - {name: emoji, label: Emoji name, required: true, description: "Like thumbsup."}
+    request: {method: POST, path: reactions.add, body: {channel: "{{fields.channel}}", timestamp: "{{fields.ts}}", name: "{{fields.emoji}}"}}
+  - name: Remove Reaction
+    resource: Reaction
+    description: Removes the bot's emoji reaction from a message.
+    fields:
+      - {name: channel, label: Channel ID, required: true}
+      - {name: ts, label: Message timestamp, required: true}
+      - {name: emoji, label: Emoji name, required: true}
+    request: {method: POST, path: reactions.remove, body: {channel: "{{fields.channel}}", timestamp: "{{fields.ts}}", name: "{{fields.emoji}}"}}
+  - name: Pin Message
+    resource: Message
+    description: Pins a message to its channel.
+    fields:
+      - {name: channel, label: Channel ID, required: true, default: "{{result.channel}}"}
+      - {name: ts, label: Message timestamp, required: true, default: "{{result.ts}}"}
+    request: {method: POST, path: pins.add, body: {channel: "{{fields.channel}}", timestamp: "{{fields.ts}}"}}
+  - name: List Channels
+    resource: Channel
+    description: Returns the channels of the workspace, with the IDs the other Slack nodes take.
+    fields:
+      - {name: types, label: Channels, type: select, default: public_channel, options: [{label: Public, value: public_channel}, {label: Private, value: private_channel}, {label: Public and private, value: "public_channel,private_channel"}, {label: Direct messages, value: "im,mpim"}]}
+    request: {method: GET, path: conversations.list, query: {types: "{{fields.types}}", exclude_archived: true}}
+    pagination: {type: cursor, items_path: channels, cursor_param: cursor, next_path: response_metadata.next_cursor, limit_param: limit, page_size: 200}
+  - name: Get Channel
+    resource: Channel
+    description: Reads a channel with its topic, purpose and member count.
+    fields:
+      - {name: channel, label: Channel ID, required: true}
+    request: {method: GET, path: conversations.info, query: {channel: "{{fields.channel}}", include_num_members: true}}
+    output: {path: channel}
+  - name: Create Channel
+    resource: Channel
+    description: Creates a channel.
+    fields:
+      - {name: name, label: Name, required: true, description: "Lowercase, without spaces or periods."}
+      - {name: is_private, label: Private, type: boolean, default: false}
+    request: {method: POST, path: conversations.create, body: {name: "{{fields.name}}", is_private: "{{fields.is_private}}"}}
+    output: {path: channel}
+  - name: Invite to Channel
+    resource: Channel
+    description: Adds people to a channel.
+    fields:
+      - {name: channel, label: Channel ID, required: true}
+      - {name: users, label: User IDs, required: true, description: "Separated by commas."}
+    request: {method: POST, path: conversations.invite, body: {channel: "{{fields.channel}}", users: "{{fields.users}}"}}
+    output: {path: channel}
+  - name: Remove from Channel
+    resource: Channel
+    description: Removes a person from a channel.
+    fields:
+      - {name: channel, label: Channel ID, required: true}
+      - {name: user, label: User ID, required: true}
+    request: {method: POST, path: conversations.kick, body: {channel: "{{fields.channel}}", user: "{{fields.user}}"}}
+  - name: Join Channel
+    resource: Channel
+    description: Makes the bot join a public channel.
+    fields:
+      - {name: channel, label: Channel ID, required: true}
+    request: {method: POST, path: conversations.join, body: {channel: "{{fields.channel}}"}}
+    output: {path: channel}
+  - name: Set Topic
+    resource: Channel
+    description: Changes the topic of a channel.
+    fields:
+      - {name: channel, label: Channel ID, required: true}
+      - {name: topic, label: Topic, required: true}
+    request: {method: POST, path: conversations.setTopic, body: {channel: "{{fields.channel}}", topic: "{{fields.topic}}"}}
+    output: {path: channel}
+  - name: Archive Channel
+    resource: Channel
+    description: Archives a channel.
+    fields:
+      - {name: channel, label: Channel ID, required: true}
+    request: {method: POST, path: conversations.archive, body: {channel: "{{fields.channel}}"}}
+  - name: List Channel Members
+    resource: Channel
+    description: Returns the user IDs in a channel.
+    fields:
+      - {name: channel, label: Channel ID, required: true}
+    request: {method: GET, path: conversations.members, query: {channel: "{{fields.channel}}"}}
+    pagination: {type: cursor, items_path: members, cursor_param: cursor, next_path: response_metadata.next_cursor, limit_param: limit, page_size: 200}
+  - name: Open Direct Message
+    resource: Channel
+    description: Opens a direct message with people and returns its channel ID.
+    fields:
+      - {name: users, label: User IDs, required: true, description: "One, or up to eight separated by commas."}
+    request: {method: POST, path: conversations.open, body: {users: "{{fields.users}}"}}
+    output: {path: channel}
+  - name: List Users
+    resource: User
+    description: Returns the people of the workspace.
+    request: {method: GET, path: users.list}
+    pagination: {type: cursor, items_path: members, cursor_param: cursor, next_path: response_metadata.next_cursor, limit_param: limit, page_size: 200}
+  - name: Get User
+    resource: User
+    description: Reads a person with their profile.
+    fields:
+      - {name: user, label: User ID, required: true}
+    request: {method: GET, path: users.info, query: {user: "{{fields.user}}"}}
+    output: {path: user}
+  - name: Find User by Email
+    resource: User
+    description: Finds a person by email.
+    fields:
+      - {name: email, label: Email, required: true}
+    request: {method: GET, path: users.lookupByEmail, query: {email: "{{fields.email}}"}}
+    output: {path: user}
+  - name: Get User Presence
+    resource: User
+    description: Tells whether a person is active or away.
+    fields:
+      - {name: user, label: User ID, required: true}
+    request: {method: GET, path: users.getPresence, query: {user: "{{fields.user}}"}}
+  - name: List Files
+    resource: File
+    description: Lists files, optionally of a channel or a person.
+    fields:
+      - {name: channel, label: Channel ID}
+      - {name: user, label: User ID}
+      - {name: count, label: How many, type: number, default: 50}
+    request: {method: GET, path: files.list, query: {channel: "{{fields.channel}}", user: "{{fields.user}}", count: "{{fields.count}}"}}
+    output: {path: files}
+  - name: Add Reminder
+    resource: Reminder
+    description: Creates a reminder for the bot's user, like "in 15 minutes" or a date.
+    fields:
+      - {name: text, label: Text, required: true}
+      - {name: time, label: When, required: true, description: "Like in 15 minutes, or every Monday at 9am."}
+    request: {method: POST, path: reminders.add, body: {text: "{{fields.text}}", time: "{{fields.time}}"}}
+    output: {path: reminder}
+
+i18n:
+  pt-BR:
+    description: "Envie, agende, atualize, exclua, fixe e reaja a mensagens, leia canais e threads, gerencie canais e membros, encontre usuários e inicie fluxos com novas mensagens no Slack."
+    triggers:
+      New Message: {name: "Nova mensagem", description: "Inicia o fluxo para cada nova mensagem num canal em que o bot está, verificando a cada minuto.", fields: {channel: "ID do canal"}}
+      New Channel: {name: "Novo canal", description: "Inicia o fluxo quando um canal público é criado, verificando a cada 5 minutos."}
+      New User: {name: "Novo usuário", description: "Inicia o fluxo quando alguém entra no workspace, verificando a cada 15 minutos."}
+    actions:
+      Send Message: {name: "Enviar mensagem", description: "Envia uma mensagem para um canal ou uma pessoa. Informe o timestamp da thread para responder nela.", fields: {channel: "Canal", text: "Mensagem", thread_ts: "Timestamp da thread", reply_broadcast: "Enviar também no canal", blocks: "Blocos", unfurl_links: "Expandir links", username: "Nome do bot", icon_emoji: "Emoji do bot"}}
+      Send Ephemeral Message: {name: "Enviar mensagem efêmera", description: "Envia uma mensagem que só uma pessoa do canal vê.", fields: {channel: "ID do canal", user: "ID do usuário", text: "Mensagem", blocks: "Blocos"}}
+      Schedule Message: {name: "Agendar mensagem", description: "Agenda uma mensagem para depois.", fields: {channel: "ID do canal", text: "Mensagem", post_at: "Enviar em", thread_ts: "Timestamp da thread"}}
+      Read Messages: {name: "Ler mensagens", description: "Devolve as últimas mensagens de um canal, da mais nova para a mais antiga.", fields: {channel: "ID do canal", limit: "Quantas", oldest: "Depois de"}}
+      Read Thread: {name: "Ler thread", description: "Devolve uma mensagem e as respostas dela.", fields: {channel: "ID do canal", ts: "Timestamp da thread"}}
+      Update Message: {name: "Atualizar mensagem", description: "Muda o texto de uma mensagem que o bot enviou.", fields: {channel: "ID do canal", ts: "Timestamp da mensagem", text: "Nova mensagem", blocks: "Blocos"}}
+      Delete Message: {name: "Excluir mensagem", description: "Exclui uma mensagem que o bot enviou.", fields: {channel: "ID do canal", ts: "Timestamp da mensagem"}}
+      Get Permalink: {name: "Link da mensagem", description: "Devolve o link de uma mensagem.", fields: {channel: "ID do canal", ts: "Timestamp da mensagem"}}
+      Add Reaction: {name: "Adicionar reação", description: "Adiciona uma reação com emoji a uma mensagem.", fields: {channel: "ID do canal", ts: "Timestamp da mensagem", emoji: "Nome do emoji"}}
+      Remove Reaction: {name: "Remover reação", description: "Remove a reação do bot de uma mensagem.", fields: {channel: "ID do canal", ts: "Timestamp da mensagem", emoji: "Nome do emoji"}}
+      Pin Message: {name: "Fixar mensagem", description: "Fixa uma mensagem no canal.", fields: {channel: "ID do canal", ts: "Timestamp da mensagem"}}
+      List Channels: {name: "Listar canais", description: "Devolve os canais do workspace, com os IDs que os outros nós do Slack usam.", fields: {types: "Canais"}}
+      Get Channel: {name: "Ler canal", description: "Lê um canal com tópico, propósito e número de membros.", fields: {channel: "ID do canal"}}
+      Create Channel: {name: "Criar canal", description: "Cria um canal.", fields: {name: "Nome", is_private: "Privado"}}
+      Invite to Channel: {name: "Convidar para o canal", description: "Adiciona pessoas a um canal.", fields: {channel: "ID do canal", users: "IDs dos usuários"}}
+      Remove from Channel: {name: "Remover do canal", description: "Remove uma pessoa de um canal.", fields: {channel: "ID do canal", user: "ID do usuário"}}
+      Join Channel: {name: "Entrar no canal", description: "Faz o bot entrar num canal público.", fields: {channel: "ID do canal"}}
+      Set Topic: {name: "Mudar tópico", description: "Muda o tópico de um canal.", fields: {channel: "ID do canal", topic: "Tópico"}}
+      Archive Channel: {name: "Arquivar canal", description: "Arquiva um canal.", fields: {channel: "ID do canal"}}
+      List Channel Members: {name: "Listar membros do canal", description: "Devolve os IDs dos usuários de um canal.", fields: {channel: "ID do canal"}}
+      Open Direct Message: {name: "Abrir mensagem direta", description: "Abre uma conversa direta com pessoas e devolve o ID do canal.", fields: {users: "IDs dos usuários"}}
+      List Users: {name: "Listar usuários", description: "Devolve as pessoas do workspace."}
+      Get User: {name: "Ler usuário", description: "Lê uma pessoa com o perfil.", fields: {user: "ID do usuário"}}
+      Find User by Email: {name: "Buscar usuário por e-mail", description: "Encontra uma pessoa pelo e-mail.", fields: {email: "E-mail"}}
+      Get User Presence: {name: "Presença do usuário", description: "Diz se uma pessoa está ativa ou ausente.", fields: {user: "ID do usuário"}}
+      List Files: {name: "Listar arquivos", description: "Lista arquivos, opcionalmente de um canal ou de uma pessoa.", fields: {channel: "ID do canal", user: "ID do usuário", count: "Quantos"}}
+      Add Reminder: {name: "Criar lembrete", description: "Cria um lembrete para o usuário do bot, como \"in 15 minutes\" ou uma data.", fields: {text: "Texto", time: "Quando"}}
