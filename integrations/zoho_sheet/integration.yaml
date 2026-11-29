@@ -1,0 +1,82 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/heddlehq/Bobbin/main/priv/integration.schema.json
+#
+# Zoho Sheet API v2 with Zoho OAuth (US data center).
+id: zoho_sheet
+name: Zoho Sheet
+version: 1.0.0
+homepage: https://www.zoho.com/sheet/help/api/v2/
+description: Add, read, update and delete rows of a worksheet as records, and list the worksheets of a spreadsheet in Zoho Sheet.
+icon: hero-table-cells
+logo: |-
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><rect width="24" height="24" rx="5" fill="#FFFFFF"/><svg x="3.00" y="3.00" width="18.00" height="18.00" viewBox="0 0 24 24" fill="#E42527"><title>Zoho</title><path d="M8.66 6.897a1.299 1.299 0 0 0-1.205.765l-.642 1.44-.062-.385A1.291 1.291 0 0 0 5.27 7.648l-4.185.678A1.291 1.291 0 0 0 .016 9.807l.678 4.18a1.293 1.293 0 0 0 1.27 1.087c.074 0 .143-.01.216-.017l4.18-.678c.436-.07.784-.351.96-.723l2.933 1.307a1.304 1.304 0 0 0 .988.026c.321-.12.575-.365.716-.678l.28-.629.038.276a1.297 1.297 0 0 0 1.455 1.103l3.712-.501a1.29 1.29 0 0 0 1.03.514h4.236c.713 0 1.29-.58 1.291-1.291V9.545c0-.712-.58-1.291-1.291-1.291h-4.236c-.079 0-.155.008-.23.022a1.309 1.309 0 0 0-.275-.288c-.275-.21-.614-.3-.958-.253l-4.197.571c-.155.021-.3.07-.432.14L9.159 7.01a1.27 1.27 0 0 0-.499-.113zm-.025.705c.077 0 .159.013.24.052l2.971 1.324c-.128.238-.18.508-.142.782l.357 2.596h.002l-.745 1.672a.59.59 0 0 1-.777.296l-3.107-1.385-.004-.041-.41-2.526L8.1 7.95a.589.589 0 0 1 .536-.348zm-3.159.733c.125 0 .245.039.343.112.13.09.21.227.237.382l.234 1.446-.56 1.259a1.27 1.27 0 0 0-.026.987c.12.322.364.575.678.717l.295.131a.585.585 0 0 1-.428.314l-4.185.678a.59.59 0 0 1-.674-.485l-.678-4.18a.588.588 0 0 1 .485-.674l4.185-.678c.03-.004.064-.01.094-.01zm11.705.09a.59.59 0 0 1 .415.173 1.287 1.287 0 0 0-.416.947v4.237c0 .033.003.065.005.097l-3.55.482a.586.586 0 0 1-.66-.502l-.191-1.403.899-2.017a1.29 1.29 0 0 0-.333-1.5l3.754-.51c.026-.004.051-.004.077-.004zm1.3.532h4.227c.326 0 .588.266.588.588v4.237a.589.589 0 0 1-.588.588h-4.237a.564.564 0 0 1-.12-.013c.47-.246.758-.765.684-1.318zm-5.988.309.254.113c.296.133.43.48.296.777l-.432.97-.207-1.465a.58.58 0 0 1 .09-.395zm5.39.538.453 3.325a.583.583 0 0 1-.453.65zM6.496 11.545l.17 1.052a.588.588 0 0 1-.293-.776zm3.985 4.344a.588.588 0 0 0-.612.603c0 .358.244.61.601.61a.582.582 0 0 0 .607-.608c0-.35-.242-.605-.596-.605zm5.545 0a.588.588 0 0 0-.612.603c0 .358.245.61.602.61a.582.582 0 0 0 .606-.608c0-.35-.24-.605-.596-.605zm-8.537.018a.047.047 0 0 0-.048.047v.085c0 .026.021.047.048.047h.52l-.623.9a.052.052 0 0 0-.009.027v.027c0 .026.021.047.048.047h.815a.047.047 0 0 0 .047-.047v-.085a.047.047 0 0 0-.047-.047h-.55l.606-.9a.05.05 0 0 0 .008-.026v-.028a.047.047 0 0 0-.047-.047zm5.303 0a.047.047 0 0 0-.047.047v1.086c0 .026.02.047.047.047h.135a.047.047 0 0 0 .047-.047v-.454h.545v.454c0 .026.02.047.047.047h.134a.047.047 0 0 0 .047-.047v-1.086a.047.047 0 0 0-.047-.047h-.134a.047.047 0 0 0-.047.047v.453h-.545v-.453a.047.047 0 0 0-.047-.047zm-2.324.164c.25 0 .372.194.372.425 0 .219-.109.425-.358.426-.242 0-.375-.197-.375-.419 0-.235.108-.432.36-.432zm5.545 0c.25 0 .372.194.372.425 0 .219-.108.425-.358.426-.242 0-.374-.197-.374-.419 0-.235.108-.432.36-.432z"/></svg></svg>
+category: productivity
+base_url: https://sheet.zoho.com/api/v2/
+credential:
+  label: Zoho Sheet
+  auth:
+    type: oauth2
+    authorize_url: https://accounts.zoho.com/oauth/v2/auth
+    token_url: https://accounts.zoho.com/oauth/v2/token
+    token_auth: body
+    prefix: Zoho-oauthtoken
+    scopes: "ZohoSheet.dataAPI.UPDATE,ZohoSheet.dataAPI.READ"
+    authorize_params: {access_type: offline, prompt: consent}
+errors:
+  message_path: error_message
+actions:
+  - name: List Worksheets
+    resource: Worksheet
+    description: Lists the worksheets of a spreadsheet.
+    fields:
+      - {name: resource_id, label: Spreadsheet ID, required: true}
+    request: {method: POST, path: "{{fields.resource_id}}", body_type: form, body: {method: worksheet.list}}
+    output: {path: worksheet_names}
+  - name: Add Records
+    resource: Record
+    description: Adds rows below the table, with header names as keys.
+    fields:
+      - {name: resource_id, label: Spreadsheet ID, required: true}
+      - {name: worksheet, label: Worksheet name, required: true}
+      - {name: records, label: Records, type: json, required: true, description: "Like [{Name: Ana, Email: ana@acme.com}]."}
+      - {name: header_row, label: Header row, type: number, default: 1}
+    request: {method: POST, path: "{{fields.resource_id}}", body_type: form, body: {method: worksheet.records.add, worksheet_name: "{{fields.worksheet}}", header_row: "{{fields.header_row}}", json_data: "{{fields.records}}"}}
+  - name: Read Records
+    resource: Record
+    description: Reads rows as records, optionally matching criteria.
+    fields:
+      - {name: resource_id, label: Spreadsheet ID, required: true}
+      - {name: worksheet, label: Worksheet name, required: true}
+      - {name: criteria, label: Criteria, description: "Like \"Status\"=\"Open\"."}
+      - {name: header_row, label: Header row, type: number, default: 1}
+      - {name: limit, label: Limit, type: number, default: 100}
+    request: {method: POST, path: "{{fields.resource_id}}", body_type: form, body: {method: worksheet.records.fetch, worksheet_name: "{{fields.worksheet}}", criteria: "{{fields.criteria}}", header_row: "{{fields.header_row}}", count: "{{fields.limit}}"}}
+    output: {path: records}
+  - name: Update Records
+    resource: Record
+    description: Changes the rows matching criteria.
+    fields:
+      - {name: resource_id, label: Spreadsheet ID, required: true}
+      - {name: worksheet, label: Worksheet name, required: true}
+      - {name: criteria, label: Criteria, required: true}
+      - {name: data, label: Values, type: json, required: true, description: "Like {Status: Done}."}
+      - {name: header_row, label: Header row, type: number, default: 1}
+    request: {method: POST, path: "{{fields.resource_id}}", body_type: form, body: {method: worksheet.records.update, worksheet_name: "{{fields.worksheet}}", criteria: "{{fields.criteria}}", header_row: "{{fields.header_row}}", data: "{{fields.data}}"}}
+  - name: Delete Records
+    resource: Record
+    description: Deletes the rows matching criteria.
+    fields:
+      - {name: resource_id, label: Spreadsheet ID, required: true}
+      - {name: worksheet, label: Worksheet name, required: true}
+      - {name: criteria, label: Criteria, required: true}
+      - {name: header_row, label: Header row, type: number, default: 1}
+    request: {method: POST, path: "{{fields.resource_id}}", body_type: form, body: {method: worksheet.records.delete, worksheet_name: "{{fields.worksheet}}", criteria: "{{fields.criteria}}", header_row: "{{fields.header_row}}", delete_rows: "true"}}
+
+i18n:
+  pt-BR:
+    description: "Adicione, leia, atualize e exclua linhas de uma aba como registros, e liste as abas de uma planilha no Zoho Sheet."
+    actions:
+      List Worksheets: {name: "Listar abas", description: "Lista as abas de uma planilha.", fields: {resource_id: "ID da planilha"}}
+      Add Records: {name: "Adicionar registros", description: "Adiciona linhas abaixo da tabela, usando os nomes do cabeçalho como chaves.", fields: {resource_id: "ID da planilha", worksheet: "Nome da aba", records: "Registros", header_row: "Linha do cabeçalho"}}
+      Read Records: {name: "Ler registros", description: "Lê linhas como registros, opcionalmente por critério.", fields: {resource_id: "ID da planilha", worksheet: "Nome da aba", criteria: "Critério", header_row: "Linha do cabeçalho", limit: "Limite"}}
+      Update Records: {name: "Atualizar registros", description: "Muda as linhas que batem com o critério.", fields: {resource_id: "ID da planilha", worksheet: "Nome da aba", criteria: "Critério", data: "Valores", header_row: "Linha do cabeçalho"}}
+      Delete Records: {name: "Excluir registros", description: "Exclui as linhas que batem com o critério.", fields: {resource_id: "ID da planilha", worksheet: "Nome da aba", criteria: "Critério", header_row: "Linha do cabeçalho"}}
