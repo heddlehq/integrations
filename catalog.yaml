@@ -234,7 +234,7 @@ integrations:
   - {id: contentful, name: Contentful, category: cms, phase: 3, origin: n8n, auth: bearer, n8n: Contentful, kind: manifest, status: draft}
   - {id: directus, name: Directus, category: cms, phase: 3, origin: extra, auth: bearer, host: true, kind: manifest, status: draft}
   - {id: ghost, name: Ghost, category: cms, phase: 3, origin: n8n, auth: jwt, n8n: Ghost, host: true, kind: manifest, status: draft}
-  - {id: hubspot_cms, name: HubSpot CMS, category: cms, phase: 3, origin: extra, auth: oauth2, kind: manifest, status: planned}
+  - {id: hubspot_cms, name: HubSpot CMS, category: cms, phase: 3, origin: extra, auth: oauth2, kind: manifest, status: draft}
   - {id: hygraph, name: Hygraph, category: cms, phase: 3, origin: extra, auth: bearer, host: true, kind: manifest, status: planned}
   - {id: prismic, name: Prismic, category: cms, phase: 3, origin: extra, auth: bearer, kind: manifest, status: draft}
   - {id: sanity, name: Sanity, category: cms, phase: 3, origin: extra, auth: bearer, kind: manifest, status: draft}
@@ -398,7 +398,7 @@ integrations:
   - {id: zoho_inventory, name: Zoho Inventory, category: erp, phase: 3, origin: extra, auth: oauth2, host: true, kind: manifest, status: planned}
   - {id: adobe_sign, name: Adobe Acrobat Sign, category: esign, phase: 3, origin: extra, auth: oauth2, kind: manifest, status: draft}
   - {id: docusign, name: DocuSign, category: esign, phase: 3, origin: extra, auth: oauth2, kind: manifest, status: draft}
-  - {id: dropbox_sign, name: Dropbox Sign, category: esign, phase: 3, origin: extra, auth: basic, kind: manifest, status: planned}
+  - {id: dropbox_sign, name: Dropbox Sign, category: esign, phase: 3, origin: extra, auth: basic, kind: manifest, status: draft}
   - {id: pandadoc, name: PandaDoc, category: esign, phase: 3, origin: extra, auth: header, kind: manifest, status: draft}
   - {id: zoho_sign, name: Zoho Sign, category: esign, phase: 3, origin: extra, auth: oauth2, host: true, kind: manifest, status: planned}
   - {id: demio, name: Demio, category: events, phase: 3, origin: n8n, auth: header, n8n: Demio, kind: manifest, status: planned}
@@ -545,7 +545,7 @@ integrations:
   - {id: evernote, name: Evernote, category: productivity, phase: 3, origin: extra, auth: oauth1, kind: manifest, status: planned}
   - {id: harvest, name: Harvest, category: productivity, phase: 3, origin: n8n, auth: bearer, n8n: Harvest, kind: manifest, status: draft}
   - {id: microsoft_onenote, name: Microsoft OneNote, category: productivity, phase: 3, origin: extra, auth: oauth2, kind: manifest, status: draft}
-  - {id: quickbooks_time, name: QuickBooks Time, category: productivity, phase: 3, origin: extra, auth: oauth2, kind: manifest, status: planned}
+  - {id: quickbooks_time, name: QuickBooks Time, category: productivity, phase: 3, origin: extra, auth: oauth2, kind: manifest, status: draft}
   - {id: raindrop, name: Raindrop.io, category: productivity, phase: 3, origin: n8n, auth: oauth2, n8n: Raindrop, kind: manifest, status: draft}
   - {id: readwise, name: Readwise, category: productivity, phase: 3, origin: extra, auth: header, kind: manifest, status: planned}
   - {id: ticktick, name: TickTick, category: productivity, phase: 3, origin: extra, auth: oauth2, kind: manifest, status: draft}
@@ -573,7 +573,7 @@ integrations:
   - {id: aws_iam, name: AWS IAM, category: security, phase: 3, origin: n8n, auth: aws, n8n: Aws/IAM, kind: package, lib: {name: aws, version: 1.0.16, released: 2026-11-16}, status: planned}
   - {id: bitwarden, name: Bitwarden, category: security, phase: 3, origin: n8n, auth: oauth2_cc, n8n: Bitwarden, kind: manifest, status: draft}
   - {id: cortex, name: Cortex, category: security, phase: 3, origin: n8n, auth: bearer, n8n: Cortex, host: true, kind: manifest, status: planned}
-  - {id: elastic_security, name: Elastic Security, category: security, phase: 3, origin: n8n, auth: basic, n8n: Elastic/ElasticSecurity, host: true, kind: manifest, status: planned}
+  - {id: elastic_security, name: Elastic Security, category: security, phase: 3, origin: n8n, auth: basic, n8n: Elastic/ElasticSecurity, host: true, kind: manifest, status: draft}
   - {id: google_workspace_admin, name: Google Workspace Admin, category: security, phase: 3, origin: n8n, auth: oauth2, n8n: Google/GSuiteAdmin, kind: manifest, status: planned}
   - {id: ldap, name: LDAP, category: security, phase: 3, origin: n8n, auth: basic, n8n: Ldap, kind: package, status: planned}
   - {id: microsoft_entra, name: Microsoft Entra ID, category: security, phase: 3, origin: n8n, auth: oauth2, n8n: Microsoft/Entra, kind: manifest, status: planned}

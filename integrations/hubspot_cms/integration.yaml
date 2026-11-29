@@ -1,0 +1,109 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/heddlehq/Bobbin/main/priv/integration.schema.json
+#
+# HubSpot CMS API v3 with a private app token.
+id: hubspot_cms
+name: HubSpot CMS
+version: 1.0.0
+homepage: https://developers.hubspot.com/docs/api/cms/blog-post
+description: Create, read, list, update, schedule and delete blog posts, list site pages, and add and list HubDB rows in HubSpot CMS.
+icon: hero-document-text
+logo: |-
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><rect width="24" height="24" rx="5" fill="#FFFFFF"/><svg x="3.00" y="3.00" width="18.00" height="18.00" viewBox="0 0 24 24" fill="#FF7A59"><title>HubSpot</title><path d="M18.164 7.93V5.084a2.198 2.198 0 001.267-1.978v-.067A2.2 2.2 0 0017.238.845h-.067a2.2 2.2 0 00-2.193 2.193v.067a2.196 2.196 0 001.252 1.973l.013.006v2.852a6.22 6.22 0 00-2.969 1.31l.012-.01-7.828-6.095A2.497 2.497 0 104.3 4.656l-.012.006 7.697 5.991a6.176 6.176 0 00-1.038 3.446c0 1.343.425 2.588 1.147 3.607l-.013-.02-2.342 2.343a1.968 1.968 0 00-.58-.095h-.002a2.033 2.033 0 102.033 2.033 1.978 1.978 0 00-.1-.595l.005.014 2.317-2.317a6.247 6.247 0 104.782-11.134l-.036-.005zm-.964 9.378a3.206 3.206 0 113.215-3.207v.002a3.206 3.206 0 01-3.207 3.207z"/></svg></svg>
+category: cms
+base_url: https://api.hubapi.com/cms/v3/
+credential:
+  label: HubSpot CMS
+  fields:
+    - {name: token, label: Private app token, secret: true, required: true, description: "Starts with pat-. Needs the content and hubdb scopes."}
+  auth: {type: bearer, token: "{{credential.token}}"}
+  test: {method: GET, path: blogs/posts, query: {limit: 1}}
+errors:
+  message_path: message
+actions:
+  - name: Create Blog Post
+    resource: Blog Post
+    description: Creates a draft blog post.
+    fields:
+      - {name: name, label: Title, required: true}
+      - {name: content_group_id, label: Blog ID, required: true}
+      - {name: post_body, label: Body, type: textarea, description: HTML.}
+      - {name: slug, label: Slug}
+      - {name: meta_description, label: Meta description}
+      - {name: blog_author_id, label: Author ID}
+    request: {method: POST, path: blogs/posts, body: {name: "{{fields.name}}", htmlTitle: "{{fields.name}}", contentGroupId: "{{fields.content_group_id}}", postBody: "{{fields.post_body}}", slug: "{{fields.slug}}", metaDescription: "{{fields.meta_description}}", blogAuthorId: "{{fields.blog_author_id}}"}}
+  - name: Get Blog Post
+    resource: Blog Post
+    description: Reads a blog post.
+    fields:
+      - {name: id, label: Post ID, required: true}
+    request: {method: GET, path: "blogs/posts/{{fields.id}}"}
+  - name: List Blog Posts
+    resource: Blog Post
+    description: Lists blog posts, newest first.
+    fields:
+      - {name: state, label: State, type: select, options: [DRAFT, PUBLISHED, SCHEDULED]}
+      - {name: limit, label: Limit, type: number, default: 50}
+    request: {method: GET, path: blogs/posts, query: {state: "{{fields.state}}", limit: "{{fields.limit}}", sort: -createdAt}}
+    output: {path: results}
+  - name: Update Blog Post
+    resource: Blog Post
+    description: Changes fields of a blog post.
+    fields:
+      - {name: id, label: Post ID, required: true}
+      - {name: data, label: Fields, type: json, required: true, description: 'Like {"name": "Novo título", "postBody": "<p>...</p>"}.'}
+    request: {method: PATCH, path: "blogs/posts/{{fields.id}}", body: {_merge: "{{fields.data}}"}}
+  - name: Schedule Blog Post
+    resource: Blog Post
+    description: Publishes a blog post at a date and time.
+    fields:
+      - {name: id, label: Post ID, required: true}
+      - {name: publish_date, label: Publish at, type: datetime, required: true}
+    request: {method: POST, path: blogs/posts/schedule, body: {id: "{{fields.id}}", publishDate: "{{fields.publish_date}}"}}
+  - name: Delete Blog Post
+    resource: Blog Post
+    description: Deletes a blog post.
+    fields:
+      - {name: id, label: Post ID, required: true}
+    request: {method: DELETE, path: "blogs/posts/{{fields.id}}"}
+  - name: List Site Pages
+    resource: Page
+    description: Lists website pages.
+    fields:
+      - {name: limit, label: Limit, type: number, default: 50}
+    request: {method: GET, path: pages/site-pages, query: {limit: "{{fields.limit}}"}}
+    output: {path: results}
+  - name: Add HubDB Row
+    resource: HubDB
+    description: Adds a draft row to a HubDB table. Publish the table to show it.
+    fields:
+      - {name: table, label: Table ID or name, required: true}
+      - {name: values, label: Values, type: json, required: true, description: 'Like {"name": "Ana", "city": "Recife"}.'}
+    request: {method: POST, path: "hubdb/tables/{{fields.table}}/rows", body: {values: "{{fields.values}}"}}
+  - name: List HubDB Rows
+    resource: HubDB
+    description: Lists the published rows of a HubDB table.
+    fields:
+      - {name: table, label: Table ID or name, required: true}
+    request: {method: GET, path: "hubdb/tables/{{fields.table}}/rows"}
+    output: {path: results}
+  - name: Publish HubDB Table
+    resource: HubDB
+    description: Publishes the draft rows of a HubDB table.
+    fields:
+      - {name: table, label: Table ID or name, required: true}
+    request: {method: POST, path: "hubdb/tables/{{fields.table}}/draft/publish"}
+
+i18n:
+  pt-BR:
+    description: "Crie, leia, liste, atualize, agende e exclua posts de blog, liste páginas do site, e adicione e liste linhas do HubDB no HubSpot CMS."
+    actions:
+      Create Blog Post: {name: "Criar post", description: "Cria um post de blog em rascunho.", fields: {name: "Título", content_group_id: "ID do blog", post_body: "Corpo", slug: "Slug", meta_description: "Meta descrição", blog_author_id: "ID do autor"}}
+      Get Blog Post: {name: "Ler post", description: "Lê um post de blog.", fields: {id: "ID do post"}}
+      List Blog Posts: {name: "Listar posts", description: "Lista posts de blog, do mais novo ao mais antigo.", fields: {state: "Estado", limit: "Limite"}}
+      Update Blog Post: {name: "Atualizar post", description: "Muda campos de um post de blog.", fields: {id: "ID do post", data: "Campos"}}
+      Schedule Blog Post: {name: "Agendar post", description: "Publica um post de blog numa data e hora.", fields: {id: "ID do post", publish_date: "Publicar em"}}
+      Delete Blog Post: {name: "Excluir post", description: "Exclui um post de blog.", fields: {id: "ID do post"}}
+      List Site Pages: {name: "Listar páginas", description: "Lista as páginas do site.", fields: {limit: "Limite"}}
+      Add HubDB Row: {name: "Adicionar linha no HubDB", description: "Adiciona uma linha em rascunho a uma tabela do HubDB. Publique a tabela para exibi-la.", fields: {table: "ID ou nome da tabela", values: "Valores"}}
+      List HubDB Rows: {name: "Listar linhas do HubDB", description: "Lista as linhas publicadas de uma tabela do HubDB.", fields: {table: "ID ou nome da tabela"}}
+      Publish HubDB Table: {name: "Publicar tabela do HubDB", description: "Publica as linhas em rascunho de uma tabela do HubDB.", fields: {table: "ID ou nome da tabela"}}
