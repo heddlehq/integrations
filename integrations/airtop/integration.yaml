@@ -1,0 +1,79 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/heddlehq/Bobbin/main/priv/integration.schema.json
+#
+# Airtop API v1 with an API key.
+id: airtop
+name: Airtop
+version: 1.0.0
+homepage: https://docs.airtop.ai
+description: Start cloud browser sessions, open pages, ask questions about a page, scrape its content and end sessions in Airtop.
+icon: hero-window
+logo: |-
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><rect width="24" height="24" rx="5" fill="#FFFFFF"/><svg x="3.07" y="3.00" width="17.86" height="18.00" viewBox="0 0 128 129" fill="none"><path fill-rule="evenodd" clip-rule="evenodd" d="M39.7371 22.2412C51.2 4.08993 77.6703 4.08994 89.1332 22.2412L105.752 48.5568C110.778 56.5154 105.059 66.8909 95.6465 66.8909C79.9077 66.8909 73.6237 60.89 69.5478 37.0645L59.3938 37.1001C55.8544 60.9614 48.6449 66.8909 29.6472 66.8909L29.6113 77.1424C48.8453 77.1424 59.3938 87.8046 59.3938 101.778C59.3938 113.361 50.0038 122.751 38.4207 122.751H29.2582C6.25362 122.751 -7.72334 97.3935 4.56017 77.9429L39.7371 22.2412ZM90.5566 122.751C78.9538 122.751 69.5478 113.345 69.5478 101.742C69.5478 87.8046 78.8555 77.1424 95.6465 77.1424C100.492 77.1424 101.386 77.1424 105.941 77.1424C116.489 77.1424 128 83.7282 128 96.7282C128 112.48 110.09 122.751 100.032 122.751H90.5566Z" fill="#083344"/></svg></svg>
+category: ai
+base_url: https://api.airtop.ai/api/v1/
+credential:
+  label: Airtop
+  fields:
+    - {name: api_key, label: API key, secret: true, required: true, description: portal.airtop.ai › API keys.}
+  auth: {type: bearer, token: "{{credential.api_key}}"}
+  test: {method: GET, path: sessions}
+errors:
+  message_path: errors.0.message
+actions:
+  - name: Create Session
+    resource: Session
+    description: Starts a browser session.
+    fields:
+      - {name: timeout, label: Idle timeout in minutes, type: number, default: 10}
+      - {name: profile, label: Profile name, description: To reuse saved logins.}
+    request: {method: POST, path: sessions, body: {configuration: {timeoutMinutes: "{{fields.timeout}}", profileName: "{{fields.profile}}"}}}
+    output: {path: data}
+  - name: Open Page
+    resource: Window
+    description: Opens a page in a new window of a session.
+    fields:
+      - {name: session_id, label: Session ID, required: true}
+      - {name: url, label: URL, required: true}
+    request: {method: POST, path: "sessions/{{fields.session_id}}/windows", body: {url: "{{fields.url}}"}}
+    output: {path: data}
+  - name: Query Page
+    resource: Window
+    description: Asks the AI a question about the open page.
+    fields:
+      - {name: session_id, label: Session ID, required: true}
+      - {name: window_id, label: Window ID, required: true}
+      - {name: prompt, label: Question, type: textarea, required: true}
+    request: {method: POST, path: "sessions/{{fields.session_id}}/windows/{{fields.window_id}}/page-query", body: {prompt: "{{fields.prompt}}"}}
+    output: {path: data}
+  - name: Scrape Page
+    resource: Window
+    description: Reads the text content of the open page.
+    fields:
+      - {name: session_id, label: Session ID, required: true}
+      - {name: window_id, label: Window ID, required: true}
+    request: {method: POST, path: "sessions/{{fields.session_id}}/windows/{{fields.window_id}}/scrape-content", body: {}}
+    output: {path: data}
+  - name: Get Session
+    resource: Session
+    description: Reads a session with its status.
+    fields:
+      - {name: session_id, label: Session ID, required: true}
+    request: {method: GET, path: "sessions/{{fields.session_id}}"}
+    output: {path: data}
+  - name: End Session
+    resource: Session
+    description: Ends a session.
+    fields:
+      - {name: session_id, label: Session ID, required: true}
+    request: {method: DELETE, path: "sessions/{{fields.session_id}}"}
+
+i18n:
+  pt-BR:
+    description: "Inicie sessões de navegador na nuvem, abra páginas, faça perguntas sobre uma página, extraia o conteúdo e encerre sessões no Airtop."
+    actions:
+      Create Session: {name: "Criar sessão", description: "Inicia uma sessão de navegador.", fields: {timeout: "Tempo ocioso em minutos", profile: "Nome do perfil"}}
+      Open Page: {name: "Abrir página", description: "Abre uma página numa nova janela da sessão.", fields: {session_id: "ID da sessão", url: "URL"}}
+      Query Page: {name: "Perguntar sobre a página", description: "Faz uma pergunta à IA sobre a página aberta.", fields: {session_id: "ID da sessão", window_id: "ID da janela", prompt: "Pergunta"}}
+      Scrape Page: {name: "Extrair página", description: "Lê o texto da página aberta.", fields: {session_id: "ID da sessão", window_id: "ID da janela"}}
+      Get Session: {name: "Ler sessão", description: "Lê uma sessão com o status.", fields: {session_id: "ID da sessão"}}
+      End Session: {name: "Encerrar sessão", description: "Encerra uma sessão.", fields: {session_id: "ID da sessão"}}
