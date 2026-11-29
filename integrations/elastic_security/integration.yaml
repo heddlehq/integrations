@@ -1,0 +1,91 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/heddlehq/Bobbin/main/priv/integration.schema.json
+#
+# Kibana API for Elastic Security, with an API key, on Elastic Cloud or your own server.
+id: elastic_security
+name: Elastic Security
+version: 1.0.0
+homepage: https://www.elastic.co/docs/api/doc/kibana/
+description: Create, read, find and update cases, comment on cases, and find, enable and disable detection rules in Elastic Security.
+icon: hero-shield-check
+logo: |-
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><rect width="24" height="24" rx="5" fill="#FFFFFF"/><svg x="3.00" y="3.00" width="18.00" height="18.00" viewBox="0 0 24 24" fill="#005571"><title>Elastic</title><path d="M20.345 16.33l-3.959-.926-1.05-2.01 5.177-4.535a3.962 3.962 0 012.559 3.702 4.006 4.006 0 01-2.727 3.77m-2.976 4.68c-.616 0-1.22-.207-1.714-.587l.782-4.077 3.596.841c.115.31.172.642.172.987a2.839 2.839 0 01-2.836 2.836m-2.637-.586a5.92 5.92 0 01-4.908 2.6A5.947 5.947 0 014 15.905l5.167-4.67 5.272 2.403 1.167 2.23zM.928 11.443a4.007 4.007 0 012.726-3.77l3.95.933.927 1.98-5.05 4.565a3.97 3.97 0 01-2.553-3.708m5.703-8.45a2.841 2.841 0 011.723.58l-.789 4.092-3.598-.85a2.842 2.842 0 01-.172-.986A2.84 2.84 0 016.63 2.992m2.66.59A5.92 5.92 0 0120.1 6.93c0 .4-.038.781-.114 1.164l-5.299 4.643-5.251-2.394-1.026-2.19zM24 12.571a4.723 4.723 0 00-3.124-4.454 6.695 6.695 0 00.126-1.29A6.789 6.789 0 0014.22.047 6.769 6.769 0 008.727 2.86a3.586 3.586 0 00-2.204-.754A3.604 3.604 0 003.15 6.959 4.786 4.786 0 000 11.431 4.727 4.727 0 003.139 15.9a6.876 6.876 0 00-.124 1.289 6.773 6.773 0 006.765 6.765c2.19 0 4.22-1.052 5.49-2.824a3.568 3.568 0 002.207.769 3.603 3.603 0 003.374-4.854A4.785 4.785 0 0024 12.572"/></svg></svg>
+category: security
+base_url: "{{credential.url}}/api/"
+headers:
+  kbn-xsrf: "true"
+credential:
+  label: Elastic Security
+  fields:
+    - {name: url, label: Kibana URL, required: true, description: "Like https://acme.kb.us-east-1.aws.elastic.cloud"}
+    - {name: api_key, label: API key, secret: true, required: true, description: Stack Management › API keys. The encoded value.}
+  auth: {type: header, name: Authorization, value: "ApiKey {{credential.api_key}}"}
+  test: {method: GET, path: cases/_find, query: {perPage: 1}}
+errors:
+  message_path: message
+actions:
+  - name: Create Case
+    resource: Case
+    description: Opens a security case.
+    fields:
+      - {name: title, label: Title, required: true}
+      - {name: description, label: Description, type: textarea, required: true}
+      - {name: tags, label: Tags, type: json, default: [], description: A list of tags.}
+      - {name: severity, label: Severity, type: select, options: [low, medium, high, critical], default: low}
+    request: {method: POST, path: cases, body: {title: "{{fields.title}}", description: "{{fields.description}}", tags: "{{fields.tags}}", severity: "{{fields.severity}}", owner: securitySolution, connector: {id: none, name: none, type: .none, fields: null}, settings: {syncAlerts: true}}}
+  - name: Get Case
+    resource: Case
+    description: Reads a case.
+    fields:
+      - {name: id, label: Case ID, required: true}
+    request: {method: GET, path: "cases/{{fields.id}}"}
+  - name: Find Cases
+    resource: Case
+    description: Finds cases by text, status or severity.
+    fields:
+      - {name: search, label: Search}
+      - {name: status, label: Status, type: select, options: [open, in-progress, closed]}
+      - {name: severity, label: Severity, type: select, options: [low, medium, high, critical]}
+    request: {method: GET, path: cases/_find, query: {search: "{{fields.search}}", status: "{{fields.status}}", severity: "{{fields.severity}}", owner: securitySolution, perPage: 100}}
+    output: {path: cases}
+  - name: Update Case
+    resource: Case
+    description: Changes the status or severity of a case.
+    fields:
+      - {name: id, label: Case ID, required: true}
+      - {name: version, label: Version, required: true, description: From Get Case.}
+      - {name: status, label: Status, type: select, options: [open, in-progress, closed]}
+      - {name: severity, label: Severity, type: select, options: [low, medium, high, critical]}
+    request: {method: PATCH, path: cases, body: {cases: [{id: "{{fields.id}}", version: "{{fields.version}}", status: "{{fields.status}}", severity: "{{fields.severity}}"}]}}
+  - name: Add Comment
+    resource: Case
+    description: Comments on a case.
+    fields:
+      - {name: id, label: Case ID, required: true}
+      - {name: comment, label: Comment, type: textarea, required: true}
+    request: {method: POST, path: "cases/{{fields.id}}/comments", body: {type: user, comment: "{{fields.comment}}", owner: securitySolution}}
+  - name: Find Rules
+    resource: Rule
+    description: Finds detection rules, optionally by a KQL filter.
+    fields:
+      - {name: filter, label: Filter, description: "Like alert.attributes.enabled: true."}
+    request: {method: GET, path: detection_engine/rules/_find, query: {filter: "{{fields.filter}}", per_page: 100}}
+    output: {path: data}
+  - name: Enable or Disable Rule
+    resource: Rule
+    description: Turns a detection rule on or off.
+    fields:
+      - {name: id, label: Rule ID, required: true}
+      - {name: enabled, label: Enabled, type: boolean, required: true}
+    request: {method: PATCH, path: detection_engine/rules, body: {id: "{{fields.id}}", enabled: "{{fields.enabled}}"}}
+
+i18n:
+  pt-BR:
+    description: "Crie, leia, busque e atualize casos, comente em casos, e busque, ative e desative regras de detecção no Elastic Security."
+    actions:
+      Create Case: {name: "Criar caso", description: "Abre um caso de segurança.", fields: {title: "Título", description: "Descrição", tags: "Tags", severity: "Severidade"}}
+      Get Case: {name: "Ler caso", description: "Lê um caso.", fields: {id: "ID do caso"}}
+      Find Cases: {name: "Buscar casos", description: "Encontra casos por texto, status ou severidade.", fields: {search: "Busca", status: "Status", severity: "Severidade"}}
+      Update Case: {name: "Atualizar caso", description: "Muda o status ou a severidade de um caso.", fields: {id: "ID do caso", version: "Versão", status: "Status", severity: "Severidade"}}
+      Add Comment: {name: "Comentar", description: "Comenta num caso.", fields: {id: "ID do caso", comment: "Comentário"}}
+      Find Rules: {name: "Buscar regras", description: "Encontra regras de detecção, opcionalmente por um filtro KQL.", fields: {filter: "Filtro"}}
+      Enable or Disable Rule: {name: "Ativar ou desativar regra", description: "Liga ou desliga uma regra de detecção.", fields: {id: "ID da regra", enabled: "Ativa"}}
