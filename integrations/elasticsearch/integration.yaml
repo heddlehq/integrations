@@ -1,0 +1,168 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/heddlehq/Bobbin/main/priv/integration.schema.json
+#
+# Elasticsearch REST API with an API key, on Elastic Cloud or your own cluster.
+id: elasticsearch
+name: Elasticsearch
+version: 2.0.0
+homepage: https://www.elastic.co/docs/api/doc/elasticsearch/
+description: Search, count and aggregate, get, index, update, upsert and delete documents, update and delete by query, manage indices and aliases, and run any request in Elasticsearch.
+icon: hero-magnifying-glass
+logo: |-
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><rect width="24" height="24" rx="5" fill="#FFFFFF"/><svg x="3.00" y="3.00" width="18.00" height="18.00" viewBox="0 0 24 24" fill="#005571"><title>Elasticsearch</title><path d="M13.394 0C8.683 0 4.609 2.716 2.644 6.667h15.641a4.77 4.77 0 0 0 3.073-1.11c.446-.375.864-.785 1.247-1.243l.001-.002A11.974 11.974 0 0 0 13.394 0zM1.804 8.889a12.009 12.009 0 0 0 0 6.222h14.7a3.111 3.111 0 1 0 0-6.222zm.84 8.444C4.61 21.283 8.684 24 13.395 24c3.701 0 7.011-1.677 9.212-4.312l-.001-.002a9.958 9.958 0 0 0-1.247-1.243 4.77 4.77 0 0 0-3.073-1.11z"/></svg></svg>
+category: database
+base_url: "{{credential.url}}/"
+credential:
+  label: Elasticsearch
+  fields:
+    - {name: url, label: URL, required: true, description: "Like https://acme.es.us-east-1.aws.elastic.cloud"}
+    - {name: api_key, label: API key, secret: true, required: true, description: "The encoded value, from Kibana › API keys."}
+  auth: {type: header, name: Authorization, value: "ApiKey {{credential.api_key}}"}
+  test: {method: GET, path: ""}
+errors:
+  message_path: error.reason
+actions:
+  - name: Search
+    resource: Document
+    description: Searches an index with the Query DSL and returns the hits.
+    fields:
+      - {name: index, label: Index, required: true, description: "One, several separated by commas, or a pattern like logs-*."}
+      - {name: query, label: Query, type: json, description: 'Like {"match": {"title": "pix"}}. Empty for all.'}
+      - {name: q, label: Simple query, description: "Lucene syntax, like status:paid AND total:>100."}
+      - {name: size, label: How many, type: number, default: 10}
+      - {name: from, label: Skip, type: number}
+      - {name: sort, label: Sort, type: json, description: 'Like [{"created_at": "desc"}].'}
+      - {name: source, label: Fields, type: json, description: 'A list like ["title", "price"].'}
+    request: {method: POST, path: "{{fields.index}}/_search", query: {q: "{{fields.q}}"}, body: {query: "{{fields.query}}", size: "{{fields.size}}", from: "{{fields.from}}", sort: "{{fields.sort}}", _source: "{{fields.source}}"}}
+    output: {path: hits.hits}
+  - name: Aggregate
+    resource: Document
+    description: Runs aggregations, like counts by status or sums by month, without the hits.
+    fields:
+      - {name: index, label: Index, required: true}
+      - {name: aggs, label: Aggregations, type: json, required: true, description: 'Like {"by_status": {"terms": {"field": "status"}}}.'}
+      - {name: query, label: Query, type: json}
+    request: {method: POST, path: "{{fields.index}}/_search", body: {size: 0, query: "{{fields.query}}", aggs: "{{fields.aggs}}"}}
+    output: {path: aggregations}
+  - name: Count
+    resource: Document
+    description: Counts the documents that match a query.
+    fields:
+      - {name: index, label: Index, required: true}
+      - {name: query, label: Query, type: json}
+    request: {method: POST, path: "{{fields.index}}/_count", body: {query: "{{fields.query}}"}}
+  - name: Get Document
+    resource: Document
+    description: Reads a document by its ID.
+    fields:
+      - {name: index, label: Index, required: true}
+      - {name: id, label: Document ID, required: true}
+    request: {method: GET, path: "{{fields.index}}/_doc/{{fields.id}}"}
+  - name: Index Document
+    resource: Document
+    description: Adds a document, or replaces the one with the same ID.
+    fields:
+      - {name: index, label: Index, required: true}
+      - {name: document, label: Document, type: json, required: true}
+      - {name: id, label: Document ID, description: "Empty for a new random ID."}
+      - {name: refresh, label: Searchable right away, type: boolean, default: false}
+    request: {method: POST, path: "{{fields.index}}/_doc/{{fields.id}}", query: {refresh: "{{fields.refresh}}"}, body: {_merge: "{{fields.document}}"}}
+  - name: Update Document
+    resource: Document
+    description: Changes fields of a document, or creates it when Upsert is on.
+    fields:
+      - {name: index, label: Index, required: true}
+      - {name: id, label: Document ID, required: true}
+      - {name: doc, label: Fields, type: json, required: true, description: 'Like {"status": "paid"}.'}
+      - {name: upsert, label: Upsert, type: boolean, default: false}
+      - {name: refresh, label: Searchable right away, type: boolean, default: false}
+    request: {method: POST, path: "{{fields.index}}/_update/{{fields.id}}", query: {refresh: "{{fields.refresh}}"}, body: {doc: "{{fields.doc}}", doc_as_upsert: "{{fields.upsert}}"}}
+  - name: Delete Document
+    resource: Document
+    description: Deletes a document by its ID.
+    fields:
+      - {name: index, label: Index, required: true}
+      - {name: id, label: Document ID, required: true}
+    request: {method: DELETE, path: "{{fields.index}}/_doc/{{fields.id}}"}
+  - name: Update by Query
+    resource: Document
+    description: Changes every document that matches a query with a Painless script.
+    fields:
+      - {name: index, label: Index, required: true}
+      - {name: query, label: Query, type: json, required: true}
+      - {name: script, label: Script, type: textarea, required: true, description: "Like ctx._source.status = params.status."}
+      - {name: params, label: Script params, type: json}
+    request: {method: POST, path: "{{fields.index}}/_update_by_query", query: {conflicts: proceed}, body: {query: "{{fields.query}}", script: {source: "{{fields.script}}", params: "{{fields.params}}"}}}
+  - name: Delete by Query
+    resource: Document
+    description: Deletes every document that matches a query.
+    fields:
+      - {name: index, label: Index, required: true}
+      - {name: query, label: Query, type: json, required: true}
+    request: {method: POST, path: "{{fields.index}}/_delete_by_query", query: {conflicts: proceed}, body: {query: "{{fields.query}}"}}
+  - name: Create Index
+    resource: Index
+    description: Creates an index, optionally with mappings and settings.
+    fields:
+      - {name: index, label: Index, required: true}
+      - {name: mappings, label: Mappings, type: json, description: 'Like {"properties": {"total": {"type": "float"}}}.'}
+      - {name: settings, label: Settings, type: json}
+    request: {method: PUT, path: "{{fields.index}}", body: {mappings: "{{fields.mappings}}", settings: "{{fields.settings}}"}}
+  - name: Get Index
+    resource: Index
+    description: Reads an index with its mappings, settings and aliases.
+    fields:
+      - {name: index, label: Index, required: true}
+    request: {method: GET, path: "{{fields.index}}"}
+  - name: List Indices
+    resource: Index
+    description: Lists indices with their health, document count and size.
+    fields:
+      - {name: pattern, label: Pattern, description: "Like logs-*. Empty for all."}
+    request: {method: GET, path: "_cat/indices/{{fields.pattern}}", query: {format: json}}
+  - name: Delete Index
+    resource: Index
+    description: Deletes an index and all its documents.
+    fields:
+      - {name: index, label: Index, required: true}
+    request: {method: DELETE, path: "{{fields.index}}"}
+  - name: Add Alias
+    resource: Index
+    description: Points an alias at an index.
+    fields:
+      - {name: index, label: Index, required: true}
+      - {name: alias, label: Alias, required: true}
+    request: {method: PUT, path: "{{fields.index}}/_alias/{{fields.alias}}"}
+  - name: Run GET Request
+    resource: Cluster
+    description: Sends any GET request to the cluster, like _cluster/health.
+    fields:
+      - {name: path, label: Path, required: true}
+    request: {method: GET, path: "{{fields.path}}"}
+  - name: Run POST Request
+    resource: Cluster
+    description: Sends any POST request with a JSON body, for what the other actions don't cover.
+    fields:
+      - {name: path, label: Path, required: true}
+      - {name: body, label: Body, type: json}
+    request: {method: POST, path: "{{fields.path}}", body: {_merge: "{{fields.body}}"}}
+
+i18n:
+  pt-BR:
+    description: "Pesquise, conte e agregue, leia, indexe, atualize e exclua documentos, atualize e exclua por consulta, gerencie índices e aliases, e rode qualquer requisição no Elasticsearch."
+    actions:
+      Search: {name: "Pesquisar", description: "Pesquisa um índice com a Query DSL e devolve os resultados.", fields: {index: "Índice", query: "Consulta", q: "Consulta simples", size: "Quantos", from: "Pular", sort: "Ordenação", source: "Campos"}}
+      Aggregate: {name: "Agregar", description: "Roda agregações, como contagem por status ou soma por mês, sem os resultados.", fields: {index: "Índice", aggs: "Agregações", query: "Consulta"}}
+      Count: {name: "Contar", description: "Conta os documentos que batem com uma consulta.", fields: {index: "Índice", query: "Consulta"}}
+      Get Document: {name: "Ler documento", description: "Lê um documento pelo ID.", fields: {index: "Índice", id: "ID do documento"}}
+      Index Document: {name: "Indexar documento", description: "Adiciona um documento, ou substitui o que tem o mesmo ID.", fields: {index: "Índice", document: "Documento", id: "ID do documento", refresh: "Pesquisável na hora"}}
+      Update Document: {name: "Atualizar documento", description: "Muda campos de um documento, ou cria quando a opção de criar está ligada.", fields: {index: "Índice", id: "ID do documento", doc: "Campos", upsert: "Criar se não existir", refresh: "Pesquisável na hora"}}
+      Delete Document: {name: "Excluir documento", description: "Exclui um documento pelo ID.", fields: {index: "Índice", id: "ID do documento"}}
+      Update by Query: {name: "Atualizar por consulta", description: "Muda todos os documentos que batem com uma consulta usando um script Painless.", fields: {index: "Índice", query: "Consulta", script: "Script", params: "Parâmetros do script"}}
+      Delete by Query: {name: "Excluir por consulta", description: "Exclui todos os documentos que batem com uma consulta.", fields: {index: "Índice", query: "Consulta"}}
+      Create Index: {name: "Criar índice", description: "Cria um índice, opcionalmente com mapeamentos e configurações.", fields: {index: "Índice", mappings: "Mapeamentos", settings: "Configurações"}}
+      Get Index: {name: "Ler índice", description: "Lê um índice com mapeamentos, configurações e aliases.", fields: {index: "Índice"}}
+      List Indices: {name: "Listar índices", description: "Lista os índices com saúde, quantidade de documentos e tamanho.", fields: {pattern: "Padrão"}}
+      Delete Index: {name: "Excluir índice", description: "Exclui um índice e todos os documentos.", fields: {index: "Índice"}}
+      Add Alias: {name: "Adicionar alias", description: "Aponta um alias para um índice.", fields: {index: "Índice", alias: "Alias"}}
+      Run GET Request: {name: "Rodar requisição GET", description: "Envia qualquer GET ao cluster, como _cluster/health.", fields: {path: "Caminho"}}
+      Run POST Request: {name: "Rodar requisição POST", description: "Envia qualquer POST com corpo JSON, para o que as outras ações não cobrem.", fields: {path: "Caminho", body: "Corpo"}}

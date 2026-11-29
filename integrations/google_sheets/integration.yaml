@@ -1,0 +1,138 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/heddlehq/Bobbin/main/priv/integration.schema.json
+#
+# Google Sheets API v4 with OAuth 2. Ranges are A1 notation, like Página1!A1:D or Página1.
+id: google_sheets
+name: Google Sheets
+version: 2.0.0
+homepage: https://developers.google.com/sheets/api/reference/rest
+description: Read, append, update and clear rows and ranges, create spreadsheets, add, rename, copy and delete sheets, and delete or insert rows in Google Sheets.
+icon: hero-table-cells
+logo: |-
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><rect width="24" height="24" rx="5" fill="#FFFFFF"/><svg x="3.00" y="3.00" width="18.00" height="18.00" viewBox="0 0 24 24" fill="#34A853"><title>Google Sheets</title><path d="M11.318 12.545H7.91v-1.909h3.41v1.91zM14.728 0v6h6l-6-6zm1.363 10.636h-3.41v1.91h3.41v-1.91zm0 3.273h-3.41v1.91h3.41v-1.91zM20.727 6.5v15.864c0 .904-.732 1.636-1.636 1.636H4.909a1.636 1.636 0 0 1-1.636-1.636V1.636C3.273.732 4.005 0 4.909 0h9.318v6.5h6.5zm-3.273 2.773H6.545v7.909h10.91v-7.91zm-6.136 4.636H7.91v1.91h3.41v-1.91z"/></svg></svg>
+category: productivity
+base_url: https://sheets.googleapis.com/v4/spreadsheets/
+credential:
+  label: Google Sheets
+  auth:
+    type: oauth2
+    authorize_url: https://accounts.google.com/o/oauth2/v2/auth
+    token_url: https://oauth2.googleapis.com/token
+    scopes: [https://www.googleapis.com/auth/spreadsheets]
+    authorize_params: {access_type: offline, prompt: consent}
+errors:
+  message_path: error.message
+actions:
+  - name: Read Rows
+    resource: Row
+    description: Reads the rows of a range, as lists of cell values.
+    fields:
+      - {name: spreadsheet, label: Spreadsheet ID, required: true, description: "The long code in the spreadsheet's address."}
+      - {name: range, label: Range, required: true, description: "Like Página1 or Página1!A2:F."}
+      - {name: render, label: Values, type: select, options: [FORMATTED_VALUE, UNFORMATTED_VALUE, FORMULA], default: FORMATTED_VALUE}
+    request: {method: GET, path: "{{fields.spreadsheet}}/values/{{fields.range}}", query: {valueRenderOption: "{{fields.render}}"}}
+    output: {path: values}
+  - name: Add Rows
+    resource: Row
+    description: Appends rows after the last row of a table.
+    fields:
+      - {name: spreadsheet, label: Spreadsheet ID, required: true}
+      - {name: range, label: Sheet or range, required: true, description: "Like Página1."}
+      - {name: values, label: Rows, type: json, required: true, description: 'A list of rows, like [["Ana", "ana@acme.com", 30]].'}
+      - {name: input, label: Read values, type: select, options: [{label: As if typed in Sheets, value: USER_ENTERED}, {label: As plain text, value: RAW}], default: USER_ENTERED}
+    request: {method: POST, path: "{{fields.spreadsheet}}/values/{{fields.range}}:append", query: {valueInputOption: "{{fields.input}}", insertDataOption: INSERT_ROWS}, body: {values: "{{fields.values}}"}}
+    output: {path: updates}
+  - name: Update Rows
+    resource: Row
+    description: Writes values over a range.
+    fields:
+      - {name: spreadsheet, label: Spreadsheet ID, required: true}
+      - {name: range, label: Range, required: true, description: "Like Página1!A5:C5."}
+      - {name: values, label: Rows, type: json, required: true}
+    request: {method: PUT, path: "{{fields.spreadsheet}}/values/{{fields.range}}", query: {valueInputOption: USER_ENTERED}, body: {values: "{{fields.values}}"}}
+  - name: Clear Rows
+    resource: Row
+    description: Clears the values of a range, keeping the formatting.
+    fields:
+      - {name: spreadsheet, label: Spreadsheet ID, required: true}
+      - {name: range, label: Range, required: true}
+    request: {method: POST, path: "{{fields.spreadsheet}}/values/{{fields.range}}:clear", body: {}}
+  - name: Delete Rows
+    resource: Row
+    description: Deletes whole rows of a sheet, moving the ones below up.
+    fields:
+      - {name: spreadsheet, label: Spreadsheet ID, required: true}
+      - {name: sheet_id, label: Sheet ID, type: number, required: true, description: "The number after gid= in the address. 0 for the first sheet."}
+      - {name: start, label: Start index, type: number, required: true, description: "Row 1 is 0. To delete rows 5 to 7, start at 4 and end at 7."}
+      - {name: end, label: End index, type: number, required: true, description: "The row after the last one, counting from 0."}
+    request: {method: POST, path: "{{fields.spreadsheet}}:batchUpdate", body: {requests: [{deleteDimension: {range: {sheetId: "{{fields.sheet_id | keep}}", dimension: ROWS, startIndex: "{{fields.start | keep}}", endIndex: "{{fields.end}}"}}}]}}
+  - name: Insert Rows
+    resource: Row
+    description: Inserts empty rows before a row.
+    fields:
+      - {name: spreadsheet, label: Spreadsheet ID, required: true}
+      - {name: sheet_id, label: Sheet ID, type: number, required: true}
+      - {name: start, label: Start index, type: number, required: true, description: "Row 1 is 0. To insert 2 rows before row 5, start at 4 and end at 6."}
+      - {name: end, label: End index, type: number, required: true}
+    request: {method: POST, path: "{{fields.spreadsheet}}:batchUpdate", body: {requests: [{insertDimension: {range: {sheetId: "{{fields.sheet_id | keep}}", dimension: ROWS, startIndex: "{{fields.start | keep}}", endIndex: "{{fields.end}}"}}}]}}
+  - name: List Sheets
+    resource: Sheet
+    description: Lists the sheets of a spreadsheet, with their IDs and sizes.
+    fields:
+      - {name: spreadsheet, label: Spreadsheet ID, required: true}
+    request: {method: GET, path: "{{fields.spreadsheet}}", query: {fields: "properties.title,sheets.properties"}}
+    output: {path: sheets}
+  - name: Create Spreadsheet
+    resource: Spreadsheet
+    description: Creates a spreadsheet.
+    fields:
+      - {name: title, label: Title, required: true}
+      - {name: sheet, label: First sheet name}
+    request: {method: POST, path: "", body: {properties: {title: "{{fields.title}}"}, sheets: [{properties: {title: "{{fields.sheet}}"}}]}}
+  - name: Create Sheet
+    resource: Sheet
+    description: Adds a sheet to a spreadsheet.
+    fields:
+      - {name: spreadsheet, label: Spreadsheet ID, required: true}
+      - {name: title, label: Name, required: true}
+    request: {method: POST, path: "{{fields.spreadsheet}}:batchUpdate", body: {requests: [{addSheet: {properties: {title: "{{fields.title}}"}}}]}}
+    output: {path: replies}
+  - name: Rename Sheet
+    resource: Sheet
+    description: Renames a sheet.
+    fields:
+      - {name: spreadsheet, label: Spreadsheet ID, required: true}
+      - {name: sheet_id, label: Sheet ID, type: number, required: true}
+      - {name: title, label: New name, required: true}
+    request: {method: POST, path: "{{fields.spreadsheet}}:batchUpdate", body: {requests: [{updateSheetProperties: {properties: {sheetId: "{{fields.sheet_id | keep}}", title: "{{fields.title}}"}, fields: title}}]}}
+  - name: Copy Sheet
+    resource: Sheet
+    description: Copies a sheet to another spreadsheet.
+    fields:
+      - {name: spreadsheet, label: Spreadsheet ID, required: true}
+      - {name: sheet_id, label: Sheet ID, type: number, required: true}
+      - {name: destination, label: Destination spreadsheet ID, required: true}
+    request: {method: POST, path: "{{fields.spreadsheet}}/sheets/{{fields.sheet_id}}:copyTo", body: {destinationSpreadsheetId: "{{fields.destination}}"}}
+  - name: Delete Sheet
+    resource: Sheet
+    description: Deletes a sheet.
+    fields:
+      - {name: spreadsheet, label: Spreadsheet ID, required: true}
+      - {name: sheet_id, label: Sheet ID, type: number, required: true}
+    request: {method: POST, path: "{{fields.spreadsheet}}:batchUpdate", body: {requests: [{deleteSheet: {sheetId: "{{fields.sheet_id | keep}}"}}]}}
+
+i18n:
+  pt-BR:
+    description: "Leia, adicione, atualize e limpe linhas e intervalos, crie planilhas, adicione, renomeie, copie e exclua abas, e exclua ou insira linhas no Google Sheets."
+    actions:
+      Read Rows: {name: "Ler linhas", description: "Lê as linhas de um intervalo, como listas de valores.", fields: {spreadsheet: "ID da planilha", range: "Intervalo", render: "Valores"}}
+      Add Rows: {name: "Adicionar linhas", description: "Adiciona linhas depois da última linha de uma tabela.", fields: {spreadsheet: "ID da planilha", range: "Aba ou intervalo", values: "Linhas", input: "Ler valores"}}
+      Update Rows: {name: "Atualizar linhas", description: "Grava valores sobre um intervalo.", fields: {spreadsheet: "ID da planilha", range: "Intervalo", values: "Linhas"}}
+      Clear Rows: {name: "Limpar linhas", description: "Limpa os valores de um intervalo, mantendo a formatação.", fields: {spreadsheet: "ID da planilha", range: "Intervalo"}}
+      Delete Rows: {name: "Excluir linhas", description: "Exclui linhas inteiras de uma aba, subindo as de baixo.", fields: {spreadsheet: "ID da planilha", sheet_id: "ID da aba", start: "Índice inicial", end: "Índice final"}}
+      Insert Rows: {name: "Inserir linhas", description: "Insere linhas vazias antes de uma linha.", fields: {spreadsheet: "ID da planilha", sheet_id: "ID da aba", start: "Índice inicial", end: "Índice final"}}
+      List Sheets: {name: "Listar abas", description: "Lista as abas de uma planilha, com IDs e tamanhos.", fields: {spreadsheet: "ID da planilha"}}
+      Create Spreadsheet: {name: "Criar planilha", description: "Cria uma planilha.", fields: {title: "Título", sheet: "Nome da primeira aba"}}
+      Create Sheet: {name: "Criar aba", description: "Adiciona uma aba a uma planilha.", fields: {spreadsheet: "ID da planilha", title: "Nome"}}
+      Rename Sheet: {name: "Renomear aba", description: "Renomeia uma aba.", fields: {spreadsheet: "ID da planilha", sheet_id: "ID da aba", title: "Novo nome"}}
+      Copy Sheet: {name: "Copiar aba", description: "Copia uma aba para outra planilha.", fields: {spreadsheet: "ID da planilha", sheet_id: "ID da aba", destination: "ID da planilha de destino"}}
+      Delete Sheet: {name: "Excluir aba", description: "Exclui uma aba.", fields: {spreadsheet: "ID da planilha", sheet_id: "ID da aba"}}
