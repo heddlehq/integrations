@@ -1,0 +1,99 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/heddlehq/Bobbin/main/priv/integration.schema.json
+#
+# Woovi (OpenPix) API v1 with an AppID.
+id: woovi
+name: Woovi (OpenPix)
+version: 1.0.0
+homepage: https://developers.woovi.com
+description: Create, read, list and delete Pix charges, refund payments and create customers in Woovi, and start flows with paid charges and other events.
+icon: hero-qr-code
+logo: |-
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><rect width="24" height="24" rx="5" fill="#FFFFFF"/><svg x="3.00" y="7.43" width="18.00" height="9.15" viewBox="0 0 157.4 80"><style type="text/css"> .st0{fill:#03D69D;} </style> <g> <path class="st0" d="M58.7,46.4c4.9,4.9,9.4,9.4,13.9,13.9c-10.2,12.5-22.9,20.2-39.8,17c-15.7-3-26-12.7-30.1-28.3 C-1.6,32.5,6,15.4,20.7,7s33.1-6.2,45.2,5.7c13.5,13.2,26.7,26.7,40.1,40c6.9,6.8,17.1,7.6,24.5,2.1c8.3-6.2,9.8-18.2,3.4-26.3 c-6.5-8.1-18.5-9.4-26.3-2.6c-2.7,2.3-4.9,5.2-7.2,7.8c-5-5-9.5-9.5-14-14c9.9-12.2,22.4-20.5,41-16.8c15.5,3,27,15.7,29.6,31.6 c2.5,15.6-5.7,31.7-20,39.2c-14.6,7.6-32.3,5-44.2-6.7C79.5,53.8,66.3,40.5,53,27.3c-5.7-5.7-13.7-7.4-20.7-4.2 c-7.1,3.2-11,8.8-11.1,16.7c-0.1,7.8,3.5,13.7,10.6,17c7.2,3.3,14,2.3,20-2.9C54.4,51.5,56.5,48.8,58.7,46.4z"/> </g></svg></svg>
+category: payments
+base_url: https://api.woovi.com/api/v1/
+credential:
+  label: Woovi
+  fields:
+    - {name: app_id, label: AppID, secret: true, required: true, description: API/Plugins › New API.}
+  auth: {type: header, name: Authorization, value: "{{credential.app_id}}"}
+  test: {method: GET, path: webhook}
+errors:
+  message_path: error
+triggers:
+  - name: Event
+    description: Starts the flow with an event, like a charge paid or expired.
+    fields:
+      - {name: event, label: Event, type: select, required: true, options: ["OPENPIX:CHARGE_COMPLETED", "OPENPIX:CHARGE_CREATED", "OPENPIX:CHARGE_EXPIRED", "OPENPIX:TRANSACTION_RECEIVED", "OPENPIX:TRANSACTION_REFUND_RECEIVED"]}
+    webhook:
+      register:
+        request: {method: POST, path: webhook, body: {webhook: {name: Heddle, event: "{{fields.event}}", url: "{{webhook.url}}", isActive: true}}}
+        id_path: webhook.id
+      unregister:
+        request: {method: DELETE, path: "webhook/{{webhook.id}}"}
+actions:
+  - name: Create Charge
+    resource: Charge
+    description: Creates a Pix charge with its QR code and copy-and-paste code.
+    fields:
+      - {name: correlation_id, label: Your ID, required: true, description: A unique ID for this charge.}
+      - {name: value, label: Value in cents, type: number, required: true}
+      - {name: comment, label: Comment}
+      - {name: expires_in, label: Expires in seconds, type: number}
+      - {name: customer, label: Customer, type: json, description: 'Like {"name": "Ana", "email": "ana@acme.com", "taxID": "12345678909"}.'}
+    request: {method: POST, path: charge, body: {correlationID: "{{fields.correlation_id}}", value: "{{fields.value}}", comment: "{{fields.comment}}", expiresIn: "{{fields.expires_in}}", customer: "{{fields.customer}}"}}
+    output: {path: charge}
+  - name: Get Charge
+    resource: Charge
+    description: Reads a charge by its ID or your ID.
+    fields:
+      - {name: id, label: Charge ID, required: true}
+    request: {method: GET, path: "charge/{{fields.id}}"}
+    output: {path: charge}
+  - name: List Charges
+    resource: Charge
+    description: Lists charges, optionally by status or period.
+    fields:
+      - {name: status, label: Status, type: select, options: [ACTIVE, COMPLETED, EXPIRED]}
+      - {name: start, label: From, type: datetime}
+      - {name: end, label: To, type: datetime}
+    request: {method: GET, path: charge, query: {status: "{{fields.status}}", start: "{{fields.start}}", end: "{{fields.end}}"}}
+    output: {path: charges}
+  - name: Delete Charge
+    resource: Charge
+    description: Deletes an unpaid charge.
+    fields:
+      - {name: id, label: Charge ID, required: true}
+    request: {method: DELETE, path: "charge/{{fields.id}}"}
+  - name: Refund
+    resource: Refund
+    description: Refunds a received Pix, fully or in part.
+    fields:
+      - {name: correlation_id, label: Your ID, required: true}
+      - {name: transaction_id, label: Pix end-to-end ID, required: true}
+      - {name: value, label: Value in cents, type: number, required: true}
+      - {name: comment, label: Comment}
+    request: {method: POST, path: refund, body: {correlationID: "{{fields.correlation_id}}", transactionEndToEndId: "{{fields.transaction_id}}", value: "{{fields.value}}", comment: "{{fields.comment}}"}}
+    output: {path: refund}
+  - name: Create Customer
+    resource: Customer
+    description: Creates a customer.
+    fields:
+      - {name: name, label: Name, required: true}
+      - {name: email, label: Email}
+      - {name: tax_id, label: CPF or CNPJ}
+      - {name: phone, label: Phone}
+    request: {method: POST, path: customer, body: {name: "{{fields.name}}", email: "{{fields.email}}", taxID: "{{fields.tax_id}}", phone: "{{fields.phone}}"}}
+    output: {path: customer}
+
+i18n:
+  pt-BR:
+    description: "Crie, leia, liste e exclua cobranças Pix, estorne pagamentos e crie clientes na Woovi, e inicie fluxos com cobranças pagas e outros eventos."
+    triggers:
+      Event: {name: "Evento", description: "Inicia o fluxo com um evento, como cobrança paga ou expirada.", fields: {event: "Evento"}}
+    actions:
+      Create Charge: {name: "Criar cobrança", description: "Cria uma cobrança Pix com QR code e código copia e cola.", fields: {correlation_id: "Seu ID", value: "Valor em centavos", comment: "Comentário", expires_in: "Expira em segundos", customer: "Cliente"}}
+      Get Charge: {name: "Ler cobrança", description: "Lê uma cobrança pelo ID dela ou pelo seu ID.", fields: {id: "ID da cobrança"}}
+      List Charges: {name: "Listar cobranças", description: "Lista cobranças, opcionalmente por status ou período.", fields: {status: "Status", start: "De", end: "Até"}}
+      Delete Charge: {name: "Excluir cobrança", description: "Exclui uma cobrança não paga.", fields: {id: "ID da cobrança"}}
+      Refund: {name: "Estornar", description: "Estorna um Pix recebido, total ou parcialmente.", fields: {correlation_id: "Seu ID", transaction_id: "ID end-to-end do Pix", value: "Valor em centavos", comment: "Comentário"}}
+      Create Customer: {name: "Criar cliente", description: "Cria um cliente.", fields: {name: "Nome", email: "E-mail", tax_id: "CPF ou CNPJ", phone: "Telefone"}}
