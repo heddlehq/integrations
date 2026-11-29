@@ -1,0 +1,75 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/heddlehq/Bobbin/main/priv/integration.schema.json
+#
+# Statsig Console API v1 with a console API key.
+id: statsig
+name: Statsig
+version: 1.0.0
+homepage: https://docs.statsig.com/console-api/introduction
+description: List and read feature gates, enable and disable them, and list and read experiments and dynamic configs in Statsig.
+icon: hero-flag
+logo: |-
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><rect width="24" height="24" rx="5" fill="#FFFFFF"/><svg x="3.00" y="3.00" width="18.00" height="18.00" viewBox="0 0 60 60" fill="none"><g clip-path="url(#clip0_2077_740)"> <rect width="60" height="60" fill="url(#paint0_linear_2077_740)"/> <path d="M45.7134 19.0939L33.1658 37.8535L27.1302 28.8571L13.1495 49.6983L13.2109 49.7914H38.3675C39.2338 49.7914 40.0424 49.3615 40.5225 48.6449L52.0702 31.4224C52.6478 30.5589 52.6478 29.4375 52.0702 28.5741L45.7098 19.0904L45.7134 19.0939Z" fill="#EAECEE"/> <path d="M27.1302 21.4441L33.1585 30.4334L46.688 10.2084H21.6325C20.7662 10.2084 19.9576 10.6384 19.4775 11.3549L7.92976 28.5739C7.35219 29.4374 7.35219 30.5588 7.92976 31.4222L14.1819 40.7447L27.1302 21.4441Z" fill="#EAECEE"/> <path d="M45.7134 19.094L33.1658 37.8536L27.1302 28.8572L13.1495 49.6984L13.2109 49.7915H38.3675C39.2338 49.7915 40.0424 49.3616 40.5225 48.645L52.0702 31.4225C52.6478 30.559 52.6478 29.4376 52.0702 28.5741L45.7098 19.0904L45.7134 19.094Z" fill="url(#paint1_linear_2077_740)"/> <path d="M27.1302 21.4442L33.1585 30.4335L46.688 10.2085H21.6325C20.7662 10.2085 19.9576 10.6385 19.4775 11.355L7.92976 28.574C7.35219 29.4375 7.35219 30.5589 7.92976 31.4223L14.1819 40.7448L27.1302 21.4442Z" fill="url(#paint2_linear_2077_740)"/> </g> <defs> <linearGradient id="paint0_linear_2077_740" x1="30" y1="7.66631e-08" x2="30" y2="60" gradientUnits="userSpaceOnUse"> <stop stop-color="#343941"/> <stop offset="1" stop-color="#202020"/> </linearGradient> <linearGradient id="paint1_linear_2077_740" x1="19.9703" y1="49.7915" x2="57.3509" y2="28.8565" gradientUnits="userSpaceOnUse"> <stop stop-color="white" stop-opacity="0"/> <stop offset="1" stop-color="#F9F9F9"/> </linearGradient> <linearGradient id="paint2_linear_2077_740" x1="19.9703" y1="49.7915" x2="57.3509" y2="28.8565" gradientUnits="userSpaceOnUse"> <stop stop-color="white" stop-opacity="0"/> <stop offset="1" stop-color="#F9F9F9"/> </linearGradient> <clipPath id="clip0_2077_740"> <rect width="60" height="60" rx="30" fill="white"/> </clipPath> </defs></svg></svg>
+category: dev
+base_url: https://statsigapi.net/console/v1/
+credential:
+  label: Statsig
+  fields:
+    - {name: api_key, label: Console API key, secret: true, required: true, description: Project Settings › Keys & Environments.}
+  auth: {type: header, name: STATSIG-API-KEY, value: "{{credential.api_key}}"}
+  test: {method: GET, path: gates, query: {limit: 1}}
+errors:
+  message_path: message
+actions:
+  - name: List Gates
+    resource: Gate
+    description: Lists feature gates.
+    request: {method: GET, path: gates, query: {limit: 100}}
+    output: {path: data}
+  - name: Get Gate
+    resource: Gate
+    description: Reads a feature gate with its rules.
+    fields:
+      - {name: id, label: Gate ID, required: true}
+    request: {method: GET, path: "gates/{{fields.id}}"}
+    output: {path: data}
+  - name: Enable Gate
+    resource: Gate
+    description: Turns a feature gate on.
+    fields:
+      - {name: id, label: Gate ID, required: true}
+    request: {method: PUT, path: "gates/{{fields.id}}/enable"}
+  - name: Disable Gate
+    resource: Gate
+    description: Turns a feature gate off.
+    fields:
+      - {name: id, label: Gate ID, required: true}
+    request: {method: PUT, path: "gates/{{fields.id}}/disable"}
+  - name: List Experiments
+    resource: Experiment
+    description: Lists experiments.
+    request: {method: GET, path: experiments, query: {limit: 100}}
+    output: {path: data}
+  - name: Get Experiment
+    resource: Experiment
+    description: Reads an experiment.
+    fields:
+      - {name: id, label: Experiment ID, required: true}
+    request: {method: GET, path: "experiments/{{fields.id}}"}
+    output: {path: data}
+  - name: List Dynamic Configs
+    resource: Dynamic Config
+    description: Lists dynamic configs.
+    request: {method: GET, path: dynamic_configs, query: {limit: 100}}
+    output: {path: data}
+
+i18n:
+  pt-BR:
+    description: "Liste e leia feature gates, ligue e desligue gates, e liste e leia experimentos e dynamic configs no Statsig."
+    actions:
+      List Gates: {name: "Listar gates", description: "Lista os feature gates."}
+      Get Gate: {name: "Ler gate", description: "Lê um feature gate com as regras.", fields: {id: "ID do gate"}}
+      Enable Gate: {name: "Ligar gate", description: "Liga um feature gate.", fields: {id: "ID do gate"}}
+      Disable Gate: {name: "Desligar gate", description: "Desliga um feature gate.", fields: {id: "ID do gate"}}
+      List Experiments: {name: "Listar experimentos", description: "Lista os experimentos."}
+      Get Experiment: {name: "Ler experimento", description: "Lê um experimento.", fields: {id: "ID do experimento"}}
+      List Dynamic Configs: {name: "Listar dynamic configs", description: "Lista as dynamic configs."}

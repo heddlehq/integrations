@@ -40,7 +40,7 @@ actions:
       - {name: orderDate, label: Order date, type: datetime, required: true}
       - {name: orderStatus, label: Status, type: select, options: [awaiting_payment, awaiting_shipment, on_hold, shipped, cancelled], default: awaiting_shipment}
       - {name: billTo, label: Bill to, type: json, required: true, description: 'Like {"name": "Ana"}.'}
-      - {name: shipTo, label: Ship to, type: json, required: true, description: An address with name, street1, city, state, postalCode and country.}
+      - {name: shipTo, label: Ship to, type: json, required: true, description: "An address with name, street1, city, state, postalCode and country."}
       - {name: items, label: Items, type: json, description: 'A list like [{"sku": "A1", "name": "Caneca", "quantity": 1, "unitPrice": 30}].'}
       - {name: orderKey, label: Order key, description: To update an existing order.}
     request: {method: POST, path: orders/createorder, body: {orderNumber: "{{fields.orderNumber}}", orderKey: "{{fields.orderKey}}", orderDate: "{{fields.orderDate}}", orderStatus: "{{fields.orderStatus}}", billTo: "{{fields.billTo}}", shipTo: "{{fields.shipTo}}", items: "{{fields.items}}"}}

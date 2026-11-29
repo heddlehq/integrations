@@ -145,7 +145,7 @@ actions:
       - {name: store_id, label: Store ID, required: true}
       - {name: name, label: Name, required: true}
       - {name: code, label: Code, required: true}
-      - {name: amount, label: Amount, type: number, required: true, description: Percent, or cents when fixed.}
+      - {name: amount, label: Amount, type: number, required: true, description: "Percent, or cents when fixed."}
       - {name: amount_type, label: Type, type: select, required: true, default: percent, options: [{label: Percent, value: percent}, {label: Fixed, value: fixed}]}
     request: {method: POST, path: discounts, body: {data: {type: discounts, attributes: {name: "{{fields.name}}", code: "{{fields.code}}", amount: "{{fields.amount}}", amount_type: "{{fields.amount_type}}"}, relationships: {store: {data: {type: stores, id: "{{fields.store_id}}"}}}}}}
     output: {path: data}
