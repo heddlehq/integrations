@@ -7,7 +7,7 @@
 # BOBBIN_PATH points at a Bobbin checkout, to try a change in both at once.
 Mix.install([
   case System.get_env("BOBBIN_PATH") do
-    nil -> {:bobbin, "~> 0.7.1"}
+    nil -> {:bobbin, "~> 0.7.2"}
     path -> {:bobbin, path: path}
   end,
   {:plug, "~> 1.16"}

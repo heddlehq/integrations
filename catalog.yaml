@@ -81,7 +81,7 @@ integrations:
   - {id: xero, name: Xero, category: accounting, phase: 1, origin: n8n, auth: oauth2, n8n: Xero, kind: manifest, status: draft}
   - {id: youtube, name: YouTube, category: social, phase: 1, origin: n8n, auth: oauth2, n8n: Google/YouTube, kind: manifest, status: draft}
   - {id: zendesk, name: Zendesk, category: support, phase: 1, origin: n8n, auth: basic, n8n: Zendesk, host: true, kind: manifest, status: draft}
-  - {id: zoho_crm, name: Zoho CRM, category: crm, phase: 1, origin: n8n, auth: oauth2, n8n: Zoho, host: true, kind: manifest, status: planned}
+  - {id: zoho_crm, name: Zoho CRM, category: crm, phase: 1, origin: n8n, auth: oauth2, n8n: Zoho, host: true, kind: manifest, status: draft}
   - {id: zoom, name: Zoom, category: communication, phase: 1, origin: n8n, auth: oauth2, n8n: Zoom, kind: manifest, status: draft}
 
   # Phase 2: Brazil
@@ -174,7 +174,7 @@ integrations:
   # Phase 3: the rest, by category
   - {id: freshbooks, name: FreshBooks, category: accounting, phase: 3, origin: extra, auth: oauth2, kind: manifest, status: draft}
   - {id: wave, name: Wave, category: accounting, phase: 3, origin: extra, auth: oauth2, kind: manifest, status: planned}
-  - {id: zoho_books, name: Zoho Books, category: accounting, phase: 3, origin: extra, auth: oauth2, host: true, kind: manifest, status: planned}
+  - {id: zoho_books, name: Zoho Books, category: accounting, phase: 3, origin: extra, auth: oauth2, host: true, kind: manifest, status: draft}
   - {id: airtop, name: Airtop, category: ai, phase: 3, origin: n8n, auth: bearer, n8n: Airtop, kind: manifest, status: draft}
   - {id: jido, name: Agents (Jido), category: ai, phase: 1, origin: extra, auth: none, kind: package, lib: {name: jido, version: 3.0.0-beta.3, released: 2026-11-19}, status: official}
   - {id: assemblyai, name: AssemblyAI, category: ai, phase: 3, origin: ai, auth: header, kind: manifest, status: draft}
@@ -269,7 +269,7 @@ integrations:
   - {id: microsoft_dynamics_crm, name: Microsoft Dynamics 365 CRM, category: crm, phase: 3, origin: n8n, auth: oauth2, n8n: Microsoft/Dynamics, host: true, kind: manifest, status: planned}
   - {id: monica_crm, name: Monica CRM, category: crm, phase: 3, origin: n8n, auth: bearer, n8n: MonicaCrm, host: true, kind: manifest, status: draft}
   - {id: salesmate, name: Salesmate, category: crm, phase: 3, origin: n8n, auth: header, n8n: Salesmate, host: true, kind: manifest, status: planned}
-  - {id: zoho_bigin, name: Bigin by Zoho, category: crm, phase: 3, origin: extra, auth: oauth2, host: true, kind: manifest, status: planned}
+  - {id: zoho_bigin, name: Bigin by Zoho, category: crm, phase: 3, origin: extra, auth: oauth2, host: true, kind: manifest, status: draft}
   - {id: apify, name: Apify, category: data, phase: 3, origin: extra, auth: bearer, kind: manifest, status: draft}
   - {id: apollo, name: Apollo.io, category: data, phase: 3, origin: extra, auth: header, kind: manifest, status: draft}
   - {id: brandfetch, name: Brandfetch, category: data, phase: 3, origin: n8n, auth: bearer, n8n: Brandfetch, kind: manifest, status: draft}
@@ -395,7 +395,7 @@ integrations:
   - {id: oracle_fusion_erp, name: Oracle Fusion Cloud ERP, category: erp, phase: 3, origin: extra, auth: basic, host: true, kind: manifest, status: planned}
   - {id: sap_s4hana, name: SAP S/4HANA Cloud, category: erp, phase: 3, origin: extra, auth: basic, host: true, kind: manifest, status: planned}
   - {id: unleashed, name: Unleashed Software, category: erp, phase: 3, origin: n8n, auth: hmac, n8n: UnleashedSoftware, kind: manifest, status: planned}
-  - {id: zoho_inventory, name: Zoho Inventory, category: erp, phase: 3, origin: extra, auth: oauth2, host: true, kind: manifest, status: planned}
+  - {id: zoho_inventory, name: Zoho Inventory, category: erp, phase: 3, origin: extra, auth: oauth2, host: true, kind: manifest, status: draft}
   - {id: adobe_sign, name: Adobe Acrobat Sign, category: esign, phase: 3, origin: extra, auth: oauth2, kind: manifest, status: draft}
   - {id: docusign, name: DocuSign, category: esign, phase: 3, origin: extra, auth: oauth2, kind: manifest, status: draft}
   - {id: dropbox_sign, name: Dropbox Sign, category: esign, phase: 3, origin: extra, auth: basic, kind: manifest, status: draft}
@@ -562,7 +562,7 @@ integrations:
   - {id: wekan, name: Wekan, category: project, phase: 3, origin: n8n, auth: login, n8n: Wekan, host: true, kind: manifest, status: planned}
   - {id: wrike, name: Wrike, category: project, phase: 3, origin: extra, auth: oauth2, kind: manifest, status: draft}
   - {id: youtrack, name: YouTrack, category: project, phase: 3, origin: extra, auth: bearer, host: true, kind: manifest, status: draft}
-  - {id: zoho_projects, name: Zoho Projects, category: project, phase: 3, origin: extra, auth: oauth2, host: true, kind: manifest, status: planned}
+  - {id: zoho_projects, name: Zoho Projects, category: project, phase: 3, origin: extra, auth: oauth2, host: true, kind: manifest, status: draft}
   - {id: gong, name: Gong, category: sales, phase: 3, origin: n8n, auth: basic, n8n: Gong, kind: manifest, status: draft}
   - {id: outreach, name: Outreach, category: sales, phase: 3, origin: extra, auth: oauth2, kind: manifest, status: planned}
   - {id: salesloft, name: Salesloft, category: sales, phase: 3, origin: extra, auth: oauth2, kind: manifest, status: draft}
@@ -608,4 +608,4 @@ integrations:
   - {id: syncromsp, name: SyncroMSP, category: support, phase: 3, origin: n8n, auth: query, n8n: SyncroMSP, host: true, kind: manifest, status: planned}
   - {id: tawk, name: tawk.to, category: support, phase: 3, origin: extra, auth: basic, kind: manifest, status: planned}
   - {id: zammad, name: Zammad, category: support, phase: 3, origin: n8n, auth: header, n8n: Zammad, host: true, kind: manifest, status: draft}
-  - {id: zoho_desk, name: Zoho Desk, category: support, phase: 3, origin: extra, auth: oauth2, host: true, kind: manifest, status: planned}
+  - {id: zoho_desk, name: Zoho Desk, category: support, phase: 3, origin: extra, auth: oauth2, host: true, kind: manifest, status: draft}
