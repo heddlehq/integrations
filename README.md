@@ -5,10 +5,11 @@ service lives here, so Heddle itself ships only its core. There are two kinds:
 
 - **Manifests**: `integrations/<id>/integration.yaml`, a YAML file that describes a
   service's credential, its actions and its triggers as HTTP requests. Heddle
-  downloads one when a workspace installs it. Anyone can add one; the ones Heddle pins
-  by hash, like Notion, show as official.
+  downloads one when a workspace installs it. Anyone can add one. Every service that
+  speaks HTTP, like Slack or Google Sheets, is a manifest.
 - **Packages**: `integrations/<id>/` holding a Mix project, for what needs a driver or
-  code, like SQL, MongoDB or email. They are written with
+  a protocol other than HTTP, like SQL, MongoDB, email or FTP. These are the official
+  integrations, the utilities Heddle maintains. They are written with
   [Bobbin](https://github.com/heddlehq/Bobbin) (`Bobbin.Service`) and enter Heddle when
   it is built, as git dependencies: list them in `HEDDLE_INTEGRATIONS`. A package
   names its nodes in its app env, `bobbin_nodes`, and documents them in
